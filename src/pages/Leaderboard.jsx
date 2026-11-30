@@ -12,6 +12,7 @@ import UserAvatar from "../components/UserAvatar";
 import CountUp from "../components/CountUp";
 import { Celebration } from "../components/Celebration";
 import { isSplashActive } from "../utils/splash";
+import { useMomentsIdle } from "../utils/moments";
 import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/leaderboard.css";
@@ -199,15 +200,17 @@ function Leaderboard() {
     };
   }, [loading, visible]);
 
+  // Not under a full-screen moment (e.g. the race recap): it would play unseen
+  const momentsIdle = useMomentsIdle();
   useEffect(() => {
-    if (!holding || !visible) return undefined;
+    if (!holding || !visible || !momentsIdle) return undefined;
     const timer = setTimeout(() => {
       writeLS(REVEAL_KEY, eventKey);
       setPlayedKey(eventKey);
       setJustRevealed(true);
     }, 500);
     return () => clearTimeout(timer);
-  }, [holding, visible, eventKey]);
+  }, [holding, visible, momentsIdle, eventKey]);
 
   useEffect(() => {
     if (!justRevealed) return undefined;
@@ -251,7 +254,7 @@ function Leaderboard() {
     user?.uid && lastRaceId && rows.find((r) => r.userId === user.uid)?.pointsByRace?.[lastRaceId]?.perfectPodium === true
   );
   useEffect(() => {
-    if (!myPerfect || !visible || holding) return undefined;
+    if (!myPerfect || !visible || holding || !momentsIdle) return undefined;
     let done = [];
     try { done = JSON.parse(readLS(CELEBRATED_KEY) || "[]"); } catch { done = []; }
     if (!Array.isArray(done) || done.includes(lastRaceId)) return undefined;
@@ -261,7 +264,7 @@ function Leaderboard() {
       setCelebrate(races?.find((r) => r.id === lastRaceId)?.name || "");
     }, justRevealed ? 1500 : 400);
     return () => clearTimeout(timer);
-  }, [myPerfect, visible, holding, lastRaceId, justRevealed, races]);
+  }, [myPerfect, visible, holding, momentsIdle, lastRaceId, justRevealed, races]);
   const closeCelebration = useCallback(() => setCelebrate(null), []);
 
   const leaderPts = display[0]?.pts ?? 0;

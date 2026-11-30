@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../hooks/useLanguage";
 import { isSplashActive } from "../utils/splash";
+import { isMomentOpen, MOMENTS_IDLE_EVENT } from "../utils/moments";
 import "../styles/tour.css";
 
 /** Bump to show the tour again after a redesign */
@@ -69,7 +70,15 @@ export default function Tour() {
     if (loading || !user || !onHome || startedRef.current || seen()) return undefined;
     const start = () => {
       startedRef.current = true;
-      setTimeout(() => setStep(0), 700);
+      // Never on top of a full-screen moment (race recap) or the season recap
+      // (re-checked a moment after each event, once the closed card has left the page)
+      const later = () => setTimeout(go, 300);
+      const go = () => {
+        if (isMomentOpen()) window.addEventListener(MOMENTS_IDLE_EVENT, later, { once: true });
+        else if (document.querySelector(".season-recap")) window.addEventListener("fantaf1:season-recap-closed", later, { once: true });
+        else setTimeout(() => setStep(0), 400);
+      };
+      setTimeout(go, 700);
     };
     if (isSplashActive()) {
       window.addEventListener("fantaf1:splash-hidden", start, { once: true });

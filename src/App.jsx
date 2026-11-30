@@ -39,6 +39,7 @@ import {
   isViewTransitionRunning,
   navDirection,
   settlePageTransition,
+  spawnStreak,
 } from "./utils/viewTransition";
 import "./styles/theme.css";
 import "./styles/motion.css";
@@ -57,6 +58,8 @@ const Statistics = lazy(() => import("./pages/Statistics"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RaceDetail = lazy(() => import("./pages/RaceDetail"));
+// PROTOTYPE: motion lab panel, dev server only (dropped from production builds)
+const MotionLab = import.meta.env.DEV ? lazy(() => import("./dev/MotionLab")) : null;
 
 
 /**
@@ -124,10 +127,16 @@ function PageTransition({ children }) {
       return;
     }
     void el.offsetWidth; // restart the CSS animation
+    spawnStreak(dir, true);
     el.classList.add("is-entering", dir === "forward" ? "from-right" : dir === "back" ? "from-left" : "from-below");
   }, [pathname]);
 
-  return <div ref={ref} className="fx-page">{children}</div>;
+  // Drop the enter classes once played (they also turn on the overflow clip, motion.css)
+  const onAnimationEnd = (e) => {
+    if (e.target === ref.current) e.target.classList.remove("is-entering", "from-right", "from-left", "from-below");
+  };
+
+  return <div ref={ref} className="fx-page" onAnimationEnd={onAnimationEnd}>{children}</div>;
 }
 
 /**
@@ -182,6 +191,11 @@ export default function App() {
             <F1DataProvider>
             <Router>
               <Warmup />
+              {MotionLab && (
+                <Suspense fallback={null}>
+                  <MotionLab />
+                </Suspense>
+              )}
               <Tour />
               <Navigation />
               <ThemedToaster />

@@ -109,67 +109,193 @@
   }
 }
 
-.fx-locked-title,
-.fx-locked-sub {
-  animation: fx-moment-pop 0.5s var(--ease-spring) 1.18s both;
+.fx-locked {
+  --fx-moment-out: 3.65s;
 }
 
-/* ---------- Podium ---------- */
-.fx-podium {
+.fx-recap {
+  --fx-moment-out: 4.85s;
+}
+
+/* ---------- Board card: shared by the lineup moment and the race recap ---------- */
+.fx-board-card {
+  overflow: hidden;
+  text-align: left;
+}
+
+.fx-board-head {
+  animation: fx-moment-pop 0.5s var(--ease-spring) both;
+}
+
+.fx-locked-head {
+  text-align: center;
+  animation-delay: 1.18s;
+}
+
+.fx-recap-head {
+  animation-delay: 0.15s;
+}
+
+.fx-board-eyebrow,
+[data-theme="dark"] .fx-board-eyebrow {
+  margin-bottom: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-red);
+}
+
+/* Timing board: dark rows sliding in from the right, P1 first */
+.fx-board {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
-  gap: 0.4rem;
-  margin: 1rem 0 0;
+  gap: 4px;
+  margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.fx-podium-step {
+.fx-board-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  min-width: 0;
-  animation: fx-podium-land 0.6s var(--ease-spring) both;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: #15151a;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  animation: fx-board-slot 0.42s var(--ease-launch) var(--d, 0ms) backwards;
 }
 
-.fx-podium-step.is-p1 { animation-delay: 1.3s; }
-.fx-podium-step.is-p2 { animation-delay: 1.45s; }
-.fx-podium-step.is-p3 { animation-delay: 1.6s; }
+[data-theme="dark"] .fx-board-row {
+  background: #2c2c34;
+}
 
-@keyframes fx-podium-land {
+@keyframes fx-board-slot {
   from {
     opacity: 0;
-    transform: translateY(-36px) scale(0.9);
+    transform: translateX(60%) skewX(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-2%) skewX(0deg);
   }
 }
 
-.fx-podium-name {
-  max-width: 100%;
+.fx-board-pos {
+  min-width: 2.1rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.fx-board-row.is-p1 .fx-board-pos { background: #d4a514; color: #111; }
+.fx-board-row.is-p2 .fx-board-pos { background: #b7bcc4; color: #111; }
+.fx-board-row.is-p3 .fx-board-pos { background: #b06f3a; color: #fff; }
+
+.fx-board-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.82rem;
+}
+
+/* Beats the global "[data-theme=dark] span" text color */
+.fx-board-row span,
+[data-theme="dark"] .fx-board-row span {
+  color: inherit;
+}
+
+.fx-board-row.is-p1 .fx-board-pos,
+.fx-board-row.is-p2 .fx-board-pos,
+[data-theme="dark"] .fx-board-row.is-p1 .fx-board-pos,
+[data-theme="dark"] .fx-board-row.is-p2 .fx-board-pos {
+  color: #111;
+}
+
+.fx-board-hit.is-joker {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: #111;
+  background: #ffc107;
+}
+
+.fx-board-hit {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  background: #198754;
+  animation: fx-moment-pop 0.4s var(--ease-spring) calc(var(--d, 0ms) + 380ms) backwards;
+}
+
+/* Race recap: chequered band across the top of the card, then your points */
+.fx-chequer {
+  height: 22px;
+  margin: -1.4rem -1.25rem 1rem;
+  background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 11px 11px;
+  clip-path: inset(0 100% 0 0);
+  animation: fx-chequer-wipe 0.38s var(--ease-launch) 0.05s forwards, fx-chequer-wave 1.4s linear 0.4s;
+}
+
+@keyframes fx-chequer-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes fx-chequer-wave {
+  to {
+    background-position: 44px 0;
+  }
+}
+
+.fx-recap-me {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  animation: fx-moment-pop 0.45s var(--ease-spring) 0.85s backwards;
+}
+
+.fx-recap-pts {
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-recap-pts.is-pos { color: var(--score-positive, #198754); }
+.fx-recap-pts.is-neg { color: var(--score-negative, #dc3545); }
+
+.fx-recap-pts small {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fx-recap-standing {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.fx-recap-moved {
+  margin-left: 0.35rem;
   font-weight: 700;
 }
 
-.fx-podium-block {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100%;
-  padding-top: 0.3rem;
-  border-radius: 10px 10px 4px 4px;
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: #fff;
-  background: linear-gradient(180deg, #e10600, #a30400);
-}
+.fx-recap-moved.is-up { color: var(--score-positive, #198754); }
+.fx-recap-moved.is-down { color: var(--score-negative, #dc3545); }
 
-.fx-podium-step.is-p1 .fx-podium-block { height: 70px; }
-.fx-podium-step.is-p2 .fx-podium-block { height: 52px; opacity: 0.88; }
-.fx-podium-step.is-p3 .fx-podium-block { height: 40px; opacity: 0.76; }
+.fx-board-card .fx-moment-hint {
+  text-align: center;
+}
 
 /* ---------- Celebration: confetti ---------- */
 .fx-celebration-badge {
@@ -234,11 +360,17 @@
   }
 
   .fx-moment-card,
-  .fx-locked-title,
-  .fx-locked-sub,
-  .fx-podium-step,
+  .fx-board-head,
+  .fx-board-row,
+  .fx-board-hit,
+  .fx-recap-me,
+  .fx-chequer,
   .fx-celebration-badge {
     animation: none;
+  }
+
+  .fx-chequer {
+    clip-path: none;
   }
 
   .fx-lights,
