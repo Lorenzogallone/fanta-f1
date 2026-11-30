@@ -110,10 +110,9 @@
 .player-view .player-tab {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 44px;
   padding: 0.45rem 0.25rem;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   border: 0;
   border-radius: 9px;
   background: none;
@@ -128,12 +127,9 @@
   box-shadow: 0 1px 2px var(--shadow);
 }
 
-@media (max-width: 575.98px) {
-  .player-view .player-tabs.is-compact .player-tab {
-    font-size: 0.8rem;
-    padding-left: 0.1rem;
-    padding-right: 0.1rem;
-  }
+.player-view .player-tab:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 1px;
 }
 
 [data-theme="dark"] .player-view .player-tab.is-active {
@@ -347,66 +343,29 @@
   }
 }
 
-/* Account tab (own page) */
-.player-view .account-panel {
-  overflow: hidden;
-}
-
-.player-view .account-email {
-  padding: 0.75rem 1rem 0.25rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.player-view .account-row {
+/* Own page: link to the statistics page, under the chips */
+.player-view .player-compare {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 0;
-  background: none;
-  text-align: left;
-  text-decoration: none;
-  color: var(--text-primary);
-}
-
-.player-view .account-row + .account-row {
+  min-height: 44px;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--border-color);
-}
-
-.player-view .account-row-title {
-  display: block;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--text-primary);
+  text-decoration: none;
 }
 
-.player-view .account-row-text {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.player-view .account-row-chevron {
+.player-view .player-compare-chevron {
   font-size: 1.3rem;
   line-height: 1;
   color: var(--text-muted);
 }
 
-.player-view .account-logout {
-  justify-content: center;
-  font-weight: 600;
-  color: var(--accent-red);
-}
-
-@media (hover: hover) {
-  .player-view .account-row:hover {
-    background-color: var(--bg-secondary);
-  }
-
-  [data-theme="dark"] .player-view .account-row:hover {
-    background-color: var(--bg-tertiary);
-  }
+.player-view .player-compare:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 2px;
+  border-radius: 6px;
 }

@@ -84,7 +84,7 @@ export const [langCode] = {
   // Navigation menu
   nav: {
     home, leaderboard, formations, history, statistics,
-    admin, calculatePoints, toggleTheme, changeLanguage
+    admin, calculatePoints, changeLanguage
   },
 
   // Home page

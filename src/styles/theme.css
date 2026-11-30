@@ -879,27 +879,50 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Admin shortcut in the top bar (mobile) */
-.navbar-modern .navbar-admin-btn {
-  position: absolute;
-  right: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
+/* Top bar: settings gear (right) and, inside /admin, back arrow + title (left) */
+.navbar-modern .navbar-icon-btn {
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background-color: var(--bg-secondary);
   color: var(--text-secondary);
 }
 
-[data-theme="dark"] .navbar-modern .navbar-admin-btn {
+[data-theme="dark"] .navbar-modern .navbar-icon-btn {
   background-color: var(--bg-tertiary);
 }
 
-.navbar-modern .navbar-admin-btn.is-active {
-  background-color: var(--accent-red);
-  color: #ffffff;
+.navbar-modern .navbar-settings-btn {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.navbar-modern .navbar-settings-btn.is-active {
+  color: var(--accent-red);
+}
+
+.navbar-modern .navbar-icon-btn:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 2px;
+}
+
+.navbar-modern .navbar-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px; /* same height as the logo it replaces */
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.navbar-modern .navbar-section-title .navbar-icon-btn {
+  margin: -2px 0;
 }

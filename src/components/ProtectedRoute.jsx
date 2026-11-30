@@ -8,6 +8,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import LogoLoader from "./LogoLoader";
+import { markSignedIn, loginRedirectState } from "../utils/loginRedirect";
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -22,8 +23,9 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={loginRedirectState(location)} replace />;
   }
 
+  markSignedIn();
   return children;
 }

@@ -1,9 +1,13 @@
 /**
  * @file ProfilePage.jsx
- * @description User profile management page with avatar upload, personal info editing, and preferences.
+ * @description Settings (/profile), opened from the gear in the top bar: account
+ * email, profile (photo, names), preferences (theme, language, time zone),
+ * notifications, the guided tour, administration (admins) and logout.
  */
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Container, Card, Form, Button, Alert, Row, Col } from "react-bootstrap";
+import PropTypes from "prop-types";
+import { Container, Form, Button, Row, Col, Modal } from "react-bootstrap";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../contexts/ThemeContext";
@@ -13,10 +17,43 @@ import { uploadProfileImage, removeProfileImage, updateProfile } from "../servic
 import UserAvatar from "../components/UserAvatar";
 import NotificationSettings from "../components/NotificationSettings";
 import LogoLoader from "../components/LogoLoader";
+import "../styles/cards.css";
+import "../styles/settings.css";
+
+/** Labelled segmented buttons (theme, language) */
+function Segmented({ label, options, value, onChange }) {
+  return (
+    <div className="settings-field">
+      <span className="settings-field-label" id={`seg-${label}`}>{label}</span>
+      <div className="settings-segmented" role="group" aria-labelledby={`seg-${label}`}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`settings-segment${value === o.value ? " is-active" : ""}`}
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+Segmented.propTypes = {
+  label: PropTypes.string.isRequired,
+  options: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.string, label: PropTypes.string })).isRequired,
+  value: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};
 
 export default function ProfilePage() {
-  const { user, userProfile, checkNicknameAvailable, updateUserProfile } = useAuth();
+  const { user, userProfile, isAdmin, logout, checkNicknameAvailable, updateUserProfile } = useAuth();
   const { isDark, themeMode, setMode } = useTheme();
+  const navigate = useNavigate();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const { t, currentLanguage, changeLanguage, availableLanguages } = useLanguage();
   const { timezone, setTimezone } = useTimezone();
 
@@ -38,6 +75,18 @@ export default function ProfilePage() {
   const accentColor = isDark ? "#ff4d5a" : "#dc3545";
   const textColor = isDark ? "#e9ecef" : "#212529";
   const mutedColor = isDark ? "#aaa" : "#6c757d";
+
+  // Back to where the gear was tapped, or the user's own page when opened directly
+  const goBack = () =>
+    window.history.state?.idx > 0 ? navigate(-1) : navigate(user ? `/participant/${user.uid}` : "/");
+
+  // After the logout always start from the Home: the route guards stop recording
+  // the previous page (utils/loginRedirect.js), so the next user lands on the Home
+  const handleLogout = async () => {
+    setConfirmLogout(false);
+    await logout();
+    navigate("/", { replace: true });
+  };
 
   // Initialize form from profile
   useEffect(() => {
@@ -175,21 +224,29 @@ export default function ProfilePage() {
       )
     : "—";
 
-  const themeEmojis = { light: "☀️", dark: "🌙", auto: "🌗" };
-  const themeLabels = {
-    auto: t("profile.auto"),
-    light: t("profile.light"),
-    dark: t("profile.dark"),
-  };
+  const themeOptions = ["light", "auto", "dark"].map((mode) => ({
+    value: mode,
+    label: t(`profile.${mode}`),
+  }));
+  const languageOptions = availableLanguages.map((lang) => ({ value: lang.code, label: lang.name }));
 
   return (
-    <Container className="fx py-2" style={{ maxWidth: 600 }}>
-      <Card className="fx-card profile-card">
-        <div className="fx-card-header">
-          <h2 className="fx-card-title">{t("profile.title")}</h2>
+    <Container className="fx settings-page py-2" style={{ maxWidth: 600 }}>
+      <div className="settings-header">
+        <button type="button" className="settings-back" onClick={goBack} aria-label={t("settings.back")}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <div className="min-w-0">
+          <h1 className="settings-title">{t("settings.title")}</h1>
+          {user?.email && <div className="settings-email">{user.email}</div>}
         </div>
+      </div>
 
-        <Card.Body>
+      {/* Profile */}
+      <h2 className="settings-section-title">{t("settings.profile")}</h2>
+      <div className="fx-card settings-card">
           {/* Avatar Section */}
           <div className="text-center mb-4">
             <div
@@ -203,7 +260,7 @@ export default function ProfilePage() {
               <UserAvatar
                 photoURL={previewURL || photoURL}
                 name={nickname}
-                size={120}
+                size={96}
               />
               <div
                 style={{
@@ -218,11 +275,14 @@ export default function ProfilePage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "0.9rem",
                   border: "2px solid var(--bg-primary)",
                 }}
+                aria-hidden="true"
               >
-                📷
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
               </div>
             </div>
 
@@ -278,8 +338,6 @@ export default function ProfilePage() {
 
           {/* Personal Info Form */}
           <Form onSubmit={handleSave}>
-            <div className="fx-eyebrow mb-3">{t("profile.personalInfo")}</div>
-
             <Form.Group className="mb-3">
               <Form.Label style={{ color: textColor, fontSize: "0.85rem" }}>
                 {t("profile.nickname")} *
@@ -340,18 +398,6 @@ export default function ProfilePage() {
               </Col>
             </Row>
 
-            <Form.Group className="mb-3">
-              <Form.Label style={{ color: textColor, fontSize: "0.85rem" }}>
-                {t("profile.email")}
-              </Form.Label>
-              <Form.Control
-                type="email"
-                value={user?.email || ""}
-                disabled
-                style={{ opacity: 0.7 }}
-              />
-            </Form.Group>
-
             <div className="mb-3" style={{ color: mutedColor, fontSize: "0.8rem" }}>
               {t("profile.memberSince")}: {memberSince}
             </div>
@@ -377,113 +423,83 @@ export default function ProfilePage() {
             </Button>
           </Form>
 
-          {/* Preferences Section */}
-          <hr style={{ borderColor: "var(--border-color)" }} />
-          <div className="fx-eyebrow mb-3">{t("profile.preferences")}</div>
+      </div>
 
-          {/* Theme */}
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <span style={{ color: textColor, fontSize: "0.9rem" }}>
-              {t("profile.theme")}
-            </span>
-            <div className="d-flex gap-1">
-              {["light", "auto", "dark"].map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setMode(mode)}
-                  className="btn btn-sm p-0"
-                  style={{
-                    fontSize: "1.3rem",
-                    width: 40,
-                    height: 40,
-                    lineHeight: "40px",
-                    textAlign: "center",
-                    borderRadius: "6px",
-                    border: themeMode === mode
-                      ? `2px solid ${accentColor}`
-                      : `1px solid ${isDark ? "#6c757d" : "#dee2e6"}`,
-                    backgroundColor: "transparent",
-                    opacity: themeMode === mode ? 1 : 0.5,
-                  }}
-                  title={themeLabels[mode]}
-                  aria-label={themeLabels[mode]}
-                >
-                  {themeEmojis[mode]}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* Preferences */}
+      <h2 className="settings-section-title">{t("settings.preferences")}</h2>
+      <div className="fx-card settings-card">
+        <Segmented label={t("profile.theme")} options={themeOptions} value={themeMode} onChange={setMode} />
+        <Segmented label={t("profile.language")} options={languageOptions} value={currentLanguage} onChange={changeLanguage} />
+        <div className="settings-field">
+          <label className="settings-field-label" htmlFor="settings-timezone">{t("profile.timezone")}</label>
+          <Form.Select
+            id="settings-timezone"
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+            className="settings-select"
+          >
+            {TIMEZONE_OPTIONS.map((tz) => (
+              <option key={tz.value} value={tz.value}>
+                {tz.flag} {tz.label}
+              </option>
+            ))}
+          </Form.Select>
+        </div>
+      </div>
 
-          {/* Language */}
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <span style={{ color: textColor, fontSize: "0.9rem" }}>
-              {t("profile.language")}
-            </span>
-            <div className="d-flex gap-1">
-              {availableLanguages.map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => changeLanguage(lang.code)}
-                  className="btn btn-sm p-0"
-                  style={{
-                    fontSize: "1.3rem",
-                    width: 36,
-                    height: 36,
-                    lineHeight: "36px",
-                    textAlign: "center",
-                    borderRadius: "6px",
-                    border:
-                      currentLanguage === lang.code
-                        ? `2px solid ${accentColor}`
-                        : "1px solid transparent",
-                    backgroundColor: "transparent",
-                    opacity: currentLanguage === lang.code ? 1 : 0.5,
-                  }}
-                  title={lang.name}
-                  aria-label={lang.name}
-                >
-                  {lang.flag}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* Notifications */}
+      <h2 className="settings-section-title">{t("settings.notifications")}</h2>
+      <div className="fx-card settings-card">
+        <NotificationSettings style={{ color: textColor }} />
+      </div>
 
-          {/* Timezone */}
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <span style={{ color: textColor, fontSize: "0.9rem" }}>
-              {t("profile.timezone")}
+      {/* Guide, administration */}
+      <div className="fx-card settings-card settings-rows">
+        <button
+          type="button"
+          className="settings-row"
+          onClick={() => window.dispatchEvent(new Event("fantaf1:tour-start"))}
+        >
+          <span>
+            <span className="settings-row-title">{t("tour.replay")}</span>
+            <span className="settings-row-text">{t("tour.replayHint")}</span>
+          </span>
+          <span className="settings-row-chevron" aria-hidden="true">›</span>
+        </button>
+        {isAdmin && (
+          <Link to="/admin" className="settings-row">
+            <span>
+              <span className="settings-row-title">{t("settings.admin")}</span>
+              <span className="settings-row-text">{t("settings.adminHint")}</span>
             </span>
-            <Form.Select
-              size="sm"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              style={{
-                maxWidth: 220,
-                fontSize: "1rem", // 16px: below that iOS zooms the page on focus
-                borderColor: isDark ? "#6c757d" : "#dee2e6",
-                backgroundColor: isDark ? "var(--bg-tertiary)" : "#fff",
-                color: textColor,
-              }}
-            >
-              {TIMEZONE_OPTIONS.map((tz) => (
-                <option key={tz.value} value={tz.value}>
-                  {tz.flag} {tz.label}
-                </option>
-              ))}
-            </Form.Select>
-          </div>
+            <span className="settings-row-chevron" aria-hidden="true">›</span>
+          </Link>
+        )}
+      </div>
 
-          {/* Notifications */}
-          <div className="d-flex align-items-center justify-content-between">
-            <span style={{ color: textColor, fontSize: "0.9rem" }}>
-              {t("profile.notifications")}
-            </span>
-            <div style={{ marginLeft: "auto" }}>
-              <NotificationSettings style={{ color: textColor }} />
-            </div>
-          </div>
-        </Card.Body>
-      </Card>
+      {/* Logout, last */}
+      <div className="fx-card settings-card settings-rows">
+        <button type="button" className="settings-row settings-logout" onClick={() => setConfirmLogout(true)}>
+          {t("auth.logout")}
+        </button>
+      </div>
+
+      <Modal show={confirmLogout} onHide={() => setConfirmLogout(false)} centered size="sm">
+        <Modal.Header className="border-0 pb-0">
+          <Modal.Title style={{ fontSize: "1rem" }}>{t("auth.logout")}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="pt-1" style={{ fontSize: "0.9rem" }}>
+          {t("auth.logoutConfirm")}
+        </Modal.Body>
+        <Modal.Footer className="border-0 pt-0">
+          <Button variant="outline-secondary" onClick={() => setConfirmLogout(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="danger" onClick={handleLogout}>
+            {t("auth.logout")}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </Container>
   );
 }
