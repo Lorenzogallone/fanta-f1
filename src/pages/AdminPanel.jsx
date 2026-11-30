@@ -104,7 +104,6 @@ export default function AdminPanel() {
   return (
     <div className="fx admin-page">
       <div className="admin-head">
-        <div className="fx-eyebrow">{t("admin.onlyAdmins")}</div>
         <h1 className="admin-title">{t("admin.title")}</h1>
       </div>
 

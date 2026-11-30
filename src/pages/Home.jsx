@@ -329,7 +329,7 @@ export default function Home() {
             {isAdmin && raceToCalculate && (
               <Link to="/admin" className="home-admin">
                 <span className="home-admin-text">
-                  <span className="home-admin-eyebrow">{t("home.adminOnly")} · R{raceToCalculate.round}</span>
+                  <span className="home-admin-eyebrow">R{raceToCalculate.round}</span>
                   <span className="home-admin-title">{t("home.toCalculate", { race: raceToCalculate.name })}</span>
                 </span>
                 <span className="home-admin-cta">{t("home.calculateNow")} ›</span>
@@ -339,7 +339,6 @@ export default function Home() {
             {isAdmin && finalToPublish && (
               <Link to="/admin?tab=champ" className="home-admin">
                 <span className="home-admin-text">
-                  <span className="home-admin-eyebrow">{t("home.adminOnly")}</span>
                   <span className="home-admin-title">{t("home.toPublishFinal")}</span>
                 </span>
                 <span className="home-admin-cta">{t("home.publishNow")} ›</span>
