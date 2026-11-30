@@ -37,6 +37,7 @@ export function navDirection(fromPath, toPath) {
 
 let pending = null; // resolves the running transition's update callback
 let running = false;
+let current = null; // the running ViewTransition
 
 /** True while a view transition drives the page change (the CSS enter animation is skipped) */
 export const isViewTransitionRunning = () => running;
@@ -52,7 +53,34 @@ export function settlePageTransition() {
 const supported = () =>
   typeof document !== "undefined" &&
   typeof document.startViewTransition === "function" &&
+  document.documentElement.dataset.fxNoVt == null && // prototype switch: force the fallback path
   !window.matchMedia(REDUCED).matches;
+
+/** Speed streaks are on unless the prototype switch picks the classic slide */
+const streaksOn = () =>
+  document.documentElement.dataset.fxTab !== "classic" && !window.matchMedia(REDUCED).matches;
+
+/**
+ * Speed streaks that fly across the screen between two tabs.
+ * - Inside a view transition the element only exists in the new state: its
+ *   snapshot ("streak" layer, below the bars) is what moves (motion.css).
+ * - Without the API (`live`) the element animates itself.
+ * Removed when done, so it never sits in the page.
+ * @param {"forward"|"back"} dir
+ * @param {boolean} live - animate the element itself (fallback path)
+ * @returns {Function} remover
+ */
+export function spawnStreak(dir, live) {
+  if (!streaksOn() || (dir !== "forward" && dir !== "back")) return () => {};
+  const el = document.createElement("div");
+  el.className = `fx-streak is-${dir}${live ? " is-live" : ""}`;
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+  document.body.appendChild(el);
+  const remove = () => el.remove();
+  if (live) setTimeout(remove, 600);
+  return remove;
+}
 
 /** Elements that carry the shared "race" morph into the race weekend page */
 const RACE_SOURCES = ".home-hero.is-link, .res-list-row, .res-race-link";
@@ -75,6 +103,7 @@ export function transitionTo(navigate, toPath, source) {
   if (morph) morph.style.viewTransitionName = "race-hero";
 
   running = true;
+  let removeStreak = () => {};
   let vt;
   try {
     vt = document.startViewTransition(
@@ -82,6 +111,7 @@ export function transitionTo(navigate, toPath, source) {
         new Promise((resolve) => {
           pending = resolve;
           if (morph) morph.style.viewTransitionName = "";
+          removeStreak = spawnStreak(root.dataset.navDir, false);
           navigate();
           setTimeout(resolve, MAX_WAIT_MS);
         })
@@ -92,8 +122,11 @@ export function transitionTo(navigate, toPath, source) {
     navigate();
     return;
   }
+  current = vt;
   vt.finished.finally(() => {
+    if (current === vt) current = null;
     running = false;
+    removeStreak();
     delete root.dataset.navDir;
   });
 }
@@ -155,6 +188,24 @@ export function installViewTransitions() {
     );
   };
 
+  // While a transition runs the browser sends every tap to <html> (the page is
+  // only a picture). A tap on the bars, which never move, ends the transition
+  // and is replayed on what is under the finger, so a quick second tab switch works.
+  const BAR_TARGETS = ".bottom-tabbar a, .bottom-tabbar button, .navbar-modern a, .navbar-modern button";
+  const onPointerUp = (e) => {
+    const vt = current;
+    if (!vt || e.target !== document.documentElement) return;
+    const { clientX: x, clientY: y } = e;
+    vt.skipTransition();
+    vt.finished.finally(() =>
+      requestAnimationFrame(() => document.elementFromPoint(x, y)?.closest(BAR_TARGETS)?.click())
+    );
+  };
+
   document.addEventListener("click", onClick, true);
-  return () => document.removeEventListener("click", onClick, true);
+  document.addEventListener("pointerup", onPointerUp, true);
+  return () => {
+    document.removeEventListener("click", onClick, true);
+    document.removeEventListener("pointerup", onPointerUp, true);
+  };
 }

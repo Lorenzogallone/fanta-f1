@@ -1,0 +1,169 @@
+/* PROTOTYPE - last race recap (components/LastRaceFlag.jsx).
+   Original visuals: a generic chequered band and a neutral timing board. */
+
+.lr-card {
+  position: relative;
+  overflow: hidden;
+  padding: 0 0 1rem;
+  animation: fx-rise 0.4s var(--ease-out) both;
+}
+
+/* Chequered band: wipes in from the left, then waves for a moment */
+.lr-flag {
+  height: 26px;
+  background:
+    repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 13px 13px;
+  clip-path: inset(0 100% 0 0);
+  animation:
+    lr-wipe 0.38s var(--ease-launch, ease-out) 0.05s forwards,
+    lr-wave 1.4s linear 0.4s 1;
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent);
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+
+@keyframes lr-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes lr-wave {
+  to {
+    background-position: 52px 0;
+  }
+}
+
+.lr-head {
+  padding: 0.8rem 1rem 0.4rem;
+}
+
+.lr-round {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-red);
+}
+
+.lr-title {
+  margin: 0.1rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+/* Timing board: dark rows that slide in from the right, P3 first */
+.lr-board {
+  list-style: none;
+  margin: 0.4rem 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.lr-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: #15151a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  animation: lr-slot 0.42s var(--ease-launch, ease-out) var(--d, 0ms) backwards;
+}
+
+[data-theme="dark"] .lr-row {
+  background: #2a2a31;
+}
+
+.lr-pos {
+  min-width: 2.1rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-style: italic;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lr-row.is-p1 .lr-pos { background: #d4a514; color: #111; }
+.lr-row.is-p2 .lr-pos { background: #b7bcc4; color: #111; }
+.lr-row.is-p3 .lr-pos { background: #b06f3a; color: #fff; }
+
+.lr-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lr-hit {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  background: var(--score-positive, #198754);
+  animation: fx-moment-pop 0.4s var(--ease-spring) calc(var(--d, 0ms) + 380ms) backwards;
+}
+
+@keyframes lr-slot {
+  from {
+    opacity: 0;
+    transform: translateX(60%) skewX(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-2%) skewX(0);
+  }
+}
+
+.lr-me {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0.8rem 1rem 0;
+  animation: fx-rise 0.4s var(--ease-out) 0.85s backwards;
+}
+
+.lr-me-pts {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--score-positive, #198754);
+  font-variant-numeric: tabular-nums;
+}
+
+.lr-me-pts small {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.lr-me-pos {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.lr-moved {
+  margin-left: 0.35rem;
+  font-weight: 700;
+}
+
+.lr-moved.is-up { color: var(--score-positive, #198754); }
+.lr-moved.is-down { color: var(--score-negative, #dc3545); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lr-card,
+  .lr-flag,
+  .lr-row,
+  .lr-hit,
+  .lr-me {
+    animation: none;
+  }
+
+  .lr-flag {
+    clip-path: none;
+  }
+}

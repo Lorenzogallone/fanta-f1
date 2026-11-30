@@ -82,23 +82,83 @@
       background: #1a1a1a;
     }
 
+    /* Exit: the logo launches off to the right leaving speed streaks, then the splash fades */
     #global-splash:not(.active) {
       opacity: 0;
       pointer-events: none;
+      transition: opacity 0.3s ease 0.22s;
     }
 
-    /* On exit the logo grows slightly while fading, as if the app comes through it */
     #global-splash svg {
-      transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1);
+      position: relative;
+      z-index: 1;
     }
 
     #global-splash:not(.active) svg {
-      transform: scale(1.08);
+      transform: translateX(75vw) skewX(-14deg);
+      transition: transform 0.42s cubic-bezier(0.55, 0, 0.8, 0.25);
+    }
+
+    #global-splash:not(.active) .splash-el {
+      animation: none;
+      stroke-dashoffset: 0;
+      fill-opacity: 1;
+    }
+
+    .splash-streaks {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 0;
+    }
+
+    .splash-streaks i {
+      position: absolute;
+      right: 50%;
+      width: 70vw;
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, rgba(220, 53, 69, 0), #dc3545);
+      transform-origin: right center;
+      transform: scaleX(0);
+      opacity: 0;
+    }
+
+    .splash-streaks i:nth-child(1) { top: -40px; }
+    .splash-streaks i:nth-child(2) { top: -6px; height: 7px; }
+    .splash-streaks i:nth-child(3) { top: 30px; height: 3px; }
+
+    #global-splash:not(.active) .splash-streaks i {
+      animation: splashStreak 0.5s cubic-bezier(0.55, 0, 0.8, 0.25) forwards;
+    }
+
+    #global-splash:not(.active) .splash-streaks i:nth-child(2) { animation-delay: 0.03s; }
+    #global-splash:not(.active) .splash-streaks i:nth-child(3) { animation-delay: 0.06s; }
+
+    @keyframes splashStreak {
+      0% {
+        opacity: 1;
+        transform: translateX(0) scaleX(0);
+      }
+      45% {
+        opacity: 1;
+        transform: translateX(25vw) scaleX(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(95vw) scaleX(0.4);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
       #global-splash:not(.active) svg {
         transform: none;
+        transition: none;
+      }
+
+      .splash-streaks {
+        display: none;
       }
     }
 
@@ -144,6 +204,7 @@
 
   <!-- Global Splash screen - controlled manually so it stays until data loads -->
   <div id="global-splash" class="active">
+    <div class="splash-streaks" aria-hidden="true"><i></i><i></i><i></i></div>
     <svg viewBox="0 0 500 250" width="280" xmlns="http://www.w3.org/2000/svg" fill="none">
       <!-- "Fanta" text -->
       <text class="splash-draw splash-el" x="250" y="95" text-anchor="middle"

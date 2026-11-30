@@ -609,6 +609,226 @@ a.fx-card:active,
   padding: 18vh 0;
 }
 
+/* ---------- F1 tab switch: the new tab pushes in, speed streaks fly across ---------- */
+/* Default; html[data-fx-tab="classic"] keeps the soft slide above (prototype switch).
+   The page layer only moves (transform, opacity): no filters on full-screen snapshots. */
+:root {
+  --ease-launch: cubic-bezier(0.16, 0.84, 0.3, 1);
+  --ease-brake: cubic-bezier(0.55, 0, 0.75, 0.3);
+}
+
+html:not([data-fx-tab="classic"])[data-nav-dir="forward"]::view-transition-old(page) {
+  animation: fx-push-out-left 0.34s var(--ease-brake) both;
+}
+
+html:not([data-fx-tab="classic"])[data-nav-dir="forward"]::view-transition-new(page) {
+  animation: fx-push-in-right 0.4s var(--ease-launch) both;
+}
+
+html:not([data-fx-tab="classic"])[data-nav-dir="back"]::view-transition-old(page) {
+  animation: fx-push-out-right 0.34s var(--ease-brake) both;
+}
+
+html:not([data-fx-tab="classic"])[data-nav-dir="back"]::view-transition-new(page) {
+  animation: fx-push-in-left 0.4s var(--ease-launch) both;
+}
+
+/* Into a detail page: the old one drops back, the new one rises a longer way */
+html:not([data-fx-tab="classic"])[data-nav-dir="deeper"]::view-transition-old(page) {
+  animation: fx-drop-back 0.3s var(--ease-brake) both;
+}
+
+html:not([data-fx-tab="classic"])[data-nav-dir="deeper"]::view-transition-new(page) {
+  animation: fx-rise-far 0.4s var(--ease-launch) 0.04s both;
+}
+
+/* The incoming page is opaque with a soft leading-edge shadow, so it really covers
+   the old one (baked into the snapshot once, nothing is repainted per frame) */
+html:not([data-fx-tab="classic"])[data-nav-dir="forward"] .fx-page,
+html:not([data-fx-tab="classic"])[data-nav-dir="back"] .fx-page {
+  background-color: var(--bg-primary);
+  box-shadow: 0 0 36px rgba(0, 0, 0, 0.14);
+}
+
+@keyframes fx-push-out-left {
+  60% {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-34%);
+  }
+}
+
+@keyframes fx-push-out-right {
+  60% {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(34%);
+  }
+}
+
+@keyframes fx-push-in-right {
+  from {
+    transform: translateX(100%) skewX(-6deg);
+  }
+  75% {
+    transform: translateX(-1.2%) skewX(0deg);
+  }
+}
+
+@keyframes fx-push-in-left {
+  from {
+    transform: translateX(-100%) skewX(6deg);
+  }
+  75% {
+    transform: translateX(1.2%) skewX(0deg);
+  }
+}
+
+@keyframes fx-drop-back {
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes fx-rise-far {
+  from {
+    opacity: 0;
+    transform: translateY(70px) scale(0.96);
+  }
+}
+
+/* Fallback (no View Transitions API, back/forward): only the new page moves, a shorter way */
+html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-right {
+  animation: fx-push-in-right-soft 0.4s var(--ease-launch) backwards;
+}
+
+html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-left {
+  animation: fx-push-in-left-soft 0.4s var(--ease-launch) backwards;
+}
+
+html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-below {
+  animation: fx-rise-far 0.4s var(--ease-launch) backwards;
+}
+
+@keyframes fx-push-in-right-soft {
+  from {
+    opacity: 0;
+    transform: translateX(55%) skewX(-5deg);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes fx-push-in-left-soft {
+  from {
+    opacity: 0;
+    transform: translateX(-55%) skewX(5deg);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/* A page sliding in from the side must not widen the layout (the fixed bars would shift) */
+/* (on the page's own container: overflow set on <body> goes to the viewport, which a phone then widens) */
+:has(> .fx-page.is-entering) {
+  overflow-x: clip;
+}
+
+/* Speed streaks (utils/viewTransition.js spawnStreak): thin lines between the bars */
+.fx-streak {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 70px;
+  bottom: 90px;
+  z-index: 1020;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  contain: strict;
+  view-transition-name: streak;
+}
+
+/* Visible only in the new-state snapshot (data-nav-dir is set) or when it animates itself */
+html[data-nav-dir] .fx-streak,
+.fx-streak.is-live {
+  opacity: 1;
+}
+
+.fx-streak i {
+  position: absolute;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-red), rgba(220, 53, 69, 0));
+}
+
+.fx-streak i:nth-child(1) { top: 14%; left: 8%; width: 46%; }
+.fx-streak i:nth-child(2) { top: 31%; left: 30%; width: 62%; height: 2px; opacity: 0.55; background: linear-gradient(90deg, var(--text-primary), transparent); }
+.fx-streak i:nth-child(3) { top: 48%; left: 0; width: 70%; height: 4px; }
+.fx-streak i:nth-child(4) { top: 66%; left: 40%; width: 40%; height: 2px; opacity: 0.55; background: linear-gradient(90deg, var(--text-primary), transparent); }
+.fx-streak i:nth-child(5) { top: 82%; left: 18%; width: 52%; }
+
+/* Going back the streaks fly the other way: heads on the right */
+.fx-streak.is-back i {
+  transform: scaleX(-1);
+}
+
+::view-transition-group(streak) {
+  animation: none;
+  z-index: 1; /* above the page, below the bars (2) */
+}
+
+::view-transition-old(streak) {
+  display: none;
+}
+
+html[data-nav-dir="forward"]::view-transition-new(streak),
+.fx-streak.is-live.is-forward {
+  animation: fx-streak-fwd 0.38s cubic-bezier(0.3, 0.5, 0.4, 1) both;
+}
+
+html[data-nav-dir="back"]::view-transition-new(streak),
+.fx-streak.is-live.is-back {
+  animation: fx-streak-back 0.38s cubic-bezier(0.3, 0.5, 0.4, 1) both;
+}
+
+@keyframes fx-streak-fwd {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-110%);
+  }
+}
+
+@keyframes fx-streak-back {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* Taps during a transition reach the new page instead of being swallowed */
+::view-transition {
+  pointer-events: none;
+}
+
+/* The bars keep their frosted glass while the page moves under them (prototype) */
+html:not([data-fx-tab="classic"])::view-transition-new(topbar),
+html:not([data-fx-tab="classic"])::view-transition-new(tabbar) {
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -618,6 +838,9 @@ a.fx-card:active,
   }
 
   .fx-page.is-entering,
+  .fx-page.is-entering.from-right,
+  .fx-page.is-entering.from-left,
+  .fx-page.is-entering.from-below,
   .tab-content > .tab-pane.active,
   .alert,
   .dropdown-menu,
@@ -625,6 +848,10 @@ a.fx-card:active,
   .home-page .home-hero.has-photo::before,
   .bottom-tabbar .bottom-tabbar-item.is-active svg {
     animation: none !important;
+  }
+
+  .fx-streak {
+    display: none;
   }
 
   .fx-reveal {
