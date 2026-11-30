@@ -159,7 +159,7 @@ export default function LoginPage() {
                       eventKey="login"
                       style={{
                         color: activeTab === "login" ? "#fff" : accentColor,
-                        backgroundColor: activeTab === "login" ? accentColor : "transparent",
+                        backgroundColor: activeTab === "login" ? "var(--accent-fill)" : "transparent",
                       }}
                     >
                       {t("auth.login")}
@@ -170,7 +170,7 @@ export default function LoginPage() {
                       eventKey="register"
                       style={{
                         color: activeTab === "register" ? "#fff" : accentColor,
-                        backgroundColor: activeTab === "register" ? accentColor : "transparent",
+                        backgroundColor: activeTab === "register" ? "var(--accent-fill)" : "transparent",
                       }}
                     >
                       {t("auth.register")}
