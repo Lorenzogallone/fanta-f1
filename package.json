@@ -34,6 +34,7 @@
     "firebase-admin": "^13.10.0",
     "firebase-tools": "^15.6.0",
     "globals": "^16.0.0",
+    "sharp": "^0.34.5",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.2.0",
     "vitest": "^3.2.7"
