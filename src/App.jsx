@@ -45,6 +45,7 @@ const Formations = lazy(() => import("./pages/Formations"));
 const FormationApp = lazy(() => import("./pages/FormationApp"));
 const ChampionshipForm = lazy(() => import("./pages/ChampionshipForm"));
 const History = lazy(() => import("./pages/History"));
+const PastSeasons = lazy(() => import("./pages/PastSeasons"));
 const RaceResults = lazy(() => import("./pages/RaceResults"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel"));
 const Statistics = lazy(() => import("./pages/Statistics"));
@@ -201,6 +202,7 @@ export default function App() {
                     <Route path="/participant/:userId" element={<ProtectedRoute><ParticipantDetail /></ProtectedRoute>} />
                     <Route path="/lineup" element={<ProtectedRoute><Formations /></ProtectedRoute>} />
                     <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
+                    <Route path="/history/seasons" element={<ProtectedRoute><PastSeasons /></ProtectedRoute>} />
                     <Route path="/results" element={<ProtectedRoute><RaceResults /></ProtectedRoute>} />
                     <Route path="/statistics" element={<ProtectedRoute><Statistics /></ProtectedRoute>} />
                     <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

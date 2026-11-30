@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
-import { useLocation } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import { Row, Col, Alert, Badge, Form } from "react-bootstrap";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { POINTS } from "../constants/racing";
@@ -18,6 +18,8 @@ import { useAuth } from "../hooks/useAuth";
 import { useWarm } from "../hooks/useWarm";
 import { loadRaces, loadChampionship, loadDeadlineMs, watchRanking } from "../services/warmup";
 import { error } from "../utils/logger";
+import { db } from "../services/firebase";
+import { listArchivedSeasons } from "../services/seasonArchive";
 import "../styles/cards.css";
 import "../styles/results.css";
 import LogoLoader from "../components/LogoLoader";
@@ -131,6 +133,16 @@ export default function History() {
   const [selectedRaceId, setSelectedRaceId] = useState(null);
   const [activeTab, setActiveTab] = useState("races"); // "races" or "championship"
   const [openChampId, setOpenChampId] = useState(null);
+  // Past seasons archive: the link appears only once a season has been archived
+  const [hasArchive, setHasArchive] = useState(false);
+  useEffect(() => {
+    listArchivedSeasons(db).then((y) => setHasArchive(y.length > 0)).catch(() => {});
+  }, []);
+  const archiveLink = hasArchive ? (
+    <Link to="/history/seasons" className="fx-card res-empty d-block text-decoration-none mb-3">
+      🏆 {t("seasons.archiveLink")} ›
+    </Link>
+  ) : null;
 
   // Calendar, championship results, ranking and deadline from the warm-up cache
   // (present at first render after launch, refreshed in the background)
@@ -206,7 +218,10 @@ export default function History() {
     );
   if (!pastRaces.length && !championshipResults)
     return (
-      <Alert variant="info">{t("history.noRaces")}</Alert>
+      <>
+        {archiveLink}
+        <Alert variant="info">{t("history.noRaces")}</Alert>
+      </>
     );
 
   /**
@@ -275,6 +290,7 @@ export default function History() {
 
   return (
     <div className="fx results-page">
+      {archiveLink}
       {tabs.length > 1 && (
         <div className="fx-segmented mb-3" role="tablist">
           {tabs.map((tab) => (

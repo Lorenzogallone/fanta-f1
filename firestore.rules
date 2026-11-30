@@ -247,6 +247,19 @@ service cloud.firestore {
                 && request.resource.data.dataUrl.size() < 950000));
     }
 
+    /* ===================== ARCHIVIO STAGIONI (Phase 3) ===================
+     * Sottocollezioni: /seasons/{year}/{collection}/...
+     * Copia di una stagione finita (races + submissions, ranking,
+     * rankingHistory, championship, config, drivers, teams) e il marker di
+     * avanzamento meta/archive. Lettura per utenti autenticati, scrittura
+     * solo admin. Il pattern richiede almeno un segmento dopo {year}, quindi
+     * NON copre il documento /seasons/{year} (regole della Phase 1).
+     * ==================================================================== */
+    match /seasons/{year}/{sub}/{rest=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
     /* ===================== FALLBACK ======================================
      * Blocca accesso a qualsiasi altra collezione non definita sopra
      * ==================================================================== */

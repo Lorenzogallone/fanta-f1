@@ -18,12 +18,14 @@ import ChampionshipManager from "./admin/ChampionshipManager";
 import CalendarManager from "./admin/CalendarManager";
 import DriversManager from "./admin/DriversManager";
 import DatabaseReset from "./admin/DatabaseReset";
+import NewSeason from "./admin/NewSeason";
+import UsersManager from "./admin/UsersManager";
 import "../styles/cards.css";
 import "../styles/admin.css";
 import LogoLoader from "../components/LogoLoader";
 import { loadRaces, loadChampionship, loadDeadlineMs, loadStatistics } from "../services/warmup";
 
-const SECTIONS = ["calculate", "participants", "formations", "championship", "calendar", "drivers", "database"];
+const SECTIONS = ["calculate", "participants", "users", "formations", "championship", "calendar", "drivers", "season", "database"];
 
 export default function AdminPanel() {
   const { t } = useLanguage();
@@ -90,6 +92,8 @@ export default function AdminPanel() {
     calendar: t("admin.calendar"),
     drivers: t("admin.drivers"),
     database: t("admin.database"),
+    users: t("seasons.adminUsersSection"),
+    season: t("seasons.adminSeasonSection"),
   };
 
   // The section is in the URL (?section=...), so back/forward and links work
@@ -137,6 +141,8 @@ export default function AdminPanel() {
             <CalendarManager races={sharedRaces} loading={loadingShared} onDataChange={loadSharedData} />
           )}
           {activeTab === "drivers" && <DriversManager />}
+          {activeTab === "users" && <UsersManager onDataChange={loadSharedData} />}
+          {activeTab === "season" && <NewSeason onDataChange={loadSharedData} onNavigate={selectSection} />}
           {activeTab === "database" && (
             <DatabaseReset participants={sharedParticipants} races={sharedRaces} onDataChange={loadSharedData} />
           )}
