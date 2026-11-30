@@ -42,7 +42,7 @@ function PickRow({ label, items }) {
               <span className="champ-sub-pos">{ordinal(i + 1, currentLanguage)}</span>
               <span className="champ-sub-name">
                 {it?.logo && <img src={it.logo} alt="" loading="lazy" />}
-                <span className="text-truncate">{it ? it.name : "—"}</span>
+                <span className="champ-sub-text">{it ? it.name : "—"}</span>
               </span>
             </li>
           );
