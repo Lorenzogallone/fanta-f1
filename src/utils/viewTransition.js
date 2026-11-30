@@ -52,9 +52,17 @@ export function settlePageTransition() {
   }
 }
 
+/**
+ * iPhone / iPad (every browser there is WebKit): view transitions glitch with
+ * these layers, so they get the plain CSS enter animation (App.jsx PageTransition).
+ */
+const IOS_WEBKIT =
+  typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("-webkit-touch-callout", "none");
+
 const supported = () =>
   typeof document !== "undefined" &&
   typeof document.startViewTransition === "function" &&
+  !IOS_WEBKIT &&
   document.documentElement.dataset.fxNoVt == null && // dev motion panel: try the fallback path
   !window.matchMedia(REDUCED).matches;
 

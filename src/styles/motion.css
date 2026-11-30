@@ -651,7 +651,7 @@ html[data-nav-dir="back"] .fx-page {
 @keyframes fx-push-in-right-soft {
   from {
     opacity: 0;
-    transform: translateX(55%) skewX(-5deg);
+    transform: translate3d(45%, 0, 0);
   }
   35% {
     opacity: 1;
@@ -661,7 +661,7 @@ html[data-nav-dir="back"] .fx-page {
 @keyframes fx-push-in-left-soft {
   from {
     opacity: 0;
-    transform: translateX(-55%) skewX(5deg);
+    transform: translate3d(-45%, 0, 0);
   }
   35% {
     opacity: 1;
