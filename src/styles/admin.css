@@ -1,288 +1,416 @@
-/* Admin hub */
-.admin-page .admin-head {
-  margin-bottom: 0.75rem;
-}
+/* Admin area: one page, flat list, one style for headers, rows, buttons,
+   sheets and confirmations (see pages/admin/ui/AdminUi.jsx).
+   Sheets are portalled out of .admin-page, so shared rules cover .admin-sheet too.
+   Colours are theme tokens only. */
 
+/* ── Page ── */
 .admin-page .admin-title {
-  margin: 0.1rem 0 0;
+  margin: 0.1rem 0 1rem;
   font-size: 1.35rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.admin-page .admin-nav {
-  display: flex;
-  gap: 0.4rem;
-  margin: 0 -0.75rem 1rem;
-  padding: 0 0.75rem 0.25rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.admin-page .admin-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.admin-page .admin-chip {
-  flex: none;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background-color: var(--bg-primary);
-  font-size: 0.85rem;
+.admin-page .admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  margin: -0.5rem 0 0 -0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  font-size: 0.95rem;
   font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
+  color: var(--accent-red);
 }
 
-[data-theme="dark"] .admin-page .admin-chip {
-  background-color: var(--bg-secondary);
+/* Phones: the top bar already shows ← «Amministrazione» (Navigation.jsx) and its
+   back goes to the list from a section (sections push a history entry) */
+@media (max-width: 991.98px) {
+  .admin-page .admin-title-main,
+  .admin-page .admin-back {
+    display: none;
+  }
 }
 
-.admin-page .admin-chip.is-active {
-  border-color: var(--accent-red);
-  background-color: var(--accent-red);
-  color: #ffffff;
+.admin-page .admin-group,
+.admin-page .admin-current {
+  margin-bottom: 1.5rem;
 }
 
-/* Admin sections: same surfaces as the rest of the app */
-.admin-page .admin-section .list-group {
-  border-radius: 14px !important;
-}
-
-/* Calcola punti */
-.admin-page .calc-card {
-  overflow: hidden;
-}
-
-.admin-page .calc-card-head {
+/* ── The one section header: 12px, 600, uppercase, muted ── */
+.admin-page .admin-group-head,
+.admin-sheet .admin-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--border-color);
+  min-height: 28px;
+  margin: 0 0 0.5rem;
 }
 
-.admin-page .calc-card-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-primary);
-}
-
-.admin-page .calc-card .card-body {
-  background-color: transparent;
-}
-
-.admin-page .calc-section-title {
-  margin-bottom: 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
+.admin-page .admin-group-title,
+.admin-page .admin-label,
+.admin-sheet .admin-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 
-.admin-page .calc-pick {
+.admin-page .admin-label,
+.admin-sheet .admin-label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.admin-page .admin-group-head + .admin-list,
+.admin-page .admin-group-head + .admin-card {
+  margin-top: 0;
+}
+
+.admin-page .admin-section > .admin-group-head:not(:first-child),
+.admin-page .admin-section > .admin-note + .admin-group-head {
+  margin-top: 1.5rem;
+}
+
+/* ── Cards (Gara corrente, forms inside a section) ── */
+.admin-page .admin-card,
+.admin-sheet .admin-card {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+[data-theme="dark"] .admin-page .admin-card {
+  background-color: var(--bg-secondary);
+}
+
+.admin-page .admin-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.admin-page .admin-card-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-page .admin-card-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-page .admin-card-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.admin-page .admin-card-pills,
+.admin-page .admin-pills,
+.admin-sheet .admin-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.admin-page .admin-pills,
+.admin-sheet .admin-pills {
+  justify-content: flex-start;
+}
+
+.admin-page .admin-big-value {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Podium picks: P1 [select] */
+.admin-page .admin-pick,
+.admin-sheet .admin-pick {
   display: grid;
-  grid-template-columns: 2.8rem 1fr;
+  grid-template-columns: 2.6rem 1fr;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-.admin-page .calc-pick-label {
-  margin: 0;
-  font-size: 0.82rem;
+.admin-page .admin-pick-label,
+.admin-sheet .admin-pick-label {
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.admin-page .calc-page .form-select,
-.admin-page .calc-page .react-select__control {
-  min-height: 42px;
-  border-radius: 10px;
+/* Quiet status line (results source, season state…) */
+.admin-page .admin-status-line,
+.admin-sheet .admin-status-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: -0.25rem 0 1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
-.admin-page .calc-page .btn {
-  border-radius: 10px;
-  font-weight: 600;
+/* Long status sentences wrap (StatusDot is nowrap for list rows) */
+.admin-page .admin-status-line .st-dot {
+  white-space: normal;
+  align-items: baseline;
 }
 
-[data-theme="dark"] .admin-page .calc-page .form-select {
-  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23adb5bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+.admin-page .input-group-text {
+  min-width: 44px;
+  justify-content: center;
+  border-color: var(--border-color);
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
-/* ── Admin sections: one flat level, quiet colors ── */
-.admin-page .admin-section h6.fw-bold {
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary) !important;
+[data-theme="dark"] .admin-page .input-group-text {
+  background-color: var(--bg-tertiary);
 }
 
-.admin-page .admin-box,
-.admin-page .admin-table-wrap,
-.admin-page .admin-list {
+.admin-page .admin-note,
+.admin-sheet .admin-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ── The one list row: at least 48px, whole row tappable ── */
+.admin-page .admin-list,
+.admin-sheet .admin-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
   border: 1px solid var(--border-color);
-  border-radius: 14px !important;
+  border-radius: 14px;
   background-color: var(--bg-primary);
   overflow: hidden;
 }
 
-[data-theme="dark"] .admin-page .admin-box,
-[data-theme="dark"] .admin-page .admin-table-wrap,
-[data-theme="dark"] .admin-page .admin-list {
+[data-theme="dark"] .admin-page .admin-list,
+[data-theme="dark"] .admin-sheet .admin-list {
   background-color: var(--bg-secondary);
 }
 
-.admin-page .admin-box {
-  padding: 1rem;
-  font-size: 0.9rem;
+.admin-page .admin-row,
+.admin-sheet .admin-row {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border-color);
 }
 
-.admin-page .admin-table-wrap {
-  overflow-x: auto;
+.admin-page .admin-row:first-child,
+.admin-sheet .admin-row:first-child {
+  border-top: 0;
 }
 
-.admin-page .admin-list .list-group-item {
-  padding: 0.75rem 1rem;
-  background-color: transparent;
-  border-color: var(--border-color);
+.admin-page .admin-row-main,
+.admin-sheet .admin-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
   color: var(--text-primary);
 }
 
-.admin-page .admin-list .list-group-item-action:hover {
+.admin-page button.admin-row-main:active,
+.admin-page a.admin-row-main:active,
+.admin-sheet button.admin-row-main:active {
   background-color: var(--bg-secondary);
 }
 
-[data-theme="dark"] .admin-page .admin-list .list-group-item-action:hover {
+[data-theme="dark"] .admin-page button.admin-row-main:active,
+[data-theme="dark"] .admin-page a.admin-row-main:active,
+[data-theme="dark"] .admin-sheet button.admin-row-main:active {
   background-color: var(--bg-tertiary);
 }
 
-.admin-page .admin-empty {
-  padding: 1.25rem;
-  border: 1px dashed var(--border-color);
-  border-radius: 14px;
-  text-align: center;
-  font-size: 0.88rem;
+.admin-page .admin-row-main > svg,
+.admin-sheet .admin-row-main > svg {
+  flex: none;
   color: var(--text-secondary);
 }
 
-.admin-inset {
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  background-color: var(--bg-secondary);
+.admin-page .admin-row.is-muted .admin-row-text,
+.admin-sheet .admin-row.is-muted .admin-row-text {
+  opacity: 0.55;
+}
+
+.admin-page .admin-row-text,
+.admin-sheet .admin-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-page .admin-row-title,
+.admin-sheet .admin-row-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.admin-page .admin-row-meta,
+.admin-sheet .admin-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.admin-page .admin-row-sub,
+.admin-sheet .admin-row-sub {
+  min-width: 0;
   font-size: 0.85rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
-[data-theme="dark"] .admin-inset {
-  background-color: var(--bg-tertiary);
+.admin-page .admin-row-trailing,
+.admin-sheet .admin-row-trailing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-.admin-page .admin-meta {
-  margin-top: 0.15rem;
-  font-size: 0.78rem;
+.admin-page .admin-row-aside {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 0.5rem;
+}
+
+.admin-page .admin-round,
+.admin-sheet .admin-round {
+  margin-right: 0.4rem;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
-.admin-page .admin-meta-warn {
-  color: #e8590c;
+.admin-page .admin-row-num {
+  margin-left: 0.4rem;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
-.admin-page .admin-status {
+.admin-page .admin-row-team,
+.admin-sheet .admin-row-team {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.78rem;
+}
+
+.admin-page .admin-logo,
+.admin-sheet .admin-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.admin-sheet .admin-logo.is-large {
+  width: 28px;
+  height: 28px;
+}
+
+/* Switches inside a row: label under the switch, 44px tap area */
+.admin-page .admin-row-switch {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-page .admin-row-switch .form-check-input {
+  float: none;
+  width: 2.4em;
+  height: 1.3em;
+  margin: 0;
+}
+
+.admin-page .admin-row-switch-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
-.admin-page .admin-status::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--text-muted);
+/* Switch on its own line in a form */
+.admin-sheet .admin-switch-row,
+.admin-page .admin-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
 }
 
-.admin-page .admin-status.is-on {
-  color: var(--text-primary);
+.admin-sheet .admin-switch-row .form-check-input,
+.admin-page .admin-switch-row .form-check-input {
+  float: none;
+  flex: none;
+  width: 2.6em;
+  height: 1.4em;
+  margin: 0;
 }
 
-.admin-page .admin-status.is-on::before {
-  background-color: var(--score-positive);
+.admin-page .form-check-input:checked,
+.admin-sheet .form-check-input:checked {
+  background-color: var(--accent-red);
+  border-color: var(--accent-red);
 }
 
-/* Badges: soft pills instead of solid colors */
-.admin-page .admin-section .badge.badge {
-  padding: 0.25em 0.6em;
-  border: 0;
-  border-radius: 999px;
-  background-color: var(--bg-secondary) !important;
-  color: var(--text-secondary) !important;
-  font-weight: 600;
-}
-
-[data-theme="dark"] .admin-page .admin-section .badge.badge {
-  background-color: var(--bg-tertiary) !important;
-}
-
-.admin-page .admin-section .badge.badge.bg-success {
-  background-color: rgba(25, 135, 84, 0.12) !important;
-  color: var(--score-positive) !important;
-}
-
-.admin-page .admin-section .badge.badge.bg-danger {
-  background-color: var(--score-total-bg) !important;
-  color: var(--score-negative) !important;
-}
-
-.admin-page .admin-section .badge.badge.bg-warning {
-  background-color: rgba(245, 159, 0, 0.15) !important;
-  color: #c2410c !important;
-}
-
-/* Alerts: quiet notes; only errors keep a (soft) red */
-.admin-page .alert.alert {
-  border: 0;
+/* ── Buttons: ≥44px; one filled primary per screen; destructive = red text ── */
+.admin-page .btn,
+.admin-sheet .btn {
+  min-height: 44px;
   border-radius: 10px;
-  padding: 0.6rem 0.85rem;
-  background-color: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-[data-theme="dark"] .admin-page .alert.alert {
-  background-color: var(--bg-tertiary);
-}
-
-.admin-page .alert.alert-danger {
-  background-color: var(--score-total-bg);
-  color: var(--score-negative);
-}
-
-.admin-page .alert.alert-success {
-  background-color: rgba(25, 135, 84, 0.12);
-  color: var(--score-positive);
-}
-
-/* Buttons: neutral secondary actions, red only for delete and the main action */
-.admin-page .btn {
-  border-radius: 9px;
   font-weight: 600;
 }
 
-.admin-page .btn-outline-primary,
-.admin-page .btn-outline-success,
+.admin-page .admin-actions,
+.admin-sheet .admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
 .admin-page .btn-outline-secondary,
-.admin-page .btn-outline-warning,
-.admin-page .btn-outline-info,
-.admin-page .btn-outline-dark,
-[data-theme="dark"] .admin-page .btn-outline-secondary {
+.admin-sheet .btn-outline-secondary {
   --bs-btn-color: var(--text-primary);
   --bs-btn-border-color: var(--border-color);
   --bs-btn-hover-color: var(--text-primary);
@@ -293,224 +421,253 @@
   --bs-btn-active-border-color: var(--border-color);
   --bs-btn-disabled-color: var(--text-muted);
   --bs-btn-disabled-border-color: var(--border-color);
-  color: var(--text-primary);
-  border-color: var(--border-color);
-  background-color: transparent;
 }
 
-.admin-page .btn-outline-danger,
-[data-theme="dark"] .admin-page .btn-outline-danger {
-  --bs-btn-color: var(--score-negative);
-  --bs-btn-border-color: var(--border-color);
-  --bs-btn-hover-color: var(--score-negative);
-  --bs-btn-hover-bg: var(--score-total-bg);
-  --bs-btn-hover-border-color: var(--border-color);
-  color: var(--score-negative);
-  border-color: var(--border-color);
-  background-color: transparent;
-}
-
-/* Tables and switches */
-.admin-page .admin-section .table {
-  --bs-table-bg: transparent;
-  margin-bottom: 0;
-}
-
-.admin-page .admin-section .table thead th,
-[data-theme="dark"] .admin-page .admin-section .table thead th {
-  background-color: transparent;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary) !important;
-}
-
-.admin-page .form-check-input:checked {
-  background-color: var(--accent-red);
-  border-color: var(--accent-red);
-}
-
-/* List rows with a tappable main area and switches (Piloti & Team) */
-.admin-page .admin-list .admin-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.admin-page .admin-row.is-off .admin-row-main {
-  opacity: 0.5;
-}
-
-.admin-page .admin-row-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  color: var(--text-primary);
-}
-
-.admin-page .admin-row-title {
-  font-weight: 600;
-  font-size: 0.92rem;
-}
-
-.admin-page .admin-row-num {
-  margin-left: 0.4rem;
-  font-weight: 500;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.admin-page .admin-lock {
-  flex: none;
-  padding: 0 0.25rem;
+.admin-page .btn-link,
+.admin-sheet .btn-link {
   text-decoration: none;
-  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
-.admin-page .admin-switches {
-  flex: none;
-  display: flex;
-  gap: 0.6rem;
+.admin-page .btn-link.is-destructive,
+.admin-sheet .btn-link.is-destructive {
+  color: var(--tone-negative);
 }
 
-.admin-page .admin-switch {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  margin: 0;
+.admin-page .admin-btn-quiet,
+.admin-sheet .admin-btn-quiet {
+  color: var(--text-secondary);
 }
 
-.admin-page .admin-switch .form-check {
-  min-height: 0;
-  margin: 0;
-  padding-left: 2.5em;
-}
-
-.admin-page .admin-switch > span {
-  font-size: 0.6rem;
+.admin-page .admin-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--accent-red);
 }
 
-.admin-page .admin-section > p.small.text-muted {
-  font-size: 0.82rem;
-}
-
-.admin-page .admin-section .table thead {
-  background-color: transparent;
-}
-
-/* ── Folded tool sections (Disclosure) ── */
-.admin-page .fx-disclosure {
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background-color: var(--bg-primary);
-  margin-bottom: 1rem;
-  overflow: hidden;
-}
-
-[data-theme="dark"] .admin-page .fx-disclosure {
-  background-color: var(--bg-secondary);
-}
-
-.admin-page .fx-disclosure-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.8rem 1rem;
-  border: 0;
-  background: none;
-  text-align: left;
-  color: var(--text-primary);
-}
-
-.admin-page .fx-disclosure-title {
-  flex: 1 1 auto;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.admin-page .fx-disclosure-hint {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.admin-page .fx-disclosure-chevron {
-  color: var(--text-secondary);
-  line-height: 0;
-}
-
-.admin-page .fx-disclosure-content {
-  padding: 0 1rem 1rem;
-  font-size: 0.9rem;
-}
-
-/* Boxes inside a folded section sit flat */
-.admin-page .fx-disclosure-content .admin-box {
-  border: 0;
-  padding: 0;
-  background: none;
-}
-
-/* Quiet status line (Calcola punti): replaces the load-time alerts */
-.admin-page .calc-status {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin: -0.5rem 0 1rem;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--text-secondary);
-}
-
-.admin-page .calc-status::before {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-top: 0.3rem;
-  border-radius: 50%;
-  background-color: var(--text-muted);
-}
-
-.admin-page .calc-status.is-success::before { background-color: #198754; }
-.admin-page .calc-status.is-warning::before { background-color: #e8590c; }
-.admin-page .calc-status.is-danger::before { background-color: var(--accent-red); }
-.admin-page .calc-status.is-info::before {
-  background-color: var(--accent-red);
-  animation: fx-heartbeat 1.2s ease-in-out infinite;
-}
-
-/* Lineups preview toggle under the calculation form */
-.admin-page .calc-preview-toggle {
-  display: flex;
+.admin-page .admin-icon-btn,
+.admin-sheet .admin-icon-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  width: 100%;
-  padding: 0.7rem;
-  border: 1px dashed var(--border-color);
-  border-radius: 12px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
   background: none;
-  font-size: 0.85rem;
-  font-weight: 600;
   color: var(--text-secondary);
 }
 
-.admin-page .calc-preview-toggle:active {
-  transform: scale(0.98);
+.admin-page .admin-icon-btn[aria-pressed="true"] {
+  color: var(--tone-info);
+}
+
+.admin-page .admin-icon-btn:disabled,
+.admin-sheet .admin-icon-btn:disabled {
+  opacity: 0.45;
+}
+
+.admin-page .admin-menu-toggle::after {
+  display: none;
+}
+
+.admin-page .admin-menu .dropdown-item {
+  min-height: 44px;
+}
+
+.admin-page .admin-menu .dropdown-item.is-destructive,
+[data-theme="dark"] .admin-page .admin-menu .dropdown-item.is-destructive {
+  color: var(--tone-negative) !important; /* theme.css forces dark dropdown items with !important */
+}
+
+/* ── Forms: 16px text (no iOS zoom), 44px controls ── */
+.admin-page .form-control,
+.admin-page .form-select,
+.admin-sheet .form-control,
+.admin-sheet .form-select {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.admin-page textarea.form-control,
+.admin-sheet textarea.form-control {
+  min-height: 0;
+}
+
+.admin-page .react-select__control,
+.admin-sheet .react-select__control {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+/* Select menus are portalled to <body>: keep them above the sheet */
+.react-select__menu-portal {
+  z-index: 1080 !important;
+}
+
+[data-theme="dark"] .admin-page .form-select,
+[data-theme="dark"] .admin-sheet .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23adb5bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.admin-sheet .admin-hint {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.admin-page .admin-form-error,
+.admin-sheet .admin-form-error {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--tone-negative);
+}
+
+/* ── Sheet: full screen on phones (above the tab bar: modal z-index 1055 > 1030) ── */
+.admin-sheet .modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1rem; /* safe areas: .modal padding in mobile.css */
+}
+
+.admin-sheet .admin-sheet-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 0.55rem;
+}
+
+.admin-sheet .admin-sheet-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.admin-sheet .admin-sheet-subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.admin-sheet .admin-sheet-footer {
+  padding: 0.75rem 1rem;
+}
+
+.admin-sheet .admin-sheet-footer > * {
+  margin: 0;
+}
+
+/* ── Confirmation step (L2 / L3) ── */
+.admin-confirm {
+  scroll-margin-top: 112px; /* clear of the fixed top bar when it scrolls into view */
+}
+
+.admin-sheet .admin-confirm {
+  scroll-margin-top: 0;
+}
+
+.admin-confirm .admin-confirm-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.admin-confirm .admin-confirm-summary {
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.admin-confirm .admin-confirm-summary p {
+  margin-bottom: 0.75rem;
+}
+
+.admin-page .admin-summary,
+.admin-sheet .admin-summary {
+  margin: 0 0 1rem;
+}
+
+.admin-page .admin-summary-row,
+.admin-sheet .admin-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.95rem;
+}
+
+.admin-page .admin-summary-row:last-child,
+.admin-sheet .admin-summary-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-page .admin-summary-row dt,
+.admin-sheet .admin-summary-row dt {
+  flex: none;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.admin-page .admin-summary-row dd,
+.admin-sheet .admin-summary-row dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ── Sync differences: stacked rows, no wide tables ── */
+.admin-page .admin-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.admin-page .admin-diff:first-child {
+  border-top: 0;
+}
+
+.admin-page .admin-diff-head,
+.admin-page .admin-diff-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.admin-page .admin-diff-from {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.admin-page .admin-diff-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-page .admin-diff-actions .btn {
+  flex: 1 1 0;
+}
+
+/* ── Error toast: tap to close ── */
+.admin-toast-msg {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }

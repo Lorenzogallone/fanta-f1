@@ -1,16 +1,21 @@
 /**
  * @file CalculatePoints.jsx
- * @description Admin panel for calculating race and championship points
- * Handles both race results entry and points calculation with automatic F1 API fetching
+ * @description «Gara corrente» card on top of the admin page: race points
+ * calculation. Opens on the first race that has started and is not calculated
+ * yet (the same one the Home banner points to), otherwise on the last one
+ * calculated; a selector picks any other race. Results are prefilled from the
+ * F1 API. Calculating is an L2 action: a summary step with an explicit verb.
+ * The championship (final standings) has its own section.
  */
 
-import { useSearchParams } from "react-router-dom";
-import React, { useEffect, useState, useRef, useMemo } from "react";
-import { Card, Form, Button, Alert, Row, Col, Badge, Tab } from "react-bootstrap";
+import React, { useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
+import { Form } from "react-bootstrap";
 import {
   collection, query, orderBy, getDocs,
   doc, getDoc, Timestamp
 } from "firebase/firestore";
+import Select from "react-select";
 import { db } from "../services/firebase";
 import { isLastRace, calculatePointsForRace } from "../services/pointsCalculator";
 import { saveRankingSnapshot } from "../services/rankingSnapshot";
@@ -18,544 +23,329 @@ import { fetchRaceResults } from "../services/f1ResultsFetcher";
 import { createAndSaveBackup } from "../services/backupService";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
-import RaceHistoryCard from "../components/RaceHistoryCard";
-import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
-import FinalStandingsManager from "./admin/FinalStandingsManager";
-import Select from "react-select";
 import { useLanguage } from "../hooks/useLanguage";
-import { useTimezone } from "../hooks/useTimezone";
 import { error } from "../utils/logger";
-import { useToast } from "../hooks/useToast";
+import { StatusPill, StatusDot } from "../components/status";
+import { BusyButton, ConfirmStep, SectionTitle, SummaryList } from "./admin/ui/AdminUi";
+import { useAdminDates } from "./admin/ui/dates";
+import { useAdminAction } from "./admin/ui/feedback";
+import { pickCurrentRace } from "./admin/ui/currentRace";
 import "../styles/customSelect.css";
 import LogoLoader from "../components/LogoLoader";
 import { loadRaces, loadStatistics } from "../services/warmup";
 
-/**
- * Deadline status badge component
- * @param {Object} props - Component props
- * @param {boolean} props.open - Whether deadline is open
- * @param {Function} props.t - Translation function
- * @returns {JSX.Element} Status badge
- */
-const DeadlineBadge = ({ open, t }) => (
-  <Badge bg={open ? "success" : "danger"}>
-    {open ? ` ${t("calculate.ready")} ` : ` ${t("calculate.locked")} `}
-  </Badge>
-);
+const EMPTY_FORM = { P1: null, P2: null, P3: null, SP1: null, SP2: null, SP3: null };
+const HOUR = 60 * 60 * 1000;
+const STATUS_TONE = { success: "positive", warning: "warning", info: "info", danger: "negative" };
 
 /**
- * Double points indicator badge
- * @param {Object} props - Component props
- * @param {Function} props.t - Translation function
- * @returns {JSX.Element} Double points badge
+ * @param {Object} props
+ * @param {Array<Object>} props.participants - ranking docs (everyone gets points or the −3)
+ * @param {Function} [props.onCalculated] - reload shared admin data after a calculation
+ * @param {Function} [props.onNavigate] - open an admin section (key, params)
  */
-const DoubleBadge = ({ t }) => (
-  <Badge bg="warning" text="dark">{t("calculate.doublePoints")}</Badge>
-);
-
-/**
- * Component to display driver name with team logo
- * @param {Object} props - Component props
- * @param {string} props.name - Driver name
- * @returns {JSX.Element} Driver name with logo
- */
-const DriverWithLogo = ({ name }) => {
-  const { getDriverTeam, getTeamLogo } = useF1Data();
-  if (!name) return <>—</>;
-  const team = getDriverTeam(name);
-  const logo = team ? getTeamLogo(team) : null;
-  return (
-    <span className="d-flex align-items-center">
-      {logo && (
-        <img
-          src={logo}
-          alt={`${team} team logo`}
-          loading="lazy"
-          style={{ height: 18, width: 18, objectFit: "contain", marginRight: 4 }}
-        />
-      )}
-      {name}
-    </span>
-  );
-};
-
-/**
- * Main points calculation component with tabs for race and championship
- * @returns {JSX.Element} Points calculation interface
- */
-function CalculatePointsContent() {
+export default function CalculatePoints({ participants, onCalculated, onNavigate }) {
   const { t } = useLanguage();
-  const toast = useToast();
-  const { timezone } = useTimezone();
+  const { short } = useAdminDates();
+  const { busy, run } = useAdminAction();
   // Results accept every active driver: a reserve can finish on the podium
   const { activeDrivers, getDriverTeam, getTeamLogo, getDriverLogo } = useF1Data();
   const driverOptions = useMemo(
     () => buildDriverOptions(activeDrivers, getDriverTeam, getTeamLogo),
     [activeDrivers, getDriverTeam, getTeamLogo]
   );
-  // ?tab=champ opens the championship tab directly (link from the Home admin banner)
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "champ" ? "champ" : "race");
-  const previewRef = useRef(null);
 
-  // Race state
   const [races, setRaces] = useState([]);
-  const [race,  setRace]  = useState(null);
+  const [race, setRace] = useState(null);
   const [loadingRace, setLoadingRace] = useState(true);
-  const [savingRace,  setSavingRace]  = useState(false);
-  const [msgRace,     setMsgRace]     = useState(null);
-  // Quiet one-line status under the race select (results source, race not finished...)
-  const [status,      setStatus]      = useState(null);
-  const [showPreview, setShowPreview] = useState(false);
-  const [showChampPreview, setShowChampPreview] = useState(false);
-  const [, setFetchingResults] = useState(false);
+  // Quiet one-line status under the selector (results source, race not finished...)
+  const [status, setStatus] = useState(null);
+  const [formRace, setFormRace] = useState(EMPTY_FORM);
+  const [subsCount, setSubsCount] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  // True until the selected race's results and lineup count are loaded: «Calcola» stays off
+  const [loadingResults, setLoadingResults] = useState(true);
 
-  const [formRace, setFormRace] = useState({
-    P1:null,P2:null,P3:null, SP1:null,SP2:null,SP3:null
-  });
-
-  // Preview state
-  const [, setOfficial] = useState(null);
-  const [, setSubs] = useState([]);
-  const [, setLoadingSubs] = useState(true);
-  const [rankingMap,setRankingMap] = useState({});
-  const [, setErrSubs] = useState(null);
-  // Raw setters, wrapped by the auto-fetch effect to drop stale async results
-  const stateSetters = { setFormRace, setStatus, setFetchingResults, setSubs, setLoadingSubs, setErrSubs, setOfficial };
-
-  // Championship state
-  const [champRefresh,setChampRefresh] = useState(0);
-
-  /**
-   * Load race list (selects first race not yet calculated)
-   */
-useEffect(() => {
-  (async () => {
-    try {
-      // Load all races ordered by date
-      const snap = await getDocs(
-        query(collection(db, "races"), orderBy("raceUTC", "asc"))
-      );
-
-      // Complete list — exclude cancelled races (can't calculate points for them)
-      const list = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(r => !r.cancelledMain);
-      setRaces(list);
-
-      // Default = first race without official results (not yet calculated), otherwise first race
-      if (list.length) {
-        const firstWithoutPoints = list.find(r => !r.officialResults);
-        setRace(firstWithoutPoints || list[0]);
+  /** Load race list (non-cancelled, by date) and pick the current one */
+  useEffect(() => {
+    (async () => {
+      try {
+        const snap = await getDocs(query(collection(db, "races"), orderBy("raceUTC", "asc")));
+        // Cancelled races can't be calculated
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.cancelledMain);
+        setRaces(list);
+        setRace(pickCurrentRace(list));
+      } catch (err) {
+        error(err);
+        setStatus({ variant: "danger", msg: t("calculate.errorLoadingRaces") });
+      } finally {
+        setLoadingRace(false);
       }
-    } catch (err) {
-      error(err);
-      setMsgRace({ variant: "danger", msg: t("calculate.errorLoadingRaces") });
-    } finally {
-      setLoadingRace(false);
-    }
-  })();
-// eslint-disable-next-line react-hooks/exhaustive-deps
-}, []);
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  /**
-   * Load preview data (submissions and official results)
-   */
-  useEffect(()=>{
-    if(!race) return;
-    // Ignore results that arrive after the admin selected another race
+  /** Results (DB, else F1 API once the race or sprint should be over) and lineup count */
+  useEffect(() => {
+    if (!race) return;
+    // Results that arrive after the admin picked another race are dropped
     let cancelled = false;
     const guard = (fn) => (...args) => { if (!cancelled) fn(...args); };
-    const setOfficial = guard(stateSetters.setOfficial);
-    const setSubs = guard(stateSetters.setSubs);
-    const setLoadingSubs = guard(stateSetters.setLoadingSubs);
-    const setErrSubs = guard(stateSetters.setErrSubs);
-    (async()=>{
-      setLoadingSubs(true); setErrSubs(null);
-      try{
-        // Load user mapping once
-        if(!Object.keys(rankingMap).length){
-          const mapSnap = await getDocs(collection(db,"ranking"));
-          const map={}; mapSnap.docs.forEach(d=>{map[d.id]=d.data().name;});
-          setRankingMap(map);
-        }
-        // Official results
-        const rDoc = await getDoc(doc(db,"races",race.id));
-        setOfficial(rDoc.data().officialResults ?? null);
-        // Submissions
-        const sSnap= await getDocs(collection(db,"races",race.id,"submissions"));
-        const arr  = sSnap.docs.map(d=>({id:d.id,...d.data()}));
-        arr.sort((a,b)=>(
-          (a.user||rankingMap[a.id]||a.id).localeCompare(
-          (b.user||rankingMap[b.id]||b.id),"it")
-        ));
-        setSubs(arr);
-      // eslint-disable-next-line no-unused-vars
-      }catch(e){ setErrSubs(t("calculate.errorLoadingSubmissions")); }
-      finally   { setLoadingSubs(false); }
-    })();
-    return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[race]);
+    const setForm = guard(setFormRace);
+    const setStat = guard(setStatus);
+    const setCount = guard(setSubsCount);
+    const setLoaded = guard(() => setLoadingResults(false));
+    // Never show (or confirm) the previous race's podium for this race
+    setFormRace(EMPTY_FORM);
+    setLoadingResults(true);
+    setConfirming(false);
+    setStat(null);
+    setCount(null);
 
-  // Race submission validation helpers
-  const nowMS = Date.now();
-  const allowedRace = race && nowMS > race.raceUTC.seconds*1000 + 60*60*1000; // 1 ora dopo la gara
-  const mainFilled  = formRace.P1&&formRace.P2&&formRace.P3;
-  const hasSprint   = Boolean(race?.qualiSprintUTC);
-  const sprintFilled= !hasSprint || (formRace.SP1&&formRace.SP2&&formRace.SP3);
-  const isLast      = isLastRace(races,race?.id);
-  const canSubmitRace = allowedRace && mainFilled && sprintFilled && !savingRace;
-  const onSelRace = (sel,f)=>setFormRace(s=>({...s,[f]:sel}));
+    (async () => {
+      const snap = await getDoc(doc(db, "races", race.id));
+      const off = snap.exists() ? snap.data().officialResults ?? null : null;
+      const toOpt = (name) => findOptionOrCreate(driverOptions, name, getDriverLogo);
 
-/**
- * Auto-fetch race results from F1 API when race changes
- */
-useEffect(() => {
-  if (!race) return;
-
-  // If the admin switches race while this one is still loading, ignore the
-  // late results: they must never end up in the form of the newly selected race.
-  let cancelled = false;
-  const guard = (fn) => (...args) => { if (!cancelled) fn(...args); };
-  const setFormRace = guard(stateSetters.setFormRace);
-  const setStatus = guard(stateSetters.setStatus);
-  const setFetchingResults = guard(stateSetters.setFetchingResults);
-  const setSubs = guard(stateSetters.setSubs);
-  const setLoadingSubs = guard(stateSetters.setLoadingSubs);
-  const setErrSubs = guard(stateSetters.setErrSubs);
-  const setOfficial = guard(stateSetters.setOfficial);
-
-  (async () => {
-    setFetchingResults(true);
-    setStatus(null);
-
-    // Read race document from database
-    const snap = await getDoc(doc(db, "races", race.id));
-    const off  = snap.exists() ? snap.data().officialResults ?? null : null;
-    setOfficial(off);
-
-    // Helper to convert driver name to select option
-    const toOpt = name => findOptionOrCreate(driverOptions, name, getDriverLogo);
-
-    // If official results exist in DB, use them
-    if (off) {
-      setFormRace({
-        P1 : toOpt(off.P1),
-        P2 : toOpt(off.P2),
-        P3 : toOpt(off.P3),
-        SP1: toOpt(off.SP1),
-        SP2: toOpt(off.SP2),
-        SP3: toOpt(off.SP3),
-      });
-      setFetchingResults(false);
-    } else {
-      // No results in DB → try fetching from API once the race, or at least
-      // the sprint, should be finished (1h after its start)
-      const raceStartMs = race.raceUTC.seconds * 1000;
-      const raceFinishedEstimate = raceStartMs + 60 * 60 * 1000; // 1 ora dopo l'inizio gara
-      const weekendHasSprint = Boolean(race.qualiSprintUTC) && !race.cancelledSprint;
-      const sprintFinished = weekendHasSprint && race.sprintUTC
-        && Date.now() > race.sprintUTC.seconds * 1000 + 60 * 60 * 1000;
-
-      if (Date.now() < raceFinishedEstimate && !sprintFinished) {
-        // Race hasn't finished yet — don't fetch from API
-        setFormRace({
-          P1:null, P2:null, P3:null,
-          SP1:null, SP2:null, SP3:null
-        });
-        setStatus({
-          variant:"info",
-          msg: t("calculate.raceNotFinished")
-        });
-        setFetchingResults(false);
+      if (off) {
+        setForm({
+          P1: toOpt(off.P1), P2: toOpt(off.P2), P3: toOpt(off.P3),
+          SP1: toOpt(off.SP1), SP2: toOpt(off.SP2), SP3: toOpt(off.SP3) });
       } else {
-        // Race should be finished → try fetching from API
-        try {
-          const raceDate = new Date(raceStartMs);
-          const season = raceDate.getFullYear();
-          const round = race.round;
+        const raceStartMs = race.raceUTC.seconds * 1000;
+        const weekendHasSprint = Boolean(race.qualiSprintUTC) && !race.cancelledSprint;
+        const sprintFinished = weekendHasSprint && race.sprintUTC
+          && Date.now() > race.sprintUTC.seconds * 1000 + HOUR;
 
-          setStatus({variant:"info", msg: t("calculate.fetchingFromAPI", { race: race.name }).replace("{race}", race.name)});
-
-          const apiResults = await fetchRaceResults(season, round, raceDate, race.officialRound, weekendHasSprint);
-
-          if (apiResults) {
-            // Pre-fill with whatever is available: race and sprint are independent
-            const { main, sprint } = apiResults;
-            setFormRace({
-              P1 : main ? toOpt(main.P1) : null,
-              P2 : main ? toOpt(main.P2) : null,
-              P3 : main ? toOpt(main.P3) : null,
-              SP1: sprint ? toOpt(sprint.SP1) : null,
-              SP2: sprint ? toOpt(sprint.SP2) : null,
-              SP3: sprint ? toOpt(sprint.SP3) : null,
-            });
-            setStatus(
-              !main
-                ? { variant: "info", msg: t("calculate.apiSprintOnly") }
-                : weekendHasSprint && !sprint
-                  ? { variant: "warning", msg: t("calculate.apiMainOnly") }
-                  : { variant: "success", msg: t("calculate.apiResultsLoaded") }
-            );
-          } else {
-            // No results available in DB or API
-            setFormRace({
-              P1:null, P2:null, P3:null,
-              SP1:null, SP2:null, SP3:null
-            });
-            setStatus({
-              variant:"warning",
-              msg: t("calculate.apiNoResults")
-            });
+        if (Date.now() < raceStartMs + HOUR && !sprintFinished) {
+          setForm(EMPTY_FORM);
+          setStat({ variant: "info", msg: t("calculate.raceNotFinished") });
+        } else {
+          try {
+            const raceDate = new Date(raceStartMs);
+            setStat({ variant: "info", msg: t("calculate.fetchingFromAPI", { race: race.name }).replace("{race}", race.name) });
+            const apiResults = await fetchRaceResults(raceDate.getFullYear(), race.round, raceDate, race.officialRound, weekendHasSprint);
+            if (apiResults) {
+              // Race and sprint are independent: prefill whatever is there
+              const { main, sprint } = apiResults;
+              setForm({
+                P1: main ? toOpt(main.P1) : null,
+                P2: main ? toOpt(main.P2) : null,
+                P3: main ? toOpt(main.P3) : null,
+                SP1: sprint ? toOpt(sprint.SP1) : null,
+                SP2: sprint ? toOpt(sprint.SP2) : null,
+                SP3: sprint ? toOpt(sprint.SP3) : null });
+              setStat(
+                !main
+                  ? { variant: "info", msg: t("calculate.apiSprintOnly") }
+                  : weekendHasSprint && !sprint
+                    ? { variant: "warning", msg: t("calculate.apiMainOnly") }
+                    : { variant: "success", msg: t("calculate.apiResultsLoaded") }
+              );
+            } else {
+              setForm(EMPTY_FORM);
+              setStat({ variant: "warning", msg: t("calculate.apiNoResults") });
+            }
+          } catch (err) {
+            error("Errore fetch API:", err);
+            setForm(EMPTY_FORM);
+            setStat({ variant: "warning", msg: t("calculate.apiError") });
           }
-        } catch (err) {
-          error("Errore fetch API:", err);
-          setFormRace({
-            P1:null, P2:null, P3:null,
-            SP1:null, SP2:null, SP3:null
-          });
-          setStatus({
-            variant:"warning",
-            msg: t("calculate.apiError")
-          });
-        } finally {
-          setFetchingResults(false);
         }
       }
-    }
 
-    // Load submissions
-    const subSnap = await getDocs(
-      collection(db, "races", race.id, "submissions")
-    );
-    const arr = subSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    setSubs(arr);
-    setLoadingSubs(false);
-  })().catch(err => {
-    error(err);
-    setErrSubs(t("calculate.errorLoadingSubmissions"));
-    setLoadingSubs(false);
-    setFetchingResults(false);
-  });
+      const subSnap = await getDocs(collection(db, "races", race.id, "submissions"));
+      setCount(subSnap.size);
+      setLoaded();
+    })().catch((err) => {
+      error(err);
+      setStat({ variant: "danger", msg: t("calculate.errorLoadingSubmissions") });
+      setLoaded();
+    });
 
-  return () => { cancelled = true; };
-// eslint-disable-next-line react-hooks/exhaustive-deps
-}, [race]);
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [race]);
 
-  const saveRace = async e=>{
-    e.preventDefault(); if(!canSubmitRace) return;
-    setSavingRace(true); setMsgRace(null);
-    try{
+  const nowMS = Date.now();
+  const allowedRace = race && nowMS > race.raceUTC.seconds * 1000 + HOUR; // 1h after the start
+  const mainFilled = formRace.P1 && formRace.P2 && formRace.P3;
+  const hasSprint = Boolean(race?.qualiSprintUTC);
+  const sprintFilled = !hasSprint || (formRace.SP1 && formRace.SP2 && formRace.SP3);
+  const isLast = isLastRace(races, race?.id);
+  const canSubmitRace = allowedRace && mainFilled && sprintFilled && !busy && !loadingResults;
+  const onSelRace = (sel, f) => setFormRace((s) => ({ ...s, [f]: sel }));
+
+  const saveRace = async () => {
+    if (!canSubmitRace) return;
+    const result = await run("calc", async () => {
       // Results, points and ranking are saved together (all-or-nothing)
       const res = await calculatePointsForRace(race.id, {
-        P1:formRace.P1.value,P2:formRace.P2.value,P3:formRace.P3.value,
-        SP1:formRace.SP1?.value||null,SP2:formRace.SP2?.value||null,SP3:formRace.SP3?.value||null,
-        doublePoints:isLast,savedAt:Timestamp.now()
+        P1: formRace.P1.value, P2: formRace.P2.value, P3: formRace.P3.value,
+        SP1: formRace.SP1?.value || null, SP2: formRace.SP2?.value || null, SP3: formRace.SP3?.value || null,
+        doublePoints: isLast, savedAt: Timestamp.now()
       });
       // Save ranking snapshot after calculation
       await saveRankingSnapshot("race", race.id);
-      toast.success(res);
-      setShowPreview(true);
-      setFormRace({P1:null,P2:null,P3:null,SP1:null,SP2:null,SP3:null});
-      /* refresh preview — update race object so RaceHistoryCard sees officialResults */
-      const rDoc = await getDoc(doc(db,"races",race.id));
-      const updatedRaceData = rDoc.data();
-      setOfficial(updatedRaceData.officialResults ?? null);
-      const updatedRace = { ...race, ...updatedRaceData };
-      setRace(updatedRace);
-      setRaces(prev => prev.map(r => r.id === race.id ? updatedRace : r));
-      loadRaces(true); loadStatistics(true); // the other pages read these from the warm-up cache
-      const sSnap= await getDocs(collection(db,"races",race.id,"submissions"));
-      setSubs(sSnap.docs.map(d=>({id:d.id,...d.data()})));
-      /* scroll alla lista */
-      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+      return res;
+    }, { success: (res) => res, error: t("calculate.saveError") });
+    if (!result.ok) return;
 
-      // Create automatic backup after successful calculation (non-blocking)
-      createAndSaveBackup("auto_race", {
-        raceName: race.name,
-        raceId: race.id,
-        round: race.round,
-        createdBy: "auto_calculation"
-      }).catch(err => {
-        // Silent error handling - backup failures don't affect points calculation
-        error("[Backup] Failed to create automatic backup:", err);
-      });
-    }catch(err){
+    setConfirming(false);
+    // Refresh the race so the card shows it as calculated
+    try {
+      const updatedRace = { ...race, ...(await getDoc(doc(db, "races", race.id))).data() };
+      setRace(updatedRace);
+      setRaces((prev) => prev.map((r) => (r.id === race.id ? updatedRace : r)));
+    } catch (err) {
       error(err);
-      setMsgRace({variant:"danger",msg: t("calculate.saveError")});
-    }finally{ setSavingRace(false); }
+    }
+    loadRaces(true); loadStatistics(true); // the other pages read these from the warm-up cache
+    onCalculated?.(); // fresh ranking for the sections (participants, lineups)
+
+    // Create automatic backup after successful calculation (non-blocking)
+    createAndSaveBackup("auto_race", {
+      raceName: race.name,
+      raceId: race.id,
+      round: race.round,
+      createdBy: "auto_calculation"
+    }).catch(err => {
+      // Silent error handling - backup failures don't affect points calculation
+      error("[Backup] Failed to create automatic backup:", err);
+    });
   };
 
-  /* ---------------- CHAMPIONSHIP -------------- */
-  // Championship points are calculated by publishing the definitive standings
-  const lastRaceUTCms = races.length ? Math.max(...races.map(r=>r.raceUTC.seconds*1000)) : 0;
-  const championshipOpen = nowMS > lastRaceUTCms;
+  if (loadingRace) return <div className="py-5 text-center"><LogoLoader /></div>;
 
-  /* ---------------- RENDER --------------------------- */
-  if(loadingRace)
-    return(<div className="py-5 text-center"><LogoLoader /></div>);
+  const raceStatus = !race ? null
+    : race.officialResults ? { tone: "positive", icon: "check", label: t("status.calculated") }
+      : allowedRace ? { tone: "warning", label: t("status.toCalculate") }
+        : { tone: "neutral", icon: "clock", label: t("adminHub.waitingResults") };
+
+  const players = participants.length;
+  const missing = subsCount == null ? null : Math.max(players - subsCount, 0);
 
   return (
-    <div className="calc-page">
-      {/* Loader fullscreen durante il calcolo */}
-      {savingRace && (
-        <div className="calc-saving-overlay">
-          <LogoLoader size="lg" style={{ color: "#ff4d5a", marginBottom: 24 }} />
-          <h5 className="mb-1">{t("calculate.calculatingPoints")}</h5>
-          <small className="text-muted">{t("calculate.pleaseWait")}</small>
-        </div>
-      )}
-      <Tab.Container activeKey={activeTab} onSelect={k=>setActiveTab(k)}>
-        <div className="fx-segmented is-small mb-3" role="tablist">
-          {[
-            { key: "race", label: t("calculate.raceTab") },
-            { key: "champ", label: t("calculate.championshipTab") },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              className={`fx-segment${activeTab === tab.key ? " is-active" : ""}`}
-              onClick={() => setActiveTab(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+    <section className="admin-current" aria-labelledby="admin-current-title">
+      <SectionTitle id="admin-current-title">{t("adminHub.currentRace")}</SectionTitle>
+      <div className="fx-card admin-card">
+        {!race ? (
+          <p className="admin-note mb-0">{t("leaderboard.noData")}</p>
+        ) : confirming ? (
+          <ConfirmStep
+            title={`R${race.round} · ${race.name}`}
+            summary={
+              <>
+                <SummaryList items={[
+                  [t("calculate.mainRace"), [formRace.P1, formRace.P2, formRace.P3].map((o) => o?.value).join(" · ")],
+                  hasSprint && [t("calculate.sprint"), [formRace.SP1, formRace.SP2, formRace.SP3].map((o) => o?.value).join(" · ")],
+                  [t("adminHub.lineups"), t("adminHub.lineupsCount", { count: subsCount ?? "…", total: players })],
+                  isLast && [t("status.doublePoints"), t("f1Sync.yes")],
+                ]} />
+                <p className="admin-note mb-0">
+                  {race.officialResults ? t("adminHub.recalcHint") : t("adminHub.calcHint", { missing: missing ?? "…" })}
+                </p>
+              </>
+            }
+            verb={t("adminHub.calculateFor", { count: players })}
+            busy={busy === "calc"}
+            onConfirm={saveRace}
+            onBack={() => setConfirming(false)}
+          />
+        ) : (
+          <>
+            <div className="admin-card-head">
+              <div className="admin-card-title">
+                <span className="admin-card-eyebrow">R{race.round} · {short(race.raceUTC)}</span>
+                <span className="admin-card-name">{race.name}</span>
+              </div>
+              <div className="admin-card-pills">
+                {isLast && <StatusPill tone="warning" icon="bolt" label={t("status.double")} ariaLabel={t("status.doublePoints")} />}
+                {raceStatus && <StatusPill {...raceStatus} />}
+              </div>
+            </div>
 
-        <Tab.Content>
-          {/* --------- RACE TAB --------- */}
-          <Tab.Pane eventKey="race">
-            <Row className="justify-content-center g-4">
-              {/* ---------- FORM ---------- */}
-              {/* … (form identical to above – see above) … */}
-<Col xs={12} lg={8}>
-                <Card className="fx-card calc-card">
-                  <div className="calc-card-head">
-                    <span className="calc-card-title">{t("calculate.calculateRacePoints")}</span>
-                    <span className="d-flex gap-1">
-                      {isLast && <DoubleBadge t={t} />}
-                      <DeadlineBadge open={allowedRace} t={t} />
-                    </span>
-                  </div>
-                  <Card.Body>
-                    {msgRace && (
-                      <Alert variant={msgRace.variant} onClose={()=>setMsgRace(null)} dismissible>
-                        {msgRace.msg}
-                      </Alert>
-                    )}
+            <Form.Group className="mb-3" controlId="admin-current-race">
+              <Form.Label className="admin-label">{t("calculate.race")}</Form.Label>
+              <Form.Select
+                value={race.id}
+                onChange={(e) => setRace(races.find((x) => x.id === e.target.value))}
+                disabled={Boolean(busy)}
+              >
+                {races.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.round}. {r.name} · {short(r.raceUTC)}{r.officialResults ? ` · ${t("status.calculatedSuffix")}` : ""}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
 
-                    {/* race selection */}
-                    <Form.Group className="mb-4">
-                      <Form.Label>{t("calculate.race")}</Form.Label>
-                      <Form.Select
-                        value={race?.id||""}
-                        onChange={e => {
-                             const r = races.find(x => x.id === e.target.value);
-                             setRace(r);            // il nuovo effect imposterà il form
-                           }}
-                        aria-label={t("calculate.race")}
-                      >
-                        {races.map(r=>(
-                          <option key={r.id} value={r.id}>
-                            {r.round}. {r.name} – {new Date(r.raceUTC.seconds*1000).toLocaleDateString(undefined, { timeZone: timezone })}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                    {status && (
-                      <div className={`calc-status is-${status.variant}`} role="status">{status.msg}</div>
-                    )}
+            {status && (
+              <p className="admin-status-line" role="status">
+                <StatusDot tone={STATUS_TONE[status.variant] || "neutral"} label={status.msg} />
+              </p>
+            )}
 
-                    {/* main podium */}
-                    <div className="calc-section-title">{t("calculate.mainRace")}</div>
-                    {["P1","P2","P3"].map(f=>(
-                      <Form.Group key={f} className="calc-pick">
-                        <Form.Label className="calc-pick-label">{f}</Form.Label>
-                        <Select
-                          options={driverOptions}
-                          value={formRace[f]}
-                          onChange={sel=>onSelRace(sel,f)}
-                          isDisabled={!allowedRace}
-                          classNamePrefix="react-select"
-                          aria-label={`Select driver for position ${f}`}
-                        />
-                      </Form.Group>
-                    ))}
-
-                    {/* sprint */}
-                    {race?.qualiSprintUTC && (
-                      <>
-                        <div className="calc-section-title mt-3">{t("calculate.sprint")}</div>
-                        {["SP1","SP2","SP3"].map(f=>(
-                          <Form.Group key={f} className="calc-pick">
-                            <Form.Label className="calc-pick-label">{f}</Form.Label>
-                            <Select
-                              options={driverOptions}
-                              value={formRace[f]}
-                              onChange={sel=>onSelRace(sel,f)}
-                              isDisabled={!allowedRace}
-                              classNamePrefix="react-select"
-                              aria-label={`Select driver for sprint position ${f}`}
-                            />
-                          </Form.Group>
-                        ))}
-                      </>
-                    )}
-
-                    <Button
-                      variant="danger" className="w-100 mt-3"
-                      onClick={saveRace} disabled={!canSubmitRace}
-                      aria-label={savingRace ? t("common.loading") : "Calculate and save race points"}
-                    >
-                      {savingRace ? t("common.loading") : t("calculate.calculateAndSave")}
-                    </Button>
-
-                  </Card.Body>
-                </Card>
-              </Col>
-              {/* ---------- PREVIEW ---------- */}
-              <Col xs={12} lg={10} ref={previewRef}>
-                {race && (
-                  <>
-                    <button type="button" className="calc-preview-toggle mb-3" onClick={() => setShowPreview(v => !v)}>
-                      {showPreview ? t("calculate.hidePreview") : t("calculate.showPreview")}
-                    </button>
-                    {showPreview && <RaceHistoryCard race={race} showPoints={true} reactive={true} />}
-                  </>
-                )}
-              </Col>
-            </Row>
-          </Tab.Pane>
-
-          {/* --------- CHAMPIONSHIP TAB (identical) --------- */}
-          <Tab.Pane eventKey="champ">
-            <Row className="justify-content-center">
-              <Col xs={12} lg={8}>
-                {/* Definitive standings: draft → publish (runs the championship calculation) */}
-                <FinalStandingsManager
-                  seasonOver={championshipOpen}
-                  onPublished={() => { setShowChampPreview(true); setChampRefresh(Date.now()); }}
+            <div className="admin-label">{t("calculate.mainRace")}</div>
+            {["P1", "P2", "P3"].map((f) => (
+              <div key={f} className="admin-pick">
+                <span className="admin-pick-label" aria-hidden="true">{f}</span>
+                <Select
+                  options={driverOptions}
+                  value={formRace[f]}
+                  onChange={(sel) => onSelRace(sel, f)}
+                  isDisabled={!allowedRace || loadingResults}
+                  classNamePrefix="react-select"
+                  aria-label={`${t("calculate.mainRace")} ${f}`}
+                  placeholder={t("common.select")}
                 />
-              </Col>
-              {/* ---------- LINEUPS ---------- */}
-              <Col xs={12} lg={10}>
-                <button type="button" className="calc-preview-toggle mb-3" onClick={() => setShowChampPreview(v => !v)}>
-                  {showChampPreview ? t("calculate.hidePreview") : t("calculate.showPreview")}
-                </button>
-                {showChampPreview && <ChampionshipSubmissions refresh={champRefresh} showPoints={true} />}
-              </Col>
-            </Row>
-          </Tab.Pane>
-        </Tab.Content>
-      </Tab.Container>
-    </div>
+              </div>
+            ))}
+
+            {hasSprint && (
+              <>
+                <div className="admin-label mt-3">{t("calculate.sprint")}</div>
+                {["SP1", "SP2", "SP3"].map((f) => (
+                  <div key={f} className="admin-pick">
+                    <span className="admin-pick-label" aria-hidden="true">{f}</span>
+                    <Select
+                      options={driverOptions}
+                      value={formRace[f]}
+                      onChange={(sel) => onSelRace(sel, f)}
+                      isDisabled={!allowedRace || loadingResults}
+                      classNamePrefix="react-select"
+                      aria-label={`${t("calculate.sprint")} ${f}`}
+                      placeholder={t("common.select")}
+                    />
+                  </div>
+                ))}
+              </>
+            )}
+
+            <div className="admin-actions mt-3">
+              <BusyButton
+                className="w-100"
+                disabled={!canSubmitRace}
+                onClick={() => setConfirming(true)}
+              >
+                {race.officialResults ? t("adminHub.recalculate") : t("adminHub.calculate")}
+              </BusyButton>
+              <button
+                type="button"
+                className="admin-link"
+                onClick={() => onNavigate?.("formations", { race: race.id })}
+              >
+                {t("adminHub.seeLineups")}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
-/* ==================== WRAPPER (protected by AdminRoute in App.jsx) ==================== */
-export default function CalculatePoints() {
-  return <CalculatePointsContent />;
-}
+CalculatePoints.propTypes = {
+  participants: PropTypes.arrayOf(PropTypes.object).isRequired,
+  onCalculated: PropTypes.func,
+  onNavigate: PropTypes.func };
