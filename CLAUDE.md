@@ -4,6 +4,7 @@ Fantasy F1 web app (React 19 + Vite PWA, react-bootstrap, Firebase 12: Auth/Fire
 
 ## Commands
 - `npm run dev` / `npm run build` / `npm run lint` / `npm test` (Vitest, `src/**/*.test.js` + `functions/**/*.test.mjs`; scoring rules pinned in `src/services/__tests__/scoring.test.js`)
+- `npm run test:emulator`: same tests plus the Firestore ones (rules for user prefs, reminder dedupe) against a throwaway emulator (needs Java and port 8080 free)
 - CI (`.github/workflows/deploy.yml`) runs lint and tests before building and deploying: keep both green
 - `cd functions && npm ci` - Cloud Functions (Node 22, CommonJS, push notifications)
 - Local run without production: `firebase emulators:start --only auth,firestore --project demo-fanta`, seed with `scripts/seed-emulator.mjs` (emulator hosts in env), then `VITE_USE_EMULATORS=true` in `.env.local` (see `.env.example`); test accounts p1..p8@test.it / password123, p1 is admin

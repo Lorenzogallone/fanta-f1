@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-fanta \"vitest run --no-file-parallelism\""
   },
   "dependencies": {
     "bootstrap": "^5.3.6",

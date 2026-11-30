@@ -818,6 +818,11 @@ export const it = {
     qualiReminder5min: "inizia tra 5 minuti!",
     qualifying: "Qualifiche",
     sprintQualifying: "Qualifica Sprint",
+    typesTitle: "Ricevi notifiche per",
+    typeLineupReminders: "Promemoria formazione",
+    typeRaceCalculated: "Punti gara calcolati",
+    typeFinalStandings: "Classifica finale",
+    typeSaveError: "Preferenza non salvata, riprova",
   },
 
   // Profile

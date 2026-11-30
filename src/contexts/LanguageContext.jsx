@@ -8,6 +8,8 @@ import React, { createContext, useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { translations, DEFAULT_LANGUAGE, supportedLanguages } from "../translations";
 import { warn } from "../utils/logger";
+import { auth } from "../services/firebase";
+import { saveLanguage } from "../services/userPrefsService";
 
 /**
  * Language context
@@ -42,6 +44,8 @@ export const LanguageProvider = ({ children }) => {
     if (translations[languageCode]) {
       setCurrentLanguage(languageCode);
       localStorage.setItem("fanta-f1-language", languageCode);
+      // Also on the profile, so push notifications use this language
+      saveLanguage(auth.currentUser?.uid, languageCode);
     } else {
       warn(`Language '${languageCode}' not supported, falling back to ${DEFAULT_LANGUAGE}`);
     }

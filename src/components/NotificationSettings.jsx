@@ -28,6 +28,7 @@ import {
   disableNotifications,
   getNotificationPermission,
 } from "../services/notificationService";
+import { NOTIFICATION_TYPES, getNotificationPrefs, saveNotificationPref } from "../services/userPrefsService";
 import LogoLoader from "./LogoLoader";
 
 /**
@@ -39,13 +40,15 @@ import LogoLoader from "./LogoLoader";
  * @returns {JSX.Element|null}
  */
 export default function NotificationSettings({ style = {} }) {
-  const { user } = useAuth();
+  const { user, userProfile, updateUserProfile } = useAuth();
   const { t } = useLanguage();
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isPwa, setIsPwa] = useState(false);
   const [supported, setSupported] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const prefs = getNotificationPrefs(userProfile);
+  const [savingType, setSavingType] = useState(null);
 
   useEffect(() => {
     const pwa = isPwaInstalled();
@@ -80,6 +83,28 @@ export default function NotificationSettings({ style = {} }) {
   }
 
   const permission = getNotificationPermission();
+
+  /** Per-type switch: saved on users/{uid}.notificationPrefs */
+  const handleTypeToggle = async (type) => {
+    if (!user) return;
+    const value = !prefs[type];
+    setSavingType(type);
+    setErrorMsg(null);
+    try {
+      await saveNotificationPref(user.uid, type, value);
+      updateUserProfile({ notificationPrefs: { ...(userProfile?.notificationPrefs || {}), [type]: value } });
+    } catch {
+      setErrorMsg(t("notifications.typeSaveError"));
+    } finally {
+      setSavingType(null);
+    }
+  };
+
+  const typeLabels = {
+    lineupReminders: t("notifications.typeLineupReminders"),
+    raceCalculated: t("notifications.typeRaceCalculated"),
+    finalStandings: t("notifications.typeFinalStandings"),
+  };
 
   const handleToggle = async () => {
     if (!user) return;
@@ -149,6 +174,23 @@ export default function NotificationSettings({ style = {} }) {
           />
         )}
       </div>
+      {enabled && (
+        <div style={{ paddingLeft: 28, marginTop: 4 }} role="group" aria-label={t("notifications.typesTitle")}>
+          <div style={{ fontSize: "0.75rem", opacity: 0.6, ...style }}>{t("notifications.typesTitle")}</div>
+          {NOTIFICATION_TYPES.map((type) => (
+            <Form.Check
+              key={type}
+              type="switch"
+              id={`notification-type-${type}`}
+              label={typeLabels[type]}
+              checked={prefs[type]}
+              disabled={savingType !== null}
+              onChange={() => handleTypeToggle(type)}
+              style={{ fontSize: "0.8rem", marginBottom: 0, ...style }}
+            />
+          ))}
+        </div>
+      )}
       {errorMsg && (
         <div style={{ fontSize: "0.75rem", color: "#dc3545", marginTop: 2, paddingLeft: 28 }}>
           {errorMsg}

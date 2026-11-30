@@ -27,7 +27,8 @@ async function tokensFromUserDoc(_uid, data) {
  * Reads every user with at least one push token.
  * @param {FirebaseFirestore.Firestore} db
  * @param {(uid: string, data: Object) => Promise<string[]>} [loadTokens]
- * @returns {Promise<Array<{ uid: string, timezone: string, tokens: string[] }>>}
+ * @returns {Promise<Array<{ uid: string, timezone: string, language: "it"|"en",
+ *   prefs: Object, tokens: string[] }>>}
  */
 async function loadRecipients(db, loadTokens = tokensFromUserDoc) {
   const snapshot = await db.collection("users").get();
@@ -37,6 +38,9 @@ async function loadRecipients(db, loadTokens = tokensFromUserDoc) {
     return {
       uid: doc.id,
       timezone: data.timezone || DEFAULT_TIMEZONE,
+      // Missing language = Italian, missing pref = enabled
+      language: data.language === "en" ? "en" : "it",
+      prefs: data.notificationPrefs || {},
       tokens,
     };
   }));
@@ -74,6 +78,38 @@ function submittedUidsFrom(submissions, sessionType) {
  */
 function pendingRecipients(recipients, submittedUids) {
   return recipients.filter((r) => !submittedUids.has(r.uid));
+}
+
+/**
+ * Whether the user wants this notification type (missing = yes).
+ * @param {{ prefs?: Object }} recipient
+ * @param {"lineupReminders"|"raceCalculated"|"finalStandings"} type
+ */
+function wants(recipient, type) {
+  return recipient.prefs?.[type] !== false;
+}
+
+/**
+ * Users to remind about a lineup: no lineup yet and reminders not switched off.
+ * @param {Array} recipients
+ * @param {Set<string>} submittedUids
+ */
+function lineupTargets(recipients, submittedUids) {
+  return pendingRecipients(recipients, submittedUids).filter((r) => wants(r, "lineupReminders"));
+}
+
+/**
+ * Recipients grouped by language.
+ * @param {Array<{ language: string }>} recipients
+ * @returns {Map<string, Array>}
+ */
+function byLanguage(recipients) {
+  const groups = new Map();
+  for (const r of recipients) {
+    if (!groups.has(r.language)) groups.set(r.language, []);
+    groups.get(r.language).push(r);
+  }
+  return groups;
 }
 
 /**
@@ -147,6 +183,9 @@ module.exports = {
   loadSubmittedUids,
   submittedUidsFrom,
   pendingRecipients,
+  wants,
+  lineupTargets,
+  byLanguage,
   tokensOf,
   claimNotification,
   sendOnce,

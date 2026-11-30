@@ -1,14 +1,12 @@
 /**
  * Lineup reminder targeting and send-once dedupe.
- * The Firestore part runs only against the emulator:
- *   PATH="/opt/homebrew/opt/openjdk/bin:$PATH" npx firebase emulators:exec \
- *     --only firestore --project demo-fanta "npx vitest run functions"
+ * The Firestore part runs only against the emulator: npm run test:emulator
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import reminders from "./reminders.js";
 
 const {
-  submittedUidsFrom, pendingRecipients, tokensOf,
+  submittedUidsFrom, pendingRecipients, tokensOf, wants, lineupTargets, byLanguage,
   loadRecipients, loadSubmittedUids, claimNotification, sendOnce,
 } = reminders;
 
@@ -36,6 +34,23 @@ describe("who still needs a reminder", () => {
     expect(pending.map((r) => r.uid)).toEqual(["c", "d", "e"]);
   });
 
+  it("honours notificationPrefs.lineupReminders (missing = enabled)", () => {
+    const all = [
+      user("a"),
+      user("b", { prefs: { lineupReminders: false } }),
+      user("c", { prefs: { raceCalculated: false } }),
+      user("d", { prefs: { lineupReminders: true } }),
+    ];
+    expect(wants(all[0], "lineupReminders")).toBe(true);
+    expect(lineupTargets(all, new Set(["d"])).map((r) => r.uid)).toEqual(["a", "c"]);
+  });
+
+  it("groups by language", () => {
+    const groups = byLanguage([user("a", { language: "it" }), user("b", { language: "en" }), user("c", { language: "it" })]);
+    expect([...groups.keys()]).toEqual(["it", "en"]);
+    expect(groups.get("it").map((r) => r.uid)).toEqual(["a", "c"]);
+  });
+
   it("dedupes tokens shared between users", () => {
     expect(tokensOf([user("a", { tokens: ["x", "y"] }), user("b", { tokens: ["y"] })])).toEqual(["x", "y"]);
   });
@@ -58,7 +73,7 @@ describe.skipIf(!EMULATOR)("Firestore (emulator)", () => {
   });
 
   it("loads only users with tokens, and the submitted uids per session", async () => {
-    await db.doc("users/a").set({ fcmTokens: ["ta"], timezone: "Asia/Tokyo" });
+    await db.doc("users/a").set({ fcmTokens: ["ta"], timezone: "Asia/Tokyo", language: "en", notificationPrefs: { lineupReminders: false } });
     await db.doc("users/b").set({ fcmTokens: ["tb", "tb"] });
     await db.doc("users/c").set({ nickname: "no tokens" });
     await db.doc("races/r1/submissions/a").set({ mainP1: "VER" });
@@ -66,8 +81,8 @@ describe.skipIf(!EMULATOR)("Firestore (emulator)", () => {
 
     const recipients = await loadRecipients(db);
     expect(recipients).toEqual([
-      expect.objectContaining({ uid: "a", timezone: "Asia/Tokyo", tokens: ["ta"] }),
-      expect.objectContaining({ uid: "b", timezone: "Europe/Rome", tokens: ["tb"] }),
+      { uid: "a", timezone: "Asia/Tokyo", language: "en", prefs: { lineupReminders: false }, tokens: ["ta"] },
+      { uid: "b", timezone: "Europe/Rome", language: "it", prefs: {}, tokens: ["tb"] },
     ]);
 
     const main = pendingRecipients(recipients, await loadSubmittedUids(db, "r1", "main"));

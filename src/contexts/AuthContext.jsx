@@ -16,6 +16,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
 import { resetWarmup } from "../services/warmup";
+import { backfillLanguage } from "../services/userPrefsService";
 
 const DEFAULT_RANKING = {
   puntiTotali: 0,
@@ -121,6 +122,7 @@ export function AuthProvider({ children }) {
           const [profile] = await Promise.all([fetchProfile(firebaseUser), checkAdmin(firebaseUser)]);
           if (profile) {
             await ensureRankingEntry(firebaseUser.uid, profile.nickname);
+            backfillLanguage(firebaseUser.uid, profile);
           }
         } else {
           await checkAdmin(firebaseUser);
