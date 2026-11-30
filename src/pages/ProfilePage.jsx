@@ -16,7 +16,7 @@ import LogoLoader from "../components/LogoLoader";
 
 export default function ProfilePage() {
   const { user, userProfile, checkNicknameAvailable, updateUserProfile } = useAuth();
-  const { isDark, toggleTheme, themeMode, setMode } = useTheme();
+  const { isDark, themeMode, setMode } = useTheme();
   const { t, currentLanguage, changeLanguage, availableLanguages } = useLanguage();
   const { timezone, setTimezone } = useTimezone();
 

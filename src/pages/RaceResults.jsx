@@ -9,7 +9,6 @@ import PropTypes from "prop-types";
 import { Row, Col, Form, Button } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { Timestamp } from "firebase/firestore";
-import { fetchLastRaceSessions } from "../services/f1SessionsFetcher";
 import { peek, subscribe, loadRaces, loadSessions, loadStandings, sessionsKey } from "../services/warmup";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
@@ -140,9 +139,6 @@ export default function RaceResults() {
   const [activeKeys, setActiveKeys] = useState(() => (initial.sessionData ? defaultKeys(initial.sessionData) : []));
   // { mainOpen: bool, sprintOpen: bool } — live-updated by interval
   const [submissionStatus, setSubmissionStatus] = useState({ mainOpen: false, sprintOpen: false });
-
-  // Lazy loading states for individual sessions
-  const [loadingSessionKeys, setLoadingSessionKeys] = useState({});
 
   // Standings states
   const [activeTab, setActiveTab] = useState("results");
