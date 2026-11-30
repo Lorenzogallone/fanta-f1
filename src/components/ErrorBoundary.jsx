@@ -74,7 +74,7 @@ class ErrorBoundary extends React.Component {
                   <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>
                     Error Details (Development Only)
                   </summary>
-                  <pre className="mt-3 p-3 bg-light border rounded" style={{ fontSize: '0.85rem', overflow: 'auto' }}>
+                  <pre className="mt-3 p-3 bg-light border rounded" style={{ fontSize: "var(--fs-14)", overflow: 'auto' }}>
                     <code>
                       {this.state.error.toString()}
                       {'\n\n'}

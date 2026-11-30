@@ -148,7 +148,7 @@ PickBadge.propTypes = {
  */
 function PickLine({ label, pick, pts, showPts }) {
   return (
-    <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "0.9rem" }}>
+    <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "var(--fs-14)" }}>
       <span className="text-muted">{label}</span>
       <div className="d-flex align-items-center gap-2">
         {pick ? (

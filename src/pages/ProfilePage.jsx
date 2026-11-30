@@ -339,7 +339,7 @@ export default function ProfilePage() {
           {/* Personal Info Form */}
           <Form onSubmit={handleSave}>
             <Form.Group className="mb-3">
-              <Form.Label style={{ color: textColor, fontSize: "0.85rem" }}>
+              <Form.Label style={{ color: textColor, fontSize: "var(--fs-14)" }}>
                 {t("profile.nickname")} *
               </Form.Label>
               <div className="position-relative">
@@ -372,7 +372,7 @@ export default function ProfilePage() {
             <Row className="g-3 mb-3">
               <Col xs={6}>
                 <Form.Group>
-                  <Form.Label style={{ color: textColor, fontSize: "0.85rem" }}>
+                  <Form.Label style={{ color: textColor, fontSize: "var(--fs-14)" }}>
                     {t("profile.firstName")} *
                   </Form.Label>
                   <Form.Control
@@ -385,7 +385,7 @@ export default function ProfilePage() {
               </Col>
               <Col xs={6}>
                 <Form.Group>
-                  <Form.Label style={{ color: textColor, fontSize: "0.85rem" }}>
+                  <Form.Label style={{ color: textColor, fontSize: "var(--fs-14)" }}>
                     {t("profile.lastName")} *
                   </Form.Label>
                   <Form.Control
@@ -398,7 +398,7 @@ export default function ProfilePage() {
               </Col>
             </Row>
 
-            <div className="mb-3" style={{ color: mutedColor, fontSize: "0.8rem" }}>
+            <div className="mb-3" style={{ color: mutedColor, fontSize: "var(--fs-12)" }}>
               {t("profile.memberSince")}: {memberSince}
             </div>
 
@@ -486,9 +486,9 @@ export default function ProfilePage() {
 
       <Modal show={confirmLogout} onHide={() => setConfirmLogout(false)} centered size="sm">
         <Modal.Header className="border-0 pb-0">
-          <Modal.Title style={{ fontSize: "1rem" }}>{t("auth.logout")}</Modal.Title>
+          <Modal.Title style={{ fontSize: "var(--fs-16)" }}>{t("auth.logout")}</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="pt-1" style={{ fontSize: "0.9rem" }}>
+        <Modal.Body className="pt-1" style={{ fontSize: "var(--fs-14)" }}>
           {t("auth.logoutConfirm")}
         </Modal.Body>
         <Modal.Footer className="border-0 pt-0">

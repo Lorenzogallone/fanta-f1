@@ -1,12 +1,12 @@
 /* Schiera formazione (races and championship) */
 .lineup-page .lineup-card {
-  padding: 1rem 1rem 1.1rem;
+  padding: var(--sp-16) var(--sp-16) var(--sp-16);
 }
 
 .lineup-page .lineup-race {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--sp-4);
 }
 
 .lineup-page .lineup-race-select {
@@ -19,8 +19,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.55rem;
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
 }
 
 .lineup-page .lineup-meta:empty {
@@ -28,8 +28,8 @@
 }
 
 .lineup-page .lineup-section {
-  margin-top: 1.1rem;
-  padding-top: 1rem;
+  margin-top: var(--sp-16);
+  padding-top: var(--sp-16);
   border-top: 1px solid var(--border-color);
 }
 
@@ -43,11 +43,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--sp-8);
 }
 
 .lineup-page .lineup-section-title {
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -55,25 +55,25 @@
 }
 
 .lineup-page .lineup-section-deadline {
-  margin: 0.15rem 0 0.6rem;
-  font-size: 0.82rem;
+  margin: 0.15rem 0 var(--sp-8);
+  font-size: var(--fs-14);
   color: var(--text-secondary);
 }
 
 .lineup-page .lineup-pick {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--sp-8);
 }
 
 .lineup-page .lineup-pick-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--sp-8);
 }
 
 .lineup-page .lineup-pick-label {
   flex: none;
   width: 4.2rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -90,8 +90,8 @@
 
 .lineup-page .lineup-pick-error,
 .lineup-page .lineup-pick-help {
-  margin: 0.2rem 0 0 4.8rem;
-  font-size: 0.75rem;
+  margin: var(--sp-4) 0 0 4.8rem;
+  font-size: var(--fs-12);
 }
 
 .lineup-page .lineup-pick-error {
@@ -114,13 +114,13 @@
 
 .lineup-page .lineup-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 1.1rem;
+  gap: var(--sp-8);
+  margin-top: var(--sp-16);
 }
 
 .lineup-page .lineup-btn {
   flex: 1 1 0;
-  padding: 0.65rem 0.5rem;
+  padding: var(--sp-12) var(--sp-8);
   border-radius: 10px;
   font-weight: 600;
 }

@@ -119,7 +119,7 @@ function CustomTooltip({ active, payload, label }) {
             style={{
               color: entry.color,
               margin: 0,
-              fontSize: "0.9rem",
+              fontSize: "var(--fs-14)",
             }}
           >
             {entry.name}: {entry.value}
@@ -471,8 +471,8 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={pointsData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={gridColor} />
-              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
-              <YAxis stroke={textColor} tickLine={false} axisLine={false} allowDecimals={false} style={{ fontSize: "0.72rem" }} />
+              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "var(--fs-12)" }} />
+              <YAxis stroke={textColor} tickLine={false} axisLine={false} allowDecimals={false} style={{ fontSize: "var(--fs-12)" }} />
               <ReferenceLine y={0} stroke={textColor} strokeOpacity={0.5} />
               <Tooltip content={<PointsTooltip />} cursor={{ fill: c["--chart-cursor"] }} />
               <Bar dataKey="total" fill={accentColor} maxBarSize={24} radius={[4, 4, 0, 0]} />
@@ -494,8 +494,8 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
               margin={{ top: 12, right: 12, left: -18, bottom: 0 }}
             >
               <CartesianGrid vertical={false} stroke={gridColor} />
-              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
-              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "0.72rem" }} />
+              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "var(--fs-12)" }} />
+              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "var(--fs-12)" }} />
               <Tooltip content={<CustomTooltip />} />
               <Line
                 type="monotone"

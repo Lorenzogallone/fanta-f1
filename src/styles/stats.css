@@ -1,13 +1,13 @@
 /* Statistiche */
 .stats-page .stats-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.35rem;
+  margin: 0 0 var(--sp-12);
+  font-size: var(--fs-20);
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .stats-page .stats-card-title {
-  padding: 0.85rem 1rem 0.4rem;
+  padding: var(--sp-12) var(--sp-16) var(--sp-8);
 }
 
 .stats-page .stats-ranking {
@@ -17,9 +17,9 @@
 .stats-page .stats-rank-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--sp-8);
   width: 100%;
-  padding: 0.6rem 1rem;
+  padding: var(--sp-8) var(--sp-16);
   border: 0;
   border-top: 1px solid var(--border-color);
   background: none;
@@ -42,7 +42,7 @@
 
 .stats-page .stats-rank-pos.is-top {
   color: var(--accent-red);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .stats-page .stats-rank-name {
@@ -62,7 +62,7 @@
 
 .stats-page .stats-rank-chevron {
   flex: none;
-  font-size: 1.2rem;
+  font-size: var(--fs-20);
   line-height: 1;
   color: var(--text-muted);
 }
@@ -70,8 +70,8 @@
 .stats-page .stats-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  margin-bottom: 0.75rem;
+  gap: var(--sp-12) var(--sp-24);
+  margin-bottom: var(--sp-12);
 }
 
 .stats-page .stats-filters > div {
@@ -88,45 +88,45 @@
 }
 
 .stats-page .stats-chart {
-  padding: 0.9rem 0.75rem 0.6rem;
+  padding: var(--sp-16) var(--sp-12) var(--sp-8);
 }
 
 .stats-page .stats-chart .fx-card-title {
-  margin: 0 0 0.4rem 0.25rem;
+  margin: 0 0 var(--sp-8) var(--sp-4);
 }
 
 .stats-page .stats-chart-sub {
-  font-weight: 500;
+  font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
 }
 
 .stats-page .stats-empty {
-  padding: 1.5rem 1rem;
+  padding: var(--sp-24) var(--sp-16);
   text-align: center;
   color: var(--text-secondary);
 }
 
 .stats-tooltip {
   min-width: 160px;
-  padding: 0.5rem 0.65rem;
+  padding: var(--sp-8) var(--sp-12);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   background-color: var(--bg-primary);
   box-shadow: 0 6px 18px var(--shadow);
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   color: var(--text-primary);
 }
 
 .stats-tooltip .stats-tooltip-title {
-  margin-bottom: 0.3rem;
+  margin-bottom: var(--sp-4);
   font-weight: 700;
 }
 
 .stats-tooltip .stats-tooltip-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--sp-8);
   color: var(--text-primary);
 }
 
@@ -150,9 +150,9 @@
 /* Player picker: scrollable chips */
 .stats-page .stats-player-picker {
   display: flex;
-  gap: 0.4rem;
+  gap: var(--sp-8);
   margin: 0 -0.75rem 1rem;
-  padding: 0 0.75rem 0.25rem;
+  padding: 0 var(--sp-12) var(--sp-4);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -166,12 +166,12 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.85rem;
+  gap: var(--sp-4);
+  padding: var(--sp-8) var(--sp-12);
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background-color: var(--bg-primary);
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -182,7 +182,7 @@
 }
 
 .stats-page .stats-chip-pos {
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 

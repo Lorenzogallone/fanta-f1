@@ -129,7 +129,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
         <div className="d-lg-none">
           {subs.map((s, i) => {
             const PickLine = ({ label, driver }) => (
-              <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "0.9rem" }}>
+              <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "var(--fs-14)" }}>
                 <span className="text-muted">{label}</span>
                 <div className="d-flex align-items-center">
                   {driver ? <DriverCell driverName={driver} /> : <span className="text-muted">—</span>}
@@ -148,7 +148,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
                   </div>
 
                   <div className="mb-2">
-                    <strong className="text-muted" style={{ fontSize: "0.85rem" }}>{t("formations.mainRace").toUpperCase()}</strong>
+                    <strong className="text-muted" style={{ fontSize: "var(--fs-14)" }}>{t("formations.mainRace").toUpperCase()}</strong>
                     <PickLine label="P1" driver={s.mainP1} />
                     <PickLine label="P2" driver={s.mainP2} />
                     <PickLine label="P3" driver={s.mainP3} />
@@ -158,7 +158,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
 
                   {hasSprint && (
                     <div>
-                      <strong className="text-muted" style={{ fontSize: "0.85rem" }}>{t("formations.sprint").toUpperCase()}</strong>
+                      <strong className="text-muted" style={{ fontSize: "var(--fs-14)" }}>{t("formations.sprint").toUpperCase()}</strong>
                       <PickLine label="SP1" driver={s.sprintP1} />
                       <PickLine label="SP2" driver={s.sprintP2} />
                       <PickLine label="SP3" driver={s.sprintP3} />

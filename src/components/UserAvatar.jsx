@@ -55,7 +55,7 @@ export default function UserAvatar({ photoURL, name, size = 34, className = "", 
         backgroundColor: accentColor,
         color: "#fff",
         fontWeight: 700,
-        fontSize: `${Math.max(size * 0.4, 10)}px`,
+        fontSize: `${Math.max(size * 0.4, 12)}px`,
       }}
     >
       {initial}

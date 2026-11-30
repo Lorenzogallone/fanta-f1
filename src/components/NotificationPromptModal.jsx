@@ -92,25 +92,25 @@ export default function NotificationPromptModal() {
   return (
     <Modal show={show} onHide={handleDismiss} centered size="sm" backdrop="static">
       <Modal.Header className="border-0 pb-0">
-        <Modal.Title className="d-flex align-items-center gap-2" style={{ fontSize: "1.1rem" }}>
+        <Modal.Title className="d-flex align-items-center gap-2" style={{ fontSize: "var(--fs-16)" }}>
           <NotificationsActiveIcon style={{ color: "var(--accent-red)" }} />
           {t("notifications.promptTitle")}
         </Modal.Title>
       </Modal.Header>
 
       <Modal.Body className="pt-2">
-        <p className="mb-2" style={{ fontSize: "0.95rem" }}>
+        <p className="mb-2" style={{ fontSize: "var(--fs-16)" }}>
           {t("notifications.promptQuestion")}
         </p>
-        <ul className="ps-3 mb-3" style={{ fontSize: "0.88rem", color: "var(--bs-secondary-color)" }}>
+        <ul className="ps-3 mb-3" style={{ fontSize: "var(--fs-14)", color: "var(--bs-secondary-color)" }}>
           <li><strong>{t("notifications.prompt1h")}</strong> {t("notifications.promptBeforeStart")}</li>
           <li><strong>{t("notifications.prompt5m")}</strong> {t("notifications.promptBeforeStart")}</li>
         </ul>
-        <p className="mb-0" style={{ fontSize: "0.82rem", color: "var(--bs-secondary-color)" }}>
+        <p className="mb-0" style={{ fontSize: "var(--fs-14)", color: "var(--bs-secondary-color)" }}>
           {t("notifications.promptHint")}
         </p>
         {error && (
-          <p className="mt-2 mb-0 text-danger" style={{ fontSize: "0.82rem" }}>
+          <p className="mt-2 mb-0 text-danger" style={{ fontSize: "var(--fs-14)" }}>
             {t("common.error")}: {error}
           </p>
         )}

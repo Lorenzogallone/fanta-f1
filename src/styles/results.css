@@ -11,8 +11,8 @@
 .results-page .res-picker {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.75rem;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-12);
 }
 
 .results-page .res-select {
@@ -26,10 +26,10 @@
 }
 
 .results-page .res-note {
-  margin-bottom: 0.75rem;
-  padding: 0.6rem 0.85rem;
+  margin-bottom: var(--sp-12);
+  padding: var(--sp-8) var(--sp-12);
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: var(--fs-14);
 }
 
 .results-page .res-note.is-danger {
@@ -45,27 +45,27 @@
 /* Card with a title / race header */
 .results-page .res-card {
   overflow: hidden;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--sp-12);
 }
 
 .results-page .res-card-title {
-  padding: 0.9rem 1rem 0.4rem;
+  padding: var(--sp-16) var(--sp-16) var(--sp-8);
 }
 
 .results-page .res-card-head {
-  padding: 0.9rem 1rem 0.6rem;
+  padding: var(--sp-16) var(--sp-16) var(--sp-8);
   border-bottom: 1px solid var(--border-color);
 }
 
 .results-page .res-race-name {
   margin: 0.15rem 0 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .results-page .res-empty {
-  padding: 1.25rem 1rem;
+  padding: 1.25rem var(--sp-16);
   text-align: center;
   color: var(--text-secondary);
 }
@@ -75,20 +75,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--sp-12);
+  margin-bottom: var(--sp-12);
+  padding: var(--sp-12) var(--sp-16);
   border-color: var(--accent-red);
 }
 
 .results-page .res-cta-title {
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: var(--fs-14);
   color: var(--text-primary);
 }
 
 .results-page .res-cta-text {
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 
@@ -108,18 +108,18 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.8rem 1rem;
+  padding: var(--sp-12) var(--sp-16);
   border: 0;
   background: none;
   text-align: left;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--fs-16);
   color: var(--text-primary);
 }
 
 .results-page .res-chevron {
   display: inline-block;
-  font-size: 1.3rem;
+  font-size: var(--fs-20);
   line-height: 1;
   color: var(--text-muted);
   transition: transform 0.15s ease;
@@ -131,7 +131,7 @@
 }
 
 .results-page .res-session-body {
-  padding: 0 0.5rem 0.6rem;
+  padding: 0 var(--sp-8) var(--sp-8);
 }
 
 /* Result / standings rows */
@@ -143,9 +143,9 @@
 .results-page .res-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.5rem;
-  font-size: 0.9rem;
+  gap: var(--sp-8);
+  padding: var(--sp-8) var(--sp-8);
+  font-size: var(--fs-14);
   color: var(--text-primary);
 }
 
@@ -154,7 +154,7 @@
 }
 
 .results-page .res-row-head {
-  font-size: 0.68rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -179,7 +179,7 @@
 
 .results-page .res-pos.is-top {
   color: var(--accent-red);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .results-page .res-name {
@@ -187,7 +187,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--sp-8);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -198,7 +198,7 @@
 
 .results-page .res-fl {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
 }
 
 .results-page .res-gap,
@@ -206,7 +206,7 @@
   flex: none;
   min-width: 3rem;
   text-align: right;
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -225,7 +225,7 @@
   padding: 0.05rem 0;
   border-radius: 999px;
   text-align: center;
-  font-size: 0.66rem;
+  font-size: var(--fs-12);
   font-weight: 700;
 }
 
@@ -246,18 +246,18 @@
 
 /* Calendar */
 .results-page .res-tz {
-  margin-bottom: 0.75rem;
-  font-size: 0.8rem;
+  margin-bottom: var(--sp-12);
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 
 .results-page .res-next .res-rows {
-  padding: 0.25rem 0.5rem 0.4rem;
+  padding: var(--sp-4) var(--sp-8) var(--sp-8);
 }
 
 .results-page .res-when {
   flex: none;
-  font-size: 0.82rem;
+  font-size: var(--fs-14);
   color: var(--text-secondary);
   text-transform: capitalize;
 }
@@ -278,12 +278,12 @@
 .results-page .res-section-title {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin: 1.1rem 0 0.5rem;
+  gap: var(--sp-8);
+  margin: var(--sp-16) 0 var(--sp-8);
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -310,8 +310,8 @@
 .results-page .res-list-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.9rem;
+  gap: var(--sp-12);
+  padding: var(--sp-12) var(--sp-16);
 }
 
 .results-page .res-list-row + .res-list-row {
@@ -321,7 +321,7 @@
 .results-page .res-round {
   flex: none;
   width: 2.2rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -335,12 +335,12 @@
 
 .results-page .res-list-name {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--fs-14);
   color: var(--text-primary);
 }
 
 .results-page .res-list-sub {
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
   text-transform: capitalize;
 }
@@ -350,7 +350,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
   text-transform: capitalize;
 }
@@ -360,7 +360,7 @@
 }
 
 .results-page .res-list.is-past .res-list-name {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -379,13 +379,13 @@
 }
 
 .results-page .res-player-head {
-  gap: 0.75rem;
+  gap: var(--sp-12);
   font-weight: 400;
 }
 
 .results-page .res-sub-title {
-  margin: 0.5rem 0.5rem 0.1rem;
-  font-size: 0.7rem;
+  margin: var(--sp-8) var(--sp-8) 0.1rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -419,7 +419,7 @@
 .results-page .res-list-chevron {
   flex: none;
   margin-left: -0.25rem;
-  font-size: 1.1rem;
+  font-size: var(--fs-16);
   line-height: 1;
   color: var(--text-muted);
 }
@@ -428,12 +428,12 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--sp-8);
 }
 
 .results-page .res-race-more {
   flex: none;
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-secondary);

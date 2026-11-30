@@ -334,8 +334,8 @@ export default function Statistics() {
     </div>
   );
 
-  const axisProps = { stroke: textColor, tickLine: false, axisLine: false, style: { fontSize: "0.72rem" } };
-  const legendProps = { wrapperStyle: { fontSize: "0.72rem", paddingTop: 8 }, iconType: "plainline", iconSize: 14 };
+  const axisProps = { stroke: textColor, tickLine: false, axisLine: false, style: { fontSize: "var(--fs-12)" } };
+  const legendProps = { wrapperStyle: { fontSize: "var(--fs-12)", paddingTop: 8 }, iconType: "plainline", iconSize: 14 };
 
   return (
     <div className="fx stats-page">
