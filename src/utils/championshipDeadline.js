@@ -1,28 +1,34 @@
 /**
  * @file championshipDeadline.js
- * @description Utility to calculate the championship formation deadline
- * based on the mid-season race. Reused across ChampionshipForm, ParticipantDetail, and Statistics.
- * Admin can override the deadline via the config/championship Firestore document.
+ * @description Championship picks deadline. Reused across ChampionshipForm,
+ * ParticipantDetail, Statistics and the admin pages.
+ *
+ * Effective deadline = config/championship.deadlineOverride (admin) or else
+ * config/championship.deadlineAuto (mid-season race start). deadlineAuto is
+ * stored by the admin panel and by the weekly sync because Firestore rules
+ * enforce the deadline from it (rules can't scan the calendar). If it's not
+ * stored yet the deadline is computed from the calendar for display only.
  */
-import { collection, query, orderBy, getDocs, doc, getDoc } from "firebase/firestore";
+import { collection, query, orderBy, getDocs, doc, getDoc, setDoc, deleteField, serverTimestamp, Timestamp } from "firebase/firestore";
 import { db } from "../services/firebase";
+import {
+  CHAMPIONSHIP_CONFIG_DOC,
+  computeMidSeasonDeadline,
+  effectiveDeadline,
+} from "../../functions/shared/championshipDeadline.mjs";
+
+const configRef = () => doc(db, CHAMPIONSHIP_CONFIG_DOC.collection, CHAMPIONSHIP_CONFIG_DOC.id);
 
 /**
  * Calculate the auto deadline from the mid-season race (no override check).
+ * @param {Array<Object>} [races] - Races already loaded (else read from Firestore)
  * @returns {Promise<number|null>} Deadline timestamp in ms, or null if unable to determine
  */
-export async function getChampionshipDeadlineAutoMs() {
+export async function getChampionshipDeadlineAutoMs(races) {
   try {
-    const racesQuery = query(collection(db, "races"), orderBy("round", "asc"));
-    const racesSnap = await getDocs(racesQuery);
-    const races = racesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-    if (races.length === 0) return null;
-
-    // Mid-season race: by position in the calendar (robust to gaps in rounds)
-    const midRace = races[Math.ceil(races.length / 2) - 1];
-
-    return midRace?.raceUTC ? midRace.raceUTC.toDate().getTime() : null;
+    const list = races || (await getDocs(query(collection(db, "races"), orderBy("round", "asc"))))
+      .docs.map((d) => ({ id: d.id, ...d.data() }));
+    return computeMidSeasonDeadline(list)?.getTime() ?? null;
   } catch {
     return null;
   }
@@ -30,19 +36,33 @@ export async function getChampionshipDeadlineAutoMs() {
 
 /**
  * Get the effective championship deadline in milliseconds.
- * Checks for an admin override in config/championship first,
- * then falls back to the auto-calculated mid-season deadline.
  * @returns {Promise<number|null>} Deadline timestamp in ms, or null if unable to determine
  */
 export async function getChampionshipDeadlineMs() {
   try {
-    const configSnap = await getDoc(doc(db, "config", "championship"));
-    if (configSnap.exists()) {
-      const { deadlineOverride } = configSnap.data();
-      if (deadlineOverride) return deadlineOverride.toDate().getTime();
-    }
+    const configSnap = await getDoc(configRef());
+    const stored = effectiveDeadline(configSnap.exists() ? configSnap.data() : null);
+    if (stored) return stored.getTime();
     return getChampionshipDeadlineAutoMs();
   } catch {
     return null;
   }
+}
+
+/**
+ * Admin only: stores config/championship.deadlineAuto (the value enforced by
+ * Firestore rules) when it differs from the calendar's mid-season race.
+ * @param {Array<Object>} [races] - Races already loaded (else read from Firestore)
+ * @returns {Promise<boolean>} True if the stored value changed
+ */
+export async function syncChampionshipDeadlineAuto(races) {
+  const autoMs = await getChampionshipDeadlineAutoMs(races);
+  const snap = await getDoc(configRef());
+  const storedMs = snap.exists() ? snap.data().deadlineAuto?.toMillis?.() ?? null : null;
+  if (storedMs === autoMs) return false;
+  await setDoc(configRef(), {
+    deadlineAuto: autoMs != null ? Timestamp.fromMillis(autoMs) : deleteField(),
+    deadlineAutoUpdatedAt: serverTimestamp(),
+  }, { merge: true });
+  return true;
 }

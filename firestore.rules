@@ -77,6 +77,19 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
+
+      /* Private per-user data, readable only by the owner (and the Admin SDK).
+       * private/fcm = { tokens: [FCM token], updatedAt } — push tokens moved
+       * here from users/{uid}.fcmTokens, which every signed-in user can read.
+       */
+      match /private/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && docId == 'fcm'
+          && request.resource.data.keys().hasOnly(['tokens', 'updatedAt'])
+          && request.resource.data.tokens is list
+          && request.resource.data.tokens.size() <= 20;
+      }
     }
 
     /* ===================== CLASSIFICA (RANKING) ==========================
@@ -99,7 +112,22 @@ service cloud.firestore {
         && d.get('jolly', 0) == 0
         && d.get('championshipPts', 0) == 0
         && d.get('pointsByRace', {}).size() == 0
-        && d.get('usedLateSubmission', false) == false;
+        && d.get('usedLateSubmission', false) == false
+        && (!d.keys().hasAny(['championshipPiloti', 'championshipCostruttori'])
+            || beforeChampionshipDeadline());
+    }
+
+    /* Championship picks deadline: config/championship.deadlineOverride (set
+     * by the admin) or else deadlineAuto (mid-season race start, kept up to
+     * date by the admin panel and the weekly sync). No deadline stored =
+     * closed. 1 minute tolerance for device/server clock differences.
+     */
+    function beforeChampionshipDeadline() {
+      let cfg = get(/databases/$(database)/documents/config/championship).data;
+      let override = cfg.get('deadlineOverride', null);
+      let deadline = override is timestamp ? override : cfg.get('deadlineAuto', null);
+      return deadline is timestamp
+        && request.time < deadline + duration.value(1, 'm');
     }
 
     function validOwnRankingUpdate() {
@@ -110,6 +138,9 @@ service cloud.firestore {
         // the late submission can be used once: it can't be reset
         && (!changed.hasAny(['usedLateSubmission'])
             || request.resource.data.usedLateSubmission == true)
+        // championship picks: only before the deadline
+        && (!changed.hasAny(['championshipPiloti', 'championshipCostruttori'])
+            || beforeChampionshipDeadline())
         // jolly: only through the double joker ledger (see validJollyChange)
         && (!changed.hasAny(['jolly', 'jolly2Races']) || validJollyChange());
     }

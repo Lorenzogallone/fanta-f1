@@ -17,6 +17,13 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 
+const { getSeasonConfig } = require("./seasonConfig");
+const { loadUserTokens, removeInvalidTokens } = require("./fcmTokens");
+const {
+  refreshChampionshipDeadlineAuto,
+  getChampionshipDeadline,
+} = require("./championshipDeadline");
+
 initializeApp();
 const db = getFirestore();
 
@@ -160,8 +167,9 @@ function getTimezonesAtHour(targetHour) {
 }
 
 /**
- * Returns the current season year based on CET date.
- * Used to namespace dedup docIds so they don't collide across seasons.
+ * Returns the calendar year (CET). Used ONLY to namespace notification dedup
+ * docIds; the season the F1 sync works on comes from config/season
+ * (functions/seasonConfig.js).
  * @returns {number}
  */
 function getCurrentSeasonYear() {
@@ -247,35 +255,25 @@ async function getRacesInWindowBoth(windowStart, windowEnd) {
 }
 
 /**
- * Gets all FCM tokens from all users.
+ * Gets all FCM tokens from all users (private doc + legacy field).
  * @returns {Promise<string[]>}
  */
 async function getAllFcmTokens() {
-  const snapshot = await db.collection("users").get();
-  const tokens = [];
-  snapshot.docs.forEach((doc) => {
-    const data = doc.data();
-    if (data.fcmTokens && Array.isArray(data.fcmTokens)) {
-      tokens.push(...data.fcmTokens);
-    }
-  });
-  return [...new Set(tokens)];
+  const holders = await loadUserTokens(db);
+  return [...new Set(holders.flatMap((h) => h.tokens))];
 }
 
 /**
  * Gets FCM tokens grouped by user timezone.
- * Same Firestore read as getAllFcmTokens — zero additional cost.
+ * Same Firestore reads as getAllFcmTokens.
  * @returns {Promise<Map<string, string[]>>}  Map<IANA timezone, unique tokens>
  */
 async function getUsersGroupedByTimezone() {
-  const snapshot = await db.collection("users").get();
   const groups = new Map();
-  for (const doc of snapshot.docs) {
-    const data = doc.data();
-    if (!data.fcmTokens || !Array.isArray(data.fcmTokens) || data.fcmTokens.length === 0) continue;
-    const tz = data.timezone || TIMEZONE;
+  for (const { user, tokens } of await loadUserTokens(db)) {
+    const tz = user.timezone || TIMEZONE;
     if (!groups.has(tz)) groups.set(tz, []);
-    groups.get(tz).push(...data.fcmTokens);
+    groups.get(tz).push(...tokens);
   }
   // Dedup tokens within each group
   for (const [tz, tokens] of groups) {
@@ -328,34 +326,11 @@ async function markAsSent(docId, metadata) {
 }
 
 /**
- * Removes invalid FCM tokens from user documents.
+ * Removes invalid FCM tokens (private doc and legacy field).
  * @param {string[]} invalidTokens
  */
 async function cleanupInvalidTokens(invalidTokens) {
-  if (!invalidTokens.length) return;
-
-  const usersSnapshot = await db.collection("users").get();
-  const batch = db.batch();
-  let batchCount = 0;
-
-  for (const userDoc of usersSnapshot.docs) {
-    const data = userDoc.data();
-    if (!data.fcmTokens || !Array.isArray(data.fcmTokens)) continue;
-
-    const cleanedTokens = data.fcmTokens.filter(
-      (t) => !invalidTokens.includes(t)
-    );
-
-    if (cleanedTokens.length !== data.fcmTokens.length) {
-      batch.update(userDoc.ref, { fcmTokens: cleanedTokens });
-      batchCount++;
-    }
-  }
-
-  if (batchCount > 0) {
-    await batch.commit();
-    console.log(`Token non validi rimossi da ${batchCount} utente/i`);
-  }
+  await removeInvalidTokens(db, invalidTokens);
 }
 
 /**
@@ -628,39 +603,13 @@ async function checkAndNotifyEvening(targetTimezones, tzGroups) {
 }
 
 /**
- * Calcola la scadenza del campionato (metà stagione) lato server.
- * Usa una query count + mirata per evitare di leggere tutti i documenti.
- * La scadenza corrisponde all'orario di inizio della gara di metà stagione.
- *
+ * Scadenza del campionato: override admin, altrimenti config/championship.deadlineAuto
+ * (gara di metà stagione, la stessa usata dalle regole Firestore).
  * @returns {Promise<Date|null>}
  */
 async function getChampionshipDeadlineUTC() {
   try {
-    // Admin override (same rule as the app: config/championship.deadlineOverride)
-    const configSnap = await db.collection("config").doc("championship").get();
-    const override = configSnap.exists ? configSnap.data().deadlineOverride : null;
-    if (override) return override.toDate();
-
-    // Count total races without reading documents (free operation)
-    const countSnap = await db.collection("races").count().get();
-    const totalRaces = countSnap.data().count;
-
-    if (totalRaces === 0) return null;
-
-    // Read only the mid-season race (by position, same as the app)
-    const midSnap = await db
-      .collection("races")
-      .orderBy("round", "asc")
-      .offset(Math.ceil(totalRaces / 2) - 1)
-      .limit(1)
-      .get();
-
-    if (!midSnap.empty) {
-      const midRace = midSnap.docs[0].data();
-      if (midRace.raceUTC) return midRace.raceUTC.toDate();
-    }
-
-    return null;
+    return await getChampionshipDeadline(db);
   } catch (err) {
     console.error("Errore nel calcolo della scadenza campionato:", err);
     return null;
@@ -743,7 +692,9 @@ async function runF1Sync() {
   const { fetchJolpicaSnapshot, computeF1Sync, SYNC_STATUS_DOC } =
     await import("./shared/f1Sync.mjs");
 
-  const season = getCurrentSeasonYear();
+  // Season from config/season (never the calendar year: in January the
+  // calendar year is already next season). Read errors abort the sync.
+  const { currentSeason: season } = await getSeasonConfig(db);
   // Throws on network errors or an empty schedule: nothing is written then
   const snapshot = await fetchJolpicaSnapshot(season);
 
@@ -855,6 +806,13 @@ exports.sendQualiReminderEvening = onSchedule(
         await runF1Sync();
       } catch (err) {
         console.error("Errore sync F1:", err);
+      }
+      // Independent of the sync outcome: keeps the rule-readable picks
+      // deadline aligned with the calendar (also after manual admin edits)
+      try {
+        await refreshChampionshipDeadlineAuto(db);
+      } catch (err) {
+        console.error("Errore aggiornamento deadline campionato:", err);
       }
     }
 

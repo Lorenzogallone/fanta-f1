@@ -55,12 +55,19 @@ async function getAllFcmTokens() {
     db.collection("users").get(),
     timeoutPromise,
   ]);
+  // Tokens live in users/{uid}/private/fcm; users/{uid}.fcmTokens is the
+  // legacy location (still read until every device has re-synced)
   const tokens = [];
-  snapshot.docs.forEach((doc) => {
+  const privateSnaps = snapshot.empty
+    ? []
+    : await db.getAll(...snapshot.docs.map((d) => d.ref.collection("private").doc("fcm")));
+  snapshot.docs.forEach((doc, i) => {
     const data = doc.data();
     if (data.fcmTokens && Array.isArray(data.fcmTokens)) {
       tokens.push(...data.fcmTokens);
     }
+    const priv = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
+    if (priv && Array.isArray(priv.tokens)) tokens.push(...priv.tokens);
   });
   return [...new Set(tokens)];
 }
