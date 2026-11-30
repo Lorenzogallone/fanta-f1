@@ -175,6 +175,32 @@ html[data-scrolled="true"] .navbar-modern {
   animation: none;
 }
 
+/* The bars get their own layers: otherwise the sliding page (painted above the
+   root snapshot) covers them for the whole transition. They do not animate. */
+.navbar-modern {
+  view-transition-name: topbar;
+}
+
+.bottom-tabbar {
+  view-transition-name: tabbar;
+}
+
+::view-transition-group(topbar),
+::view-transition-group(tabbar) {
+  animation: none;
+  z-index: 2;
+}
+
+::view-transition-old(topbar),
+::view-transition-old(tabbar) {
+  display: none;
+}
+
+::view-transition-new(topbar),
+::view-transition-new(tabbar) {
+  animation: none;
+}
+
 ::view-transition-group(page) {
   animation-duration: 0.42s;
 }

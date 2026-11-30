@@ -110,7 +110,6 @@ export default function FormationApp() {
   const [touched, setTouched] = useState(false); // For visual feedback
 
   const [savingMode, setSavingMode] = useState/** @type{"main"|"sprint"|null} */(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const [showLateModal, setShowLateModal] = useState(false);
   const [userUsedLateSubmission, setUserUsedLateSubmission] = useState(false);
@@ -540,7 +539,6 @@ export default function FormationApp() {
         setExistingJolly2(Boolean(form.jolly2));
       }
 
-      setRefreshKey(Date.now());
       setSavingMode(null);
       setShowLateModal(false);
       setCurrentLateMode(null);
@@ -778,7 +776,7 @@ export default function FormationApp() {
 
         {/* ---------- LISTA FORMAZIONI ---------- */}
         <Col xs={12} lg={6}>
-          {race && <RaceHistoryCard key={refreshKey} race={race} showOfficialResults={false} showPoints={false} compact={true} cardsOnly currentUserId={user?.uid} />}
+          {race && <RaceHistoryCard race={race} showOfficialResults={false} showPoints={false} compact={true} cardsOnly currentUserId={user?.uid} reactive />}
         </Col>
       </Row>
 
