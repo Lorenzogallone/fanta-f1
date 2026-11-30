@@ -125,23 +125,16 @@
   color: var(--text-secondary);
 }
 
+/* Jolly count in the joker tone */
 .lb-row .lb-jolly.has-jolly {
-  color: var(--score-positive);
+  color: var(--tone-joker);
 }
 
-.lb-change-badge {
+/* Position change: <Delta arrow> (status.css), smaller in the narrow column */
+.lb-change .st-delta {
   display: inline-block;
-  font-size: 0.65rem;
-  font-weight: 700;
+  font-size: 0.72rem;
 }
-
-.lb-change-badge small {
-  font-size: 0.6rem;
-}
-
-.lb-change-badge.is-up { color: var(--score-positive); }
-.lb-change-badge.is-down { color: var(--score-negative); }
-.lb-change-badge.is-same { color: var(--text-secondary); }
 
 /* ---------- Reveal after a new calculation ---------- */
 .lb-updated {
@@ -188,7 +181,7 @@
   }
 }
 
-.lb.is-revealing .lb-change-badge {
+.lb.is-revealing .lb-change .st-delta {
   animation: fx-lb-badge 0.5s var(--ease-spring) 0.9s backwards;
 }
 
@@ -203,7 +196,7 @@
   .lb-updated,
   .lb-row.is-climb::after,
   .lb-row.is-drop::after,
-  .lb.is-revealing .lb-change-badge {
+  .lb.is-revealing .lb-change .st-delta {
     animation: none;
   }
 }

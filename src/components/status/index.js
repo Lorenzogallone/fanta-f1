@@ -4,3 +4,4 @@ export { default as StatusDot } from "./StatusDot";
 export { default as Delta } from "./Delta";
 export { default as RankBadge } from "./RankBadge";
 export { TONES, MINUS, signOf, formatSigned } from "./format";
+export { default as LatePill } from "./LatePill";

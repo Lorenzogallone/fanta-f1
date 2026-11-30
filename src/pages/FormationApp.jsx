@@ -35,6 +35,7 @@ import "../styles/lineup.css";
 import LogoLoader from "../components/LogoLoader";
 import { peek, put, subscribe, watchRanking, submissionKey } from "../services/warmup";
 import { LineupLockedIn } from "../components/Celebration";
+import { StatusPill } from "../components/status";
 
 // On touch screens the driver pickers don't open the keyboard (it would cover the list)
 const COARSE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -567,11 +568,12 @@ export default function FormationApp() {
   if (permError) return <PermError />;
 
   /* ─────────────── helpers UI ─────────────── */
-  const DeadlineBadgeLocal = ({ open }) => (
-    <span className={`lineup-status ${open ? "is-open" : "is-closed"}`}>
-      {open ? t("formations.open") : t("formations.closed")}
-    </span>
-  );
+  const DeadlineBadgeLocal = ({ open }) =>
+    open ? (
+      <StatusPill tone="positive" label={t("status.open")} />
+    ) : (
+      <StatusPill tone="neutral" icon="lock" label={t("status.closed")} />
+    );
 
   const isDoubleRace = Boolean(race) && races.length > 0 && race.round === Math.max(...races.map((r) => r.round));
 
@@ -606,14 +608,14 @@ export default function FormationApp() {
                 {/* Jolly and double points */}
                 <div className="lineup-meta">
                   {form.userId && (
-                    <span className="lineup-meta-item">
-                      {t("formations.jokersAvailable")} <strong>{userJolly}</strong>
-                    </span>
+                    <StatusPill tone="joker" icon="star" label={t("status.jokers", { count: userJolly })} title={t("formations.jokersAvailable")} />
                   )}
                   {isDoubleRace && (
-                    <span className="lineup-meta-item is-accent" title={t("formations.doublePointsRace")}>
-                      <strong>2×</strong> {t("formations.doublePointsShort")}
-                    </span>
+                    <StatusPill
+                      tone="info"
+                      label={`${t("status.double")} ${t("status.doublePoints").toLowerCase()}`}
+                      title={t("formations.doublePointsRace")}
+                    />
                   )}
                 </div>
 

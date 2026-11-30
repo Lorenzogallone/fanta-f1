@@ -192,11 +192,10 @@
   color: var(--text-secondary);
 }
 
+/* Colour and sign from <Delta> (status.css) */
 .player-view .player-race-total,
 .player-view .player-section-pts {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
 }
 
 .player-view .player-race-total {
@@ -204,14 +203,6 @@
   min-width: 2.5rem;
   text-align: right;
   font-size: 1.05rem;
-}
-
-.player-view .is-pos {
-  color: var(--score-positive);
-}
-
-.player-view .is-neg {
-  color: var(--score-negative);
 }
 
 .player-view .player-race-chevron {
@@ -271,14 +262,6 @@
   letter-spacing: 0;
 }
 
-.player-view .player-section-title .player-section-pts.is-pos {
-  color: var(--score-positive);
-}
-
-.player-view .player-section-title .player-section-pts.is-neg {
-  color: var(--score-negative);
-}
-
 .player-view .player-pick {
   display: flex;
   align-items: center;
@@ -302,7 +285,12 @@
 
 .player-view .player-pick-pts {
   min-width: 30px;
-  font-size: 0.75rem;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.player-view .player-race-split .st-dot {
+  font-size: inherit;
 }
 
 .player-view .player-race-link {

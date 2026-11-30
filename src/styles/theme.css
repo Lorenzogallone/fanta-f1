@@ -832,18 +832,9 @@ body {
   --score-negative: var(--tone-negative);
 }
 
-.race-history-card .score-value {
+/* Colour and sign come from <Delta> (status.css) */
+.race-history-card .st-delta.score-value {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-}
-
-.race-history-card .score-value.is-success {
-  color: var(--score-positive);
-}
-
-.race-history-card .score-value.is-danger {
-  color: var(--score-negative);
 }
 
 .race-history-card .score-summary {
@@ -908,12 +899,6 @@ body {
 
 .race-history-card .race-scores-table .score-group-start {
   border-left: 2px solid var(--border-color);
-}
-
-.race-history-card .score-total-badge {
-  min-width: 42px;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Admin shortcut in the top bar (mobile) */

@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import CountUp from "./CountUp";
+import { Delta } from "./status";
 import { useMomentRegistration } from "../utils/moments";
 import "../styles/moments.css";
 
@@ -206,7 +207,6 @@ export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], 
   }, [open, points]);
   if (!open) return null;
 
-  const tone = points > 0 ? "is-pos" : points < 0 ? "is-neg" : "";
   return createPortal(
     <div className="fx-moment fx-recap" onClick={onClose} role="status" aria-live="polite">
       <div className="fx-moment-card fx-board-card">
@@ -217,19 +217,12 @@ export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], 
         </div>
         <TimingBoard names={podium} hits={hits} jokers={jokers} start={450} label={boardLabel(podium)} />
         <div className="fx-recap-me">
-          <span className={`fx-recap-pts ${tone}`}>
-            {points > 0 ? "+" : ""}
-            <CountUp value={shown} duration={700} />
-            <small> pt</small>
-          </span>
+          <Delta value={points} className="fx-recap-pts" suffix={<small> pt</small>}>
+            <CountUp value={Math.abs(shown)} duration={700} />
+          </Delta>
           <span className="fx-recap-standing">
             {standing}
-            {moved !== 0 && (
-              <span className={`fx-recap-moved ${moved > 0 ? "is-up" : "is-down"}`}>
-                {moved > 0 ? "▲" : "▼"}
-                {Math.abs(moved)}
-              </span>
-            )}
+            {moved !== 0 && <Delta value={moved} arrow className="fx-recap-moved" />}
           </span>
         </div>
         {note && <div className="fx-moment-sub">{note}</div>}

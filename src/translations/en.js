@@ -50,7 +50,7 @@ export const en = {
     doublePoints: "Double points",
     joker: "Joker",
     jokerN: "Joker {{n}}",
-    jokers: "{{count}} jokers",
+    jokers: "Jokers: {{count}}",
     hidden: "Hidden until the deadline",
     live: "Live",
     done: "Finished",

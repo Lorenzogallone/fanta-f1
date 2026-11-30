@@ -6,7 +6,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { Row, Col, Badge } from "react-bootstrap";
+import { Row, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
 import SeasonRecap from "../components/SeasonRecap";
@@ -19,6 +19,7 @@ import { useRacePhoto } from "../hooks/useRacePhoto";
 import { useWarm } from "../hooks/useWarm";
 import { load, loadRaces, watchRanking, loadSubmission, submissionKey } from "../services/warmup";
 import { readSeasonConfig } from "../services/seasonFinalService";
+import { Delta, StatusDot, StatusPill } from "../components/status";
 import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/racephoto.css";
@@ -60,14 +61,13 @@ function useNow() {
  */
 function LineupStatus({ label, submitted, open }) {
   const { t } = useLanguage();
-  const state = submitted ? "done" : open ? "todo" : "missed";
   return (
-    <div className={`home-lineup-status is-${state}`}>
-      <span className="home-lineup-dot" aria-hidden="true" />
+    <div className="home-lineup-row">
       <span className="home-lineup-label">{label}</span>
-      <span className="home-lineup-state">
-        {submitted ? t("home.lineupDone") : open ? t("home.lineupTodo") : t("home.lineupMissed")}
-      </span>
+      <StatusDot
+        tone={submitted ? "positive" : open ? "warning" : "negative"}
+        label={submitted ? t("status.submitted") : open ? t("status.toSubmit") : t("status.missed")}
+      />
     </div>
   );
 }
@@ -139,7 +139,7 @@ function NextRaceCard({ race, submission, now }) {
     >
       <div className="d-flex align-items-center gap-2">
         <span className="fx-eyebrow">{t("home.nextRace")} · R{race.round}</span>
-        {hasSprint && <Badge bg="danger" className="home-sprint-badge">Sprint</Badge>}
+        {hasSprint && <StatusPill tone="neutral" icon="bolt" label={t("status.sprint")} compact />}
         <span className="home-hero-more">{t("raceDetail.details")} ›</span>
       </div>
       <h2 className="home-hero-title">{race.name}</h2>
@@ -217,7 +217,6 @@ function MySummary({ me, lastRace, playersCount, leaderPts }) {
 
   const last = lastRace ? me.pointsByRace?.[lastRace.id] : null;
   const lastTotal = last ? (last.mainPts || 0) + (last.sprintPts || 0) : null;
-  const tone = (v) => (v > 0 ? "is-pos" : v < 0 ? "is-neg" : "");
   const gap = leaderPts - (me.puntiTotali || 0);
 
   return (
@@ -234,13 +233,13 @@ function MySummary({ me, lastRace, playersCount, leaderPts }) {
       />
       <SummaryStat
         value={me.jolly ?? 0}
+        tone="is-joker"
         label={t("leaderboard.jokers")}
         detail={t("home.jollyAvailable")}
       />
       <SummaryStat
-        value={lastTotal === null ? "—" : lastTotal > 0 ? `+${lastTotal}` : lastTotal}
+        value={<Delta value={lastTotal} />}
         label={t("home.lastRace")}
-        tone={tone(lastTotal)}
         detail={last ? shortRaceName(lastRace.name) : ""}
       />
       <span className="home-me-chevron" aria-hidden="true">›</span>
