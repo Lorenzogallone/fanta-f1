@@ -595,27 +595,24 @@ export default function FormationApp() {
                   <label className="fx-eyebrow" htmlFor="lineup-race-select">{t("formations.selectRace")}</label>
                   <Form.Select id="lineup-race-select" className="lineup-race-select" name="raceId" value={form.raceId} onChange={onChangeSimple} required aria-label={t("a11y.selectRaceLineup")}>
                     <option value="">{t("formations.selectRace")}</option>
-                    {races.map((r) => {
-                      const isLastRace = races.length > 0 && r.round === Math.max(...races.map(x => x.round));
-                      return (
-                        <option key={r.id} value={r.id}>
-                          {r.round}. {r.name}{isLastRace ? " (2x)" : ""}
-                        </option>
-                      );
-                    })}
+                    {races.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.round}. {r.name}
+                      </option>
+                    ))}
                   </Form.Select>
                 </div>
 
                 {/* Jolly and double points */}
                 <div className="lineup-meta">
                   {form.userId && (
-                    <span className="lineup-chip">
-                      <strong>{userJolly}</strong> {t("formations.jokersAvailable")}
+                    <span className="lineup-meta-item">
+                      {t("formations.jokersAvailable")} <strong>{userJolly}</strong>
                     </span>
                   )}
                   {isDoubleRace && (
-                    <span className="lineup-chip is-accent">
-                      <strong>2x</strong> {t("formations.doublePointsRace")}
+                    <span className="lineup-meta-item is-accent" title={t("formations.doublePointsRace")}>
+                      <strong>2×</strong> {t("formations.doublePointsShort")}
                     </span>
                   )}
                 </div>

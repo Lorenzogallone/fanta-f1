@@ -4,6 +4,7 @@
  * Handles both race results entry and points calculation with automatic F1 API fetching
  */
 
+import { useSearchParams } from "react-router-dom";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { Card, Form, Button, Alert, Row, Col, Badge, Tab } from "react-bootstrap";
 import {
@@ -92,7 +93,9 @@ function CalculatePointsContent() {
     () => buildDriverOptions(activeDrivers, getDriverTeam, getTeamLogo),
     [activeDrivers, getDriverTeam, getTeamLogo]
   );
-  const [activeTab, setActiveTab] = useState("race");
+  // ?tab=champ opens the championship tab directly (link from the Home admin banner)
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "champ" ? "champ" : "race");
   const previewRef = useRef(null);
 
   // Race state
@@ -537,7 +540,7 @@ useEffect(() => {
           {/* --------- CHAMPIONSHIP TAB (identical) --------- */}
           <Tab.Pane eventKey="champ">
             <Row className="justify-content-center">
-              <Col xs={12} lg={10}>
+              <Col xs={12} lg={8}>
                 {/* Definitive standings: draft → publish (runs the championship calculation) */}
                 <FinalStandingsManager
                   seasonOver={championshipOpen}

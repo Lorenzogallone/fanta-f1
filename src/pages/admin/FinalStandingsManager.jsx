@@ -1,13 +1,14 @@
 /**
  * @file FinalStandingsManager.jsx
- * @description Admin: definitive end-of-season standings (drivers and
- * constructors), prizes, draft and publish. Publishing runs the championship
- * calculation from the top 3 and closes the season (see seasonFinalService).
+ * @description Admin: end-of-season championship. Same shape as the race
+ * calculation: the top 3 drivers and constructors (prefilled from the F1
+ * standings when available), the prizes, one "Publish" button. Publishing runs
+ * the championship calculation and closes the season (see seasonFinalService).
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Card, Form, Button, Row, Col, Badge, InputGroup } from "react-bootstrap";
+import { Card, Form, Button, InputGroup, Badge } from "react-bootstrap";
 import Select from "react-select";
 import { useF1Data } from "../../hooks/useF1Data";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -17,69 +18,48 @@ import { fetchDriverStandings, fetchConstructorStandings } from "../../services/
 import {
   readSeasonConfig, readSeason, saveSeasonDraft, savePrizes, publishSeason, validateStandings,
 } from "../../services/seasonFinalService";
-import { loadChampionship, loadStatistics } from "../../services/warmup";
+import { load, loadChampionship, loadStatistics } from "../../services/warmup";
 import { createAndSaveBackup } from "../../services/backupService";
 import { error } from "../../utils/logger";
 import LogoLoader from "../../components/LogoLoader";
 import "../../styles/customSelect.css";
 
-/**
- * Editable ordered list (one select per position).
- */
-function StandingsList({ title, rows, setRows, options, disabled, prefix }) {
-  const { t } = useLanguage();
-  const setAt = (i, v) => setRows((r) => r.map((x, j) => (j === i ? v : x)));
-  const move = (i, d) => setRows((r) => {
-    const j = i + d;
-    if (j < 0 || j >= r.length) return r;
-    const c = [...r];
-    [c[i], c[j]] = [c[j], c[i]];
-    return c;
-  });
+const EMPTY3 = [null, null, null];
+const top3 = (list) => [0, 1, 2].map((i) => (list && list[i]) || null);
+
+/** Three fixed positions, one select each (like the race podium). */
+function PodiumPicks({ title, prefix, rows, setRows, options, disabled }) {
   return (
-    <div className="mb-3">
+    <>
       <div className="calc-section-title">{title}</div>
       {rows.map((name, i) => (
-        <div key={i} className="calc-pick d-flex align-items-center gap-2">
-          <span className="calc-pick-label" style={{ minWidth: 32 }}>{prefix}{i + 1}</span>
-          <div className="flex-grow-1">
-            <Select
-              options={options}
-              value={findOptionOrCreate(options, name)}
-              onChange={(sel) => setAt(i, sel?.value || null)}
-              isDisabled={disabled}
-              classNamePrefix="react-select"
-              aria-label={`${title} ${prefix}${i + 1}`}
-            />
-          </div>
-          <Button size="sm" variant="outline-secondary" disabled={disabled || i === 0}
-            onClick={() => move(i, -1)} aria-label={t("finalStandings.moveUp")}>↑</Button>
-          <Button size="sm" variant="outline-secondary" disabled={disabled || i === rows.length - 1}
-            onClick={() => move(i, 1)} aria-label={t("finalStandings.moveDown")}>↓</Button>
-          <Button size="sm" variant="outline-danger" disabled={disabled}
-            onClick={() => setRows((r) => r.filter((_, j) => j !== i))}
-            aria-label={t("finalStandings.removeRow")}>×</Button>
-        </div>
+        <Form.Group key={i} className="calc-pick">
+          <Form.Label className="calc-pick-label">{prefix}{i + 1}</Form.Label>
+          <Select
+            options={options}
+            value={findOptionOrCreate(options, name)}
+            onChange={(sel) => setRows((r) => r.map((x, j) => (j === i ? sel?.value || null : x)))}
+            isDisabled={disabled}
+            classNamePrefix="react-select"
+            aria-label={`${title} ${prefix}${i + 1}`}
+          />
+        </Form.Group>
       ))}
-      <Button size="sm" variant="outline-secondary" disabled={disabled}
-        onClick={() => setRows((r) => [...r, null])}>
-        + {t("finalStandings.addRow")}
-      </Button>
-    </div>
+    </>
   );
 }
 
-StandingsList.propTypes = {
+PodiumPicks.propTypes = {
   title: PropTypes.string.isRequired,
+  prefix: PropTypes.string.isRequired,
   rows: PropTypes.array.isRequired,
   setRows: PropTypes.func.isRequired,
   options: PropTypes.array.isRequired,
   disabled: PropTypes.bool,
-  prefix: PropTypes.string,
 };
 
 /**
- * Final standings section shown in the "Championship" tab of the admin panel.
+ * Championship tab of the admin "Calculate" section.
  * @param {Object} props
  * @param {boolean} props.seasonOver - true after the last race
  * @param {Function} [props.onPublished] - called after a successful publish
@@ -95,18 +75,21 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
 
   const [year, setYear] = useState(null);
   const [season, setSeason] = useState(null);
-  const [driverRows, setDriverRows] = useState([null, null, null]);
-  const [teamRows, setTeamRows] = useState([null, null, null]);
+  const [driverRows, setDriverRows] = useState(EMPTY3);
+  const [teamRows, setTeamRows] = useState(EMPTY3);
   const [prizes, setPrizes] = useState({ first: "", second: "", third: "" });
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(null); // "prefill" | "save" | "prizes" | "publish"
+  const [busy, setBusy] = useState(null); // "publish" | "prizes"
   const [confirmPublish, setConfirmPublish] = useState(false);
+  // Quiet one-line status, as on the race page (prefilled / enter by hand / published)
+  const [status, setStatus] = useState(null);
+  const prefilled = useRef(false);
 
   const applySeason = useCallback((s) => {
     setSeason(s);
     if (!s) return;
-    if (s.driverStandings?.length) setDriverRows(s.driverStandings);
-    if (s.constructorStandings?.length) setTeamRows(s.constructorStandings);
+    if (s.driverStandings?.length) setDriverRows(top3(s.driverStandings));
+    if (s.constructorStandings?.length) setTeamRows(top3(s.constructorStandings));
     const p = s.prizes || {};
     setPrizes({ first: p.first ?? "", second: p.second ?? "", third: p.third ?? "" });
   }, []);
@@ -129,56 +112,42 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
     return () => { alive = false; };
   }, [applySeason]);
 
-  const prefill = async () => {
-    setBusy("prefill");
-    try {
-      const [d, c] = await Promise.all([fetchDriverStandings(year), fetchConstructorStandings(year)]);
-      if (!d?.length && !c?.length) {
-        toast.error(t("finalStandings.prefillEmpty"));
-        return;
+  const isPublished = season?.status === "published";
+  const hasSaved = Boolean(season?.driverStandings?.length);
+
+  // After the last race, fill the top 3 from the F1 standings once (the admin only checks them)
+  useEffect(() => {
+    if (loading || !seasonOver || !year || hasSaved || prefilled.current) return;
+    prefilled.current = true;
+    (async () => {
+      try {
+        const [d, c] = await Promise.all([fetchDriverStandings(year), fetchConstructorStandings(year)]);
+        const dn = top3((d || []).map((x) => x.driver));
+        const cn = top3((c || []).map((x) => x.constructor));
+        if (dn.some(Boolean)) setDriverRows(dn);
+        if (cn.some(Boolean)) setTeamRows(cn);
+        const unknown = [...dn.filter((n) => n && !driverNames.has(n)), ...cn.filter((n) => n && !teamNames.has(n))];
+        if (unknown.length) setStatus({ variant: "warning", msg: t("finalStandings.prefillUnknown", { names: unknown.join(", ") }) });
+        else if (dn.some(Boolean) || cn.some(Boolean)) setStatus({ variant: "success", msg: t("finalStandings.prefillDone") });
+        else setStatus({ variant: "info", msg: t("finalStandings.prefillEmpty") });
+      } catch (err) {
+        error(err);
+        setStatus({ variant: "info", msg: t("finalStandings.prefillEmpty") });
       }
-      if (d?.length) setDriverRows(d.map((x) => x.driver));
-      if (c?.length) setTeamRows(c.map((x) => x.constructor));
-      // Names not in the app's lists would never match a player's pick
-      const unknown = [
-        ...(d || []).map((x) => x.driver).filter((n) => !driverNames.has(n)),
-        ...(c || []).map((x) => x.constructor).filter((n) => !teamNames.has(n)),
-      ];
-      if (unknown.length) toast.warning(t("finalStandings.prefillUnknown", { names: unknown.join(", ") }));
-      else toast.success(t("finalStandings.prefillDone"));
-    } catch (err) {
-      error(err);
-      toast.error(t("finalStandings.prefillEmpty"));
-    } finally {
-      setBusy(null);
-    }
-  };
+    })();
+  }, [loading, seasonOver, year, hasSaved, driverNames, teamNames, t]);
 
   const validationError =
     validateStandings(driverRows, driverNames) || validateStandings(teamRows, teamNames);
 
   const reload = async () => applySeason(await readSeason(year));
 
-  const save = async () => {
-    if (validationError) { toast.error(t(validationError)); return; }
-    setBusy("save");
-    try {
-      await saveSeasonDraft(year, { drivers: driverRows, constructors: teamRows, prizes });
-      await reload();
-      toast.success(t("finalStandings.saved"));
-    } catch (err) {
-      error(err);
-      toast.error(t("finalStandings.saveError"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const saveOnlyPrizes = async () => {
     setBusy("prizes");
     try {
       await savePrizes(year, prizes);
       await reload();
+      load(`season:${year}`, () => readSeason(year), true).catch(error);
       toast.success(t("finalStandings.prizesSaved"));
     } catch (err) {
       error(err);
@@ -204,6 +173,10 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
       await reload();
       loadChampionship(true);
       loadStatistics(true);
+      // Home (admin banner, next-race card, recap) reads these from the warm-up cache
+      load("seasonConfig", readSeasonConfig, true).catch(error);
+      load(`season:${year}`, () => readSeason(year), true).catch(error);
+      setStatus(null);
       toast.success(t("finalStandings.published"));
       onPublished?.();
       createAndSaveBackup("auto_championship", {
@@ -220,100 +193,66 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
 
   if (loading) return <div className="py-4 text-center"><LogoLoader /></div>;
 
-  const status = season?.status || "none";
-  const isPublished = status === "published";
   const locked = !seasonOver || !!busy;
+  const shownStatus = !seasonOver
+    ? { variant: "warning", msg: t("calculate.championshipAvailableAfterEnd") }
+    : isPublished
+      ? { variant: "success", msg: t("finalStandings.publishedStatus") }
+      : status;
 
   return (
     <Card className="fx-card calc-card">
-      <div className="calc-card-head d-flex justify-content-between align-items-center">
+      <div className="calc-card-head">
         <span className="calc-card-title">{t("finalStandings.title", { year })}</span>
-        <Badge bg={isPublished ? "success" : status === "draft" ? "warning" : "secondary"} text={status === "draft" ? "dark" : undefined}>
-          {t(`finalStandings.status.${status}`)}
+        <Badge bg={isPublished || seasonOver ? "success" : "danger"}>
+          {isPublished ? t("finalStandings.status.published") : seasonOver ? t("calculate.ready") : t("calculate.locked")}
         </Badge>
       </div>
       <Card.Body>
-        {!seasonOver && (
-          <div className="calc-status is-warning" role="status">{t("calculate.championshipAvailableAfterEnd")}</div>
-        )}
-        <div className="calc-status is-info mb-3" role="note">{t("finalStandings.intro")}</div>
-        {isPublished && season?.pendingChanges && (
-          <div className="calc-status is-warning mb-3" role="status">{t("finalStandings.pendingChanges")}</div>
+        {shownStatus && (
+          <div className={`calc-status is-${shownStatus.variant}`} role="status">{shownStatus.msg}</div>
         )}
 
-        <Button variant="outline-secondary" size="sm" className="mb-3" disabled={locked} onClick={prefill}>
-          {busy === "prefill" ? t("common.loading") : t("finalStandings.prefill")}
-        </Button>
+        <PodiumPicks title={t("calculate.drivers")} prefix="P" rows={driverRows} setRows={setDriverRows}
+          options={driverOptions} disabled={locked} />
+        <div className="mt-3" />
+        <PodiumPicks title={t("calculate.constructors")} prefix="C" rows={teamRows} setRows={setTeamRows}
+          options={teamOptions} disabled={locked} />
 
-        <Row>
-          <Col xs={12} md={6}>
-            <StandingsList title={t("calculate.drivers")} rows={driverRows} setRows={setDriverRows}
-              options={driverOptions} disabled={locked} prefix="P" />
-          </Col>
-          <Col xs={12} md={6}>
-            <StandingsList title={t("calculate.constructors")} rows={teamRows} setRows={setTeamRows}
-              options={teamOptions} disabled={locked} prefix="C" />
-          </Col>
-        </Row>
+        <div className="calc-section-title mt-3">{t("finalStandings.prizes")}</div>
+        {["first", "second", "third"].map((k, i) => (
+          <Form.Group key={k} className="calc-pick">
+            <Form.Label className="calc-pick-label">{i + 1}°</Form.Label>
+            <InputGroup>
+              <InputGroup.Text>€</InputGroup.Text>
+              <Form.Control
+                type="number" min="0" step="1" inputMode="decimal"
+                value={prizes[k]}
+                onChange={(e) => setPrizes((p) => ({ ...p, [k]: e.target.value }))}
+                disabled={!!busy}
+                aria-label={`${t("finalStandings.prizes")} ${i + 1}`}
+              />
+            </InputGroup>
+          </Form.Group>
+        ))}
 
-        <div className="calc-section-title mt-2">{t("finalStandings.prizes")}</div>
-        <div className="small text-muted mb-2">{t("finalStandings.prizesHint")}</div>
-        <Row className="g-2 mb-2">
-          {["first", "second", "third"].map((k, i) => (
-            <Col xs={4} key={k}>
-              <Form.Label className="calc-pick-label">{i + 1}°</Form.Label>
-              <InputGroup size="sm">
-                <InputGroup.Text>€</InputGroup.Text>
-                <Form.Control
-                  type="number" min="0" step="1" inputMode="decimal"
-                  value={prizes[k]}
-                  onChange={(e) => setPrizes((p) => ({ ...p, [k]: e.target.value }))}
-                  disabled={!!busy}
-                  aria-label={`${t("finalStandings.prizes")} ${i + 1}`}
-                />
-              </InputGroup>
-            </Col>
-          ))}
-        </Row>
-        {isPublished && (
-          <Button size="sm" variant="outline-secondary" className="mb-3" disabled={!!busy} onClick={saveOnlyPrizes}>
+        {isPublished ? (
+          <Button variant="danger" className="w-100 mt-3" disabled={!!busy} onClick={saveOnlyPrizes}>
             {busy === "prizes" ? t("common.loading") : t("finalStandings.savePrizes")}
           </Button>
-        )}
-
-        {validationError && seasonOver && (
-          <div className="calc-status is-danger mb-2" role="alert">{t(validationError)}</div>
-        )}
-
-        <div className="d-flex flex-column flex-sm-row gap-2 mt-3">
-          <Button variant="outline-light" className="flex-fill" disabled={locked || !!validationError} onClick={save}>
-            {busy === "save" ? t("common.loading") : t("finalStandings.saveDraft")}
+        ) : !confirmPublish ? (
+          <Button variant="danger" className="w-100 mt-3" disabled={locked || !!validationError}
+            onClick={() => setConfirmPublish(true)}>
+            {busy === "publish" ? t("common.loading") : t("finalStandings.publish")}
           </Button>
-          {!confirmPublish ? (
-            <Button variant="danger" className="flex-fill" disabled={locked || !!validationError}
-              onClick={() => setConfirmPublish(true)}>
-              {busy === "publish" ? t("common.loading") : isPublished ? t("finalStandings.republish") : t("finalStandings.publish")}
-            </Button>
-          ) : (
-            <div className="flex-fill d-flex gap-2">
+        ) : (
+          <>
+            <div className="d-flex gap-2 mt-3">
               <Button variant="danger" className="flex-fill" disabled={!!busy} onClick={publish}>{t("finalStandings.confirmPublish")}</Button>
               <Button variant="secondary" onClick={() => setConfirmPublish(false)}>{t("common.cancel")}</Button>
             </div>
-          )}
-        </div>
-        {confirmPublish && (
-          <div className="small text-muted mt-2">{t("finalStandings.publishHint")}</div>
-        )}
-
-        {isPublished && season?.fantaRanking?.length > 0 && (
-          <div className="mt-4">
-            <div className="calc-section-title">{t("finalStandings.frozenRanking")}</div>
-            <ol className="mb-0 ps-3 small">
-              {season.fantaRanking.slice(0, 10).map((r) => (
-                <li key={r.userId} value={r.position}>{r.name} — {r.points} {t("common.points").toLowerCase()}</li>
-              ))}
-            </ol>
-          </div>
+            <div className="small text-muted mt-2">{t("finalStandings.publishHint")}</div>
+          </>
         )}
       </Card.Body>
     </Card>
