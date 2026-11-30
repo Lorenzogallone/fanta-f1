@@ -58,6 +58,7 @@ const Statistics = lazy(() => import("./pages/Statistics"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RaceDetail = lazy(() => import("./pages/RaceDetail"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 // PROTOTYPE: motion lab panel, dev server only (dropped from production builds)
 const MotionLab = import.meta.env.DEV ? lazy(() => import("./dev/MotionLab")) : null;
 
@@ -238,6 +239,9 @@ export default function App() {
                     <Route path="/risultati" element={<ProtectedRoute><RaceResults /></ProtectedRoute>} />
                     <Route path="/statistiche" element={<ProtectedRoute><Statistics /></ProtectedRoute>} />
                     <Route path="/profilo" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+
+                    {/* Unknown address */}
+                    <Route path="*" element={<ProtectedRoute><NotFound /></ProtectedRoute>} />
                   </Routes>
                   </PageTransition>
                 </Suspense>

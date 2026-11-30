@@ -74,7 +74,6 @@ export const en = {
     statistics: "Statistics",
     admin: "Admin",
     calculatePoints: "Calculate Points",
-    toggleTheme: "Toggle theme",
     changeLanguage: "Change language",
     myProfile: "My Profile",
     me: "Me",
@@ -101,9 +100,11 @@ export const en = {
     f1Title: "F1 championship",
     f1Text: "Sessions with times and gaps, driver and constructor standings, the calendar in your timezone.",
     meTitle: "Me",
-    meText: "Your page: points, trend, statistics, profile and settings (theme, language, notifications).",
+    meText: "Your page: points, races, trend and how you compare with the other players.",
+    settingsTitle: "Settings",
+    settingsText: "The gear at the top: profile and photo, theme, language, time zone and notifications.",
     doneTitle: "Enjoy the season!",
-    doneText: "You can replay this guide any time from Me › Settings.",
+    doneText: "You can replay this guide any time from Settings (the gear at the top).",
   },
 
   // Race weekend page
@@ -191,13 +192,25 @@ export const en = {
     noData: "No data available",
   },
 
-  // Participant Detail
-  // Account section of the "Io" tab
-  account: {
-    profileSettings: "Profile and settings",
-    profileSettingsHint: "Photo, nickname, notifications, theme and language",
+  // ---- Navigation and settings (uiux nav, option A) ----
+  settings: {
+    title: "Settings",
+    open: "Settings",
+    back: "Back",
+    profile: "Profile",
+    preferences: "Preferences",
+    notifications: "Notifications",
+    guide: "Guide",
+    admin: "Administration",
     adminHint: "Calculate points, participants, lineups, calendar",
+    compare: "Compare with the others",
+    mainNav: "Main navigation",
+    notFoundTitle: "Page not found",
+    notFoundText: "This address does not exist or has moved.",
+    notFoundHome: "Back to Home",
   },
+
+  // Participant Detail
 
   participantDetail: {
     racesTab: "Races",
@@ -219,7 +232,6 @@ export const en = {
     raceHistory: "Races",
     loadingHistory: "Loading race history...",
     noRaces: "No races found for this participant",
-    accountTab: "Settings",
   },
 
   // Formations
@@ -852,7 +864,7 @@ export const en = {
     prompt1h: "1 hour before",
     prompt5m: "5 minutes before",
     promptBeforeStart: "the start",
-    promptHint: "You can change this any time from Me → Profile.",
+    promptHint: "You can change this any time from Settings (the gear at the top).",
     promptNo: "No, thanks",
     promptYes: "Enable",
     title: "Notifications",

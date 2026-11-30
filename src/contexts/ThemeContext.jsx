@@ -106,18 +106,6 @@ export function ThemeProvider({ children }) {
   }, [appliedTheme]);
 
   /**
-   * Cycles through theme modes: auto → light → dark → auto
-   */
-  const toggleTheme = () => {
-    const modes = ["auto", "light", "dark"];
-    const currentIndex = modes.indexOf(themeMode);
-    const nextMode = modes[(currentIndex + 1) % modes.length];
-
-    setThemeMode(nextMode);
-    localStorage.setItem("fanta-f1-theme-mode", nextMode);
-  };
-
-  /**
    * Resets theme to system preference (auto mode).
    */
   const resetToSystem = () => {
@@ -139,7 +127,6 @@ export function ThemeProvider({ children }) {
   const value = {
     theme: appliedTheme, // Backward compatibility
     themeMode, // New: "auto", "light", or "dark"
-    toggleTheme,
     resetToSystem,
     setMode,
     isDark: appliedTheme === "dark",

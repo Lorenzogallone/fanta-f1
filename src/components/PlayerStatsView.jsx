@@ -19,7 +19,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
 import { useTheme } from "../contexts/ThemeContext";
@@ -536,6 +536,7 @@ TrendCharts.propTypes = {
  * @param {string} [props.lastName] - Player's last name
  * @param {string} [props.photoURL] - Player's profile photo URL
  * @param {Object} [props.pointsByRace] - Stored per-race points (ranking.pointsByRace)
+ * @param {boolean} [props.showCompareLink] - Own page: link to the statistics page
  * @returns {JSX.Element}
  */
 function PlayerStatsView({
@@ -550,7 +551,7 @@ function PlayerStatsView({
   photoURL,
   positionData = [], // [{ round, name, position }] — championship position per race
   pointsByRace = null, // ranking.pointsByRace — authoritative per-race points
-  accountPanel = null, // own page only: account/settings tab content
+  showCompareLink = false,
 }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -564,7 +565,6 @@ function PlayerStatsView({
     { key: "races", label: t("participantDetail.racesTab") },
     { key: "championship", label: t("participantDetail.championshipTab") },
     { key: "trend", label: t("participantDetail.trendTab") },
-    ...(accountPanel ? [{ key: "account", label: t("participantDetail.accountTab") }] : []),
   ];
 
   // Back to the previous page, or Home when the page was opened directly
@@ -614,11 +614,18 @@ function PlayerStatsView({
                 <strong>{loadingHistory ? "…" : averagePoints}</strong> {t("participantDetail.averageShort")}
               </span>
             </div>
+
+            {showCompareLink && (
+              <Link to="/statistics" className="player-compare">
+                <span>{t("settings.compare")}</span>
+                <span className="player-compare-chevron" aria-hidden="true">›</span>
+              </Link>
+            )}
           </div>
         </Col>
 
         <Col xs={12} lg={8}>
-          <div className={`player-tabs${tabs.length > 3 ? " is-compact" : ""}`} role="tablist">
+          <div className="player-tabs" role="tablist">
             {tabs.map((tb) => (
               <button
                 key={tb.key}
@@ -633,9 +640,7 @@ function PlayerStatsView({
             ))}
           </div>
 
-          {tab === "account" ? (
-            accountPanel
-          ) : tab === "championship" ? (
+          {tab === "championship" ? (
             <ChampionshipPicks playerData={playerData} />
           ) : loadingHistory ? (
             <div className="fx-card player-empty">
@@ -681,7 +686,7 @@ PlayerStatsView.propTypes = {
   totalCompletedRaces: PropTypes.number,
   showCharts: PropTypes.bool,
   showBackButton: PropTypes.bool,
-  accountPanel: PropTypes.node,
+  showCompareLink: PropTypes.bool,
   loadingHistory: PropTypes.bool,
   firstName: PropTypes.string,
   lastName: PropTypes.string,

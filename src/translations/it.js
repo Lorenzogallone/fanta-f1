@@ -74,7 +74,6 @@ export const it = {
     statistics: "Statistiche",
     admin: "Admin",
     calculatePoints: "Calcola Punteggi",
-    toggleTheme: "Cambia tema",
     changeLanguage: "Cambia lingua",
     myProfile: "Il mio Profilo",
     me: "Io",
@@ -101,9 +100,11 @@ export const it = {
     f1Title: "Mondiale F1",
     f1Text: "Sessioni con tempi e distacchi, classifiche piloti e costruttori, calendario con gli orari nel tuo fuso.",
     meTitle: "Io",
-    meText: "La tua pagina: punti, andamento, statistiche, profilo e impostazioni (tema, lingua, notifiche).",
+    meText: "La tua pagina: punti, gare, andamento e il confronto con gli altri giocatori.",
+    settingsTitle: "Impostazioni",
+    settingsText: "L'ingranaggio in alto: profilo e foto, tema, lingua, fuso orario e notifiche.",
     doneTitle: "Buon campionato!",
-    doneText: "Puoi rivedere questa guida quando vuoi da Io › Impostazioni.",
+    doneText: "Puoi rivedere questa guida quando vuoi da Impostazioni (l'ingranaggio in alto).",
   },
 
   // Race weekend page
@@ -191,13 +192,25 @@ export const it = {
     noData: "Nessun dato disponibile",
   },
 
-  // Participant Detail
-  // Account section of the "Io" tab
-  account: {
-    profileSettings: "Profilo e impostazioni",
-    profileSettingsHint: "Foto, nickname, notifiche, tema e lingua",
+  // ---- Navigation and settings (uiux nav, option A) ----
+  settings: {
+    title: "Impostazioni",
+    open: "Impostazioni",
+    back: "Indietro",
+    profile: "Profilo",
+    preferences: "Preferenze",
+    notifications: "Notifiche",
+    guide: "Guida",
+    admin: "Amministrazione",
     adminHint: "Calcola punti, partecipanti, formazioni, calendario",
+    compare: "Confronta con gli altri",
+    mainNav: "Navigazione principale",
+    notFoundTitle: "Pagina non trovata",
+    notFoundText: "Questo indirizzo non esiste o è stato spostato.",
+    notFoundHome: "Torna alla Home",
   },
+
+  // Participant Detail
 
   participantDetail: {
     racesTab: "Gare",
@@ -219,7 +232,6 @@ export const it = {
     raceHistory: "Gare",
     loadingHistory: "Caricamento storico gare...",
     noRaces: "Nessuna gara trovata per questo partecipante",
-    accountTab: "Impostazioni",
   },
 
   // Formations
@@ -852,7 +864,7 @@ export const it = {
     prompt1h: "1 ora prima",
     prompt5m: "5 minuti prima",
     promptBeforeStart: "della partenza",
-    promptHint: "Puoi cambiare idea quando vuoi da Io → Profilo.",
+    promptHint: "Puoi cambiare idea quando vuoi da Impostazioni (l'ingranaggio in alto).",
     promptNo: "No, grazie",
     promptYes: "Attiva",
     title: "Notifiche",

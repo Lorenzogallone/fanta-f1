@@ -1,0 +1,179 @@
+/* Settings page (/profile), opened from the gear in the top bar */
+.settings-page .settings-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.settings-page .settings-back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .settings-page .settings-back {
+  background-color: var(--bg-tertiary);
+}
+
+.settings-page .settings-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.settings-page .settings-email {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.settings-page .settings-section-title {
+  margin: 1.25rem 0.25rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.settings-page .settings-card {
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.settings-page .settings-field + .settings-field {
+  margin-top: 1rem;
+}
+
+.settings-page .settings-field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Segmented buttons (theme, language) */
+.settings-page .settings-segmented {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background-color: var(--bg-secondary);
+}
+
+[data-theme="dark"] .settings-page .settings-segmented {
+  background-color: var(--bg-tertiary);
+}
+
+.settings-page .settings-segment {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-page .settings-segment.is-active {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+[data-theme="dark"] .settings-page .settings-segment.is-active {
+  background-color: var(--bg-secondary);
+}
+
+.settings-page .settings-select {
+  min-height: 44px;
+  font-size: 1rem; /* 16px: below that iOS zooms the page on focus */
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+/* Rows (guide, administration, logout) */
+.settings-page .settings-rows {
+  padding: 0;
+  overflow: hidden;
+}
+
+.settings-page .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.settings-page .settings-row + .settings-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.settings-page .settings-row-title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.settings-page .settings-row-text {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.settings-page .settings-row-chevron {
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.settings-page .settings-logout {
+  justify-content: center;
+  font-weight: 600;
+  color: var(--accent-red);
+}
+
+@media (hover: hover) {
+  .settings-page .settings-row:hover {
+    background-color: var(--bg-secondary);
+  }
+
+  [data-theme="dark"] .settings-page .settings-row:hover {
+    background-color: var(--bg-tertiary);
+  }
+}
+
+.settings-page .settings-back:focus-visible,
+.settings-page .settings-segment:focus-visible,
+.settings-page .settings-row:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: -2px;
+}
+
+.settings-page .settings-back:focus-visible {
+  outline-offset: 2px;
+}

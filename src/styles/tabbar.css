@@ -115,3 +115,9 @@
 .bottom-tabbar .bottom-tabbar-item.is-primary .bottom-tabbar-label {
   font-weight: 700;
 }
+
+.bottom-tabbar .bottom-tabbar-item:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
