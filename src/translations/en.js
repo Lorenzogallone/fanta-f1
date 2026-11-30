@@ -146,7 +146,6 @@ export const en = {
     leading: "leading",
     jollyAvailable: "available",
     calculateNow: "Calculate",
-    adminOnly: "Admins only",
   },
 
   // Leaderboard
@@ -552,7 +551,6 @@ export const en = {
     description: "Description",
     refresh: "Refresh",
     calculate: "Calculate points",
-    onlyAdmins: "Admins only",
   },
 
   // Calculate Points

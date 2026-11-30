@@ -146,7 +146,6 @@ export const it = {
     leading: "in testa",
     jollyAvailable: "disponibili",
     calculateNow: "Calcola",
-    adminOnly: "Solo admin",
   },
 
   // Leaderboard
@@ -552,7 +551,6 @@ export const it = {
     description: "Descrizione",
     refresh: "Aggiorna",
     calculate: "Calcola punti",
-    onlyAdmins: "Solo admin",
   },
 
   // Calculate Points
