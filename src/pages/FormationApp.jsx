@@ -37,6 +37,7 @@ import LogoLoader from "../components/LogoLoader";
 import { peek, put, subscribe, watchRanking, submissionKey } from "../services/warmup";
 import { LineupLockedIn } from "../components/Celebration";
 import { StatusPill } from "../components/status";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
 
 // On touch screens the driver pickers don't open the keyboard (it would cover the list)
 const COARSE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -82,6 +83,7 @@ function DriverSelect({ t, label, field, required, clearable, disabled, form, on
 export default function FormationApp() {
   const colors = useThemeColors();
   const { t, currentLanguage } = useLanguage();
+  const online = useOnlineStatus();
   const { timezone } = useTimezone();
   const { user } = useAuth();
   // Only selectable drivers (reserves can't be picked in formations)
@@ -225,8 +227,9 @@ export default function FormationApp() {
   // duplicate drivers) so that the click can surface a visible bilingual
   // error message near the button. Hard-blocking states (no auth, no race
   // selected, deadline closed, cancelled race) still disable the buttons.
-  const disabledMain = !(form.userId && form.raceId && mainOpen) || Boolean(race?.cancelledMain);
-  const disabledSprint = !(form.userId && form.raceId && sprOpen && isSprintRace) || Boolean(race?.cancelledSprint);
+  // Offline: nothing is sent until the connection is back (hint above the buttons)
+  const disabledMain = !(form.userId && form.raceId && mainOpen) || Boolean(race?.cancelledMain) || !online;
+  const disabledSprint = !(form.userId && form.raceId && sprOpen && isSprintRace) || Boolean(race?.cancelledSprint) || !online;
 
   /**
    * Get duplicate drivers in main race selection
@@ -748,6 +751,7 @@ export default function FormationApp() {
                 )}
 
                 {/* BOTTONI */}
+                {!online && <p className="lineup-offline-hint" role="status">{t("status.offlineHint")}</p>}
                 <div className="lineup-actions">
                   <Button
                     variant="danger"

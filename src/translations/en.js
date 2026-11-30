@@ -58,6 +58,7 @@ export const en = {
     you: "You",
     unchanged: "Position unchanged",
     offline: "Offline",
+    offlineHint: "You're offline: you can send it once you're back online.",
     calculatedSuffix: "calculated",
     cancelledSuffix: "cancelled",
   },

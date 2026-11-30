@@ -4,7 +4,7 @@
 .leaderboard-card .fx-card-header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sp-8);
 }
 
 .lb {
@@ -20,9 +20,9 @@
 }
 
 .lb-head {
-  padding: 0.45rem 0.25rem;
+  padding: var(--sp-8) var(--sp-4);
   border-bottom: 1px solid var(--border-color);
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -51,9 +51,9 @@
 
 .lb-row {
   position: relative;
-  padding: 10px 0.25rem;
+  padding: var(--sp-12) var(--sp-4);
   text-decoration: none;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   transition: background-color 0.15s ease;
 }
 
@@ -98,29 +98,29 @@
 }
 
 .lb-pos {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
 }
 
 .lb-name {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--sp-4);
   min-width: 0;
-  padding: 0 0.25rem;
+  padding: 0 var(--sp-4);
 }
 
 .lb-row .lb-pts {
-  font-size: 0.82rem;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
 .lb-row .lb-gap {
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 
 .lb-row .lb-jolly {
-  font-size: 0.68rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -133,15 +133,15 @@
 /* Position change: <Delta arrow> (status.css), smaller in the narrow column */
 .lb-change .st-delta {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
 }
 
 /* ---------- Reveal after a new calculation ---------- */
 .lb-updated {
   margin-left: auto;
-  padding: 0.12rem 0.5rem;
+  padding: 0.12rem var(--sp-8);
   border-radius: 999px;
-  font-size: 0.65rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: #fff;
   background-color: var(--accent-red);

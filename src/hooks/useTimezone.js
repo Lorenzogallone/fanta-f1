@@ -16,33 +16,47 @@ const DEFAULT_TZ = "Europe/Rome";
 
 /**
  * Common timezone options.
- * Each entry: { value: IANA timezone, label: display name, flag }
+ * Each entry: { value: IANA timezone, label: Italian name, labelEn: English name, flag }
  */
 export const TIMEZONE_OPTIONS = [
-  { value: "Europe/Rome", label: "Roma (CET)", flag: "🇮🇹" },
-  { value: "Europe/London", label: "Londra (GMT)", flag: "🇬🇧" },
-  { value: "Europe/Paris", label: "Parigi (CET)", flag: "🇫🇷" },
-  { value: "Europe/Berlin", label: "Berlino (CET)", flag: "🇩🇪" },
-  { value: "Europe/Madrid", label: "Madrid (CET)", flag: "🇪🇸" },
-  { value: "Europe/Zurich", label: "Zurigo (CET)", flag: "🇨🇭" },
-  { value: "Europe/Amsterdam", label: "Amsterdam (CET)", flag: "🇳🇱" },
-  { value: "Europe/Brussels", label: "Bruxelles (CET)", flag: "🇧🇪" },
-  { value: "Europe/Vienna", label: "Vienna (CET)", flag: "🇦🇹" },
-  { value: "Europe/Athens", label: "Atene (EET)", flag: "🇬🇷" },
-  { value: "Europe/Lisbon", label: "Lisbona (WET)", flag: "🇵🇹" },
-  { value: "America/New_York", label: "New York (EST)", flag: "🇺🇸" },
-  { value: "America/Chicago", label: "Chicago (CST)", flag: "🇺🇸" },
-  { value: "America/Denver", label: "Denver (MST)", flag: "🇺🇸" },
-  { value: "America/Los_Angeles", label: "Los Angeles (PST)", flag: "🇺🇸" },
-  { value: "America/Sao_Paulo", label: "San Paolo (BRT)", flag: "🇧🇷" },
-  { value: "Asia/Dubai", label: "Dubai (GST)", flag: "🇦🇪" },
-  { value: "Asia/Tokyo", label: "Tokyo (JST)", flag: "🇯🇵" },
-  { value: "Asia/Shanghai", label: "Shanghai (CST)", flag: "🇨🇳" },
-  { value: "Asia/Singapore", label: "Singapore (SGT)", flag: "🇸🇬" },
-  { value: "Asia/Kolkata", label: "India (IST)", flag: "🇮🇳" },
-  { value: "Australia/Sydney", label: "Sydney (AEST)", flag: "🇦🇺" },
-  { value: "Pacific/Auckland", label: "Auckland (NZST)", flag: "🇳🇿" },
+  { value: "Europe/Rome", label: "Roma (CET)", labelEn: "Rome (CET)", flag: "🇮🇹" },
+  { value: "Europe/London", label: "Londra (GMT)", labelEn: "London (GMT)", flag: "🇬🇧" },
+  { value: "Europe/Paris", label: "Parigi (CET)", labelEn: "Paris (CET)", flag: "🇫🇷" },
+  { value: "Europe/Berlin", label: "Berlino (CET)", labelEn: "Berlin (CET)", flag: "🇩🇪" },
+  { value: "Europe/Madrid", label: "Madrid (CET)", labelEn: "Madrid (CET)", flag: "🇪🇸" },
+  { value: "Europe/Zurich", label: "Zurigo (CET)", labelEn: "Zurich (CET)", flag: "🇨🇭" },
+  { value: "Europe/Amsterdam", label: "Amsterdam (CET)", labelEn: "Amsterdam (CET)", flag: "🇳🇱" },
+  { value: "Europe/Brussels", label: "Bruxelles (CET)", labelEn: "Brussels (CET)", flag: "🇧🇪" },
+  { value: "Europe/Vienna", label: "Vienna (CET)", labelEn: "Vienna (CET)", flag: "🇦🇹" },
+  { value: "Europe/Athens", label: "Atene (EET)", labelEn: "Athens (EET)", flag: "🇬🇷" },
+  { value: "Europe/Lisbon", label: "Lisbona (WET)", labelEn: "Lisbon (WET)", flag: "🇵🇹" },
+  { value: "America/New_York", label: "New York (EST)", labelEn: "New York (EST)", flag: "🇺🇸" },
+  { value: "America/Chicago", label: "Chicago (CST)", labelEn: "Chicago (CST)", flag: "🇺🇸" },
+  { value: "America/Denver", label: "Denver (MST)", labelEn: "Denver (MST)", flag: "🇺🇸" },
+  { value: "America/Los_Angeles", label: "Los Angeles (PST)", labelEn: "Los Angeles (PST)", flag: "🇺🇸" },
+  { value: "America/Sao_Paulo", label: "San Paolo (BRT)", labelEn: "São Paulo (BRT)", flag: "🇧🇷" },
+  { value: "Asia/Dubai", label: "Dubai (GST)", labelEn: "Dubai (GST)", flag: "🇦🇪" },
+  { value: "Asia/Tokyo", label: "Tokyo (JST)", labelEn: "Tokyo (JST)", flag: "🇯🇵" },
+  { value: "Asia/Shanghai", label: "Shanghai (CST)", labelEn: "Shanghai (CST)", flag: "🇨🇳" },
+  { value: "Asia/Singapore", label: "Singapore (SGT)", labelEn: "Singapore (SGT)", flag: "🇸🇬" },
+  { value: "Asia/Kolkata", label: "India (IST)", labelEn: "India (IST)", flag: "🇮🇳" },
+  { value: "Australia/Sydney", label: "Sydney (AEST)", labelEn: "Sydney (AEST)", flag: "🇦🇺" },
+  { value: "Pacific/Auckland", label: "Auckland (NZST)", labelEn: "Auckland (NZST)", flag: "🇳🇿" },
 ];
+
+/**
+ * Timezone name in the active language, e.g. "Roma (CET)" / "Rome (CET)".
+ * @param {string} value - IANA timezone
+ * @param {string} lang - "it" | "en"
+ * @param {Object} [opts]
+ * @param {boolean} [opts.city] - City only, without the abbreviation
+ * @returns {string}
+ */
+export function timezoneLabel(value, lang, { city = false } = {}) {
+  const opt = TIMEZONE_OPTIONS.find((o) => o.value === value);
+  const label = opt ? (lang === "en" ? opt.labelEn : opt.label) : String(value || "").split("/").pop().replace(/_/g, " ");
+  return city ? label.replace(/\s*\(.*\)$/, "") : label;
+}
 
 function getLocalTz() {
   try {

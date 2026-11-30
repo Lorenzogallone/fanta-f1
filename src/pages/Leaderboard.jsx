@@ -16,7 +16,7 @@ import { useMomentsIdle } from "../utils/moments";
 import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/leaderboard.css";
-import LogoLoader from "../components/LogoLoader";
+import { LeaderboardSkeleton } from "../components/PageSkeletons";
 import { Delta, RankBadge } from "../components/status";
 import { useWarm } from "../hooks/useWarm";
 import { watchRanking, loadUsers, loadRaces } from "../services/warmup";
@@ -291,9 +291,7 @@ function Leaderboard() {
 
       <Card.Body className="p-0">
         {loading ? (
-          <div className="py-5 text-center">
-            <LogoLoader label={t("common.loading")} />
-          </div>
+          <LeaderboardSkeleton />
         ) : (
           <div className={`lb${justRevealed ? " is-revealing" : ""}`}>
             <div className="lb-head" aria-hidden="true">

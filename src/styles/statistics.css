@@ -5,25 +5,25 @@
 
 /* Reduce card body padding for charts */
 .chart-container-optimized {
-  padding: 0.5rem !important;
+  padding: var(--sp-8) !important;
 }
 
 /* Override Recharts default legend styles for better spacing */
 .recharts-legend-wrapper {
-  margin-top: 10px !important;
-  padding: 0 10px !important;
+  margin-top: var(--sp-12) !important;
+  padding: 0 var(--sp-12) !important;
 }
 
 /* Make legend items smaller and more compact */
 .recharts-legend-item {
-  margin-right: 8px !important;
-  font-size: 0.75rem !important;
+  margin-right: var(--sp-8) !important;
+  font-size: var(--fs-12) !important;
 }
 
 /* Reduce spacing around legend text */
 .recharts-legend-item-text {
-  margin-left: 4px !important;
-  font-size: 0.75rem !important;
+  margin-left: var(--sp-4) !important;
+  font-size: var(--fs-12) !important;
   vertical-align: middle !important;
 }
 
@@ -53,8 +53,8 @@
   display: flex !important;
   flex-wrap: wrap !important;
   justify-content: center !important;
-  gap: 6px !important;
-  padding: 8px 4px !important;
+  gap: var(--sp-8) !important;
+  padding: var(--sp-8) var(--sp-4) !important;
   max-height: 120px !important;
   overflow-y: auto !important;
 }

@@ -5,7 +5,6 @@
  */
 import React from "react";
 import PropTypes from "prop-types";
-import { useTheme } from "../contexts/ThemeContext";
 
 /**
  * Displays a user avatar with photo or fallback initial.
@@ -17,8 +16,7 @@ import { useTheme } from "../contexts/ThemeContext";
  * @param {Object} [props.style] - Additional inline styles
  */
 export default function UserAvatar({ photoURL, name, size = 34, className = "", style = {} }) {
-  const { isDark } = useTheme();
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
+  const accentColor = "var(--accent-red)";
   const initial = name?.charAt(0)?.toUpperCase() || "?";
 
   const baseStyle = {
@@ -57,7 +55,7 @@ export default function UserAvatar({ photoURL, name, size = 34, className = "", 
         backgroundColor: accentColor,
         color: "#fff",
         fontWeight: 700,
-        fontSize: `${Math.max(size * 0.4, 10)}px`,
+        fontSize: `${Math.max(size * 0.4, 12)}px`,
       }}
     >
       {initial}

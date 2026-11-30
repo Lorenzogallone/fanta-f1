@@ -45,7 +45,7 @@
 
 .home-page .home-hero.has-photo .home-hero-title {
   margin-top: 7.5rem;
-  font-size: 1.6rem;
+  font-size: var(--fs-24);
   color: #fff;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
@@ -60,7 +60,7 @@
 }
 
 .home-page .home-hero.has-photo .home-lineup {
-  padding: 0.55rem 0.8rem;
+  padding: var(--sp-8) var(--sp-12);
   border-radius: 10px;
 }
 
@@ -125,7 +125,7 @@
 }
 
 .results-page .res-next .res-card-head.has-photo .res-race-name {
-  font-size: 1.35rem;
+  font-size: var(--fs-20);
   color: #fff;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }

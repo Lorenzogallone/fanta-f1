@@ -10,7 +10,6 @@ import {
 } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useF1Data } from "../hooks/useF1Data";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
@@ -55,7 +54,6 @@ DriverCell.propTypes = {
  * @returns {JSX.Element} Submissions list
  */
 function SubmissionsList({ raceId, hasSprint, refresh }) {
-  const { isDark } = useTheme();
   const { t } = useLanguage();
   const [subs,    setSubs] = useState([]);
   const [loading, setLoad] = useState(true);
@@ -109,10 +107,10 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
     );
 
   // Render submissions list
-  const headerBase = ["#", t("leaderboard.player"), "P1", "P2", "P3", "J1"];
+  const headerBase = [t("leaderboard.player"), "P1", "P2", "P3", "J1"];
   const headerSprint = ["SP1", "SP2", "SP3", "J SP"];
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const bgCard = isDark ? "var(--bg-secondary)" : "#ffffff";
+  const accentColor = "var(--accent-red)";
+  const bgCard = "var(--bg-card)";
 
   return (
     <Card
@@ -129,9 +127,9 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
 
         {/* Mobile layout - cards */}
         <div className="d-lg-none">
-          {subs.map((s, i) => {
+          {subs.map((s) => {
             const PickLine = ({ label, driver }) => (
-              <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "0.9rem" }}>
+              <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "var(--fs-14)" }}>
                 <span className="text-muted">{label}</span>
                 <div className="d-flex align-items-center">
                   {driver ? <DriverCell driverName={driver} /> : <span className="text-muted">—</span>}
@@ -144,13 +142,13 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
                 <Card.Body>
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h6 className="mb-0" style={{ color: accentColor }}>
-                      {i + 1}. {s.user}
+                      {s.user}
                       {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-2" />}
                     </h6>
                   </div>
 
                   <div className="mb-2">
-                    <strong className="text-muted" style={{ fontSize: "0.85rem" }}>{t("formations.mainRace").toUpperCase()}</strong>
+                    <strong className="text-muted" style={{ fontSize: "var(--fs-14)" }}>{t("formations.mainRace").toUpperCase()}</strong>
                     <PickLine label="P1" driver={s.mainP1} />
                     <PickLine label="P2" driver={s.mainP2} />
                     <PickLine label="P3" driver={s.mainP3} />
@@ -160,7 +158,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
 
                   {hasSprint && (
                     <div>
-                      <strong className="text-muted" style={{ fontSize: "0.85rem" }}>{t("formations.sprint").toUpperCase()}</strong>
+                      <strong className="text-muted" style={{ fontSize: "var(--fs-14)" }}>{t("formations.sprint").toUpperCase()}</strong>
                       <PickLine label="SP1" driver={s.sprintP1} />
                       <PickLine label="SP2" driver={s.sprintP2} />
                       <PickLine label="SP3" driver={s.sprintP3} />
@@ -187,10 +185,9 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
             </thead>
 
             <tbody>
-              {subs.map((s, i) => {
+              {subs.map((s) => {
                 return (
                   <tr key={s.id}>
-                    <td>{i + 1}</td>
                     <td>
                       {s.user}
                       {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-1" />}

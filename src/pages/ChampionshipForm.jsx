@@ -22,6 +22,7 @@ import "../styles/cards.css";
 import "../styles/lineup.css";
 import LogoLoader from "../components/LogoLoader";
 import { StatusPill } from "../components/status";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
 
 /**
  * Championship formation form component
@@ -43,6 +44,7 @@ const COARSE_POINTER = typeof window !== "undefined" && window.matchMedia("(poin
 
 export default function ChampionshipForm() {
   const { t, currentLanguage } = useLanguage();
+  const online = useOnlineStatus();
   const { timezone } = useTimezone();
   const { user } = useAuth();
   // Only selectable drivers and active teams can be picked
@@ -327,12 +329,13 @@ export default function ChampionshipForm() {
                   ))}
                 </section>
 
+                {!online && <p className="lineup-offline-hint" role="status">{t("status.offlineHint")}</p>}
                 <div className="lineup-actions">
                   <Button
                     variant="danger"
                     type="submit"
                     className="lineup-btn"
-                    disabled={!allPicked || saving || pastDeadline}
+                    disabled={!allPicked || saving || pastDeadline || !online}
                   >
                     {saving
                       ? t("common.loading")

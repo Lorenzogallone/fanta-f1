@@ -12,7 +12,7 @@ import PropTypes from "prop-types";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
-import { useTimezone } from "../hooks/useTimezone";
+import { useTimezone, timezoneLabel } from "../hooks/useTimezone";
 import { useF1Data } from "../hooks/useF1Data";
 import { useRacePhoto } from "../hooks/useRacePhoto";
 import { useWarm } from "../hooks/useWarm";
@@ -23,6 +23,7 @@ import {
 import { CIRCUIT_FACTS, COUNTRY_FLAGS } from "../data/circuits";
 import { error } from "../utils/logger";
 import { StatusDot, StatusPill } from "../components/status";
+import { RaceDetailSkeleton } from "../components/PageSkeletons";
 import "../styles/cards.css";
 import "../styles/racedetail.css";
 
@@ -132,7 +133,7 @@ export default function RaceDetail() {
     ].filter((s) => s && s.at).sort((a, b) => a.at - b.at);
   }, [race, info]);
 
-  if (!races) return null;
+  if (!races) return <RaceDetailSkeleton />;
   if (!race) {
     return (
       <div className="fx race-page">
@@ -191,7 +192,7 @@ export default function RaceDetail() {
       <section className="fx-card race-card">
         <div className="race-card-head">
           <h2 className="fx-card-title">{t("raceDetail.schedule")}</h2>
-          <span className="race-card-hint">{t("raceDetail.timesIn")} {timezone.split("/").pop().replace("_", " ")}</span>
+          <span className="race-card-hint">{t("raceDetail.timesIn")} {timezoneLabel(timezone, currentLanguage, { city: true })}</span>
         </div>
         <ul className="race-sessions">
           {sessions.map((s) => {

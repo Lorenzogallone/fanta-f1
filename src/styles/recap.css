@@ -5,7 +5,7 @@
 .season-recap {
   position: relative;
   overflow: hidden;
-  padding: 1.25rem 1.1rem 1rem;
+  padding: 1.25rem var(--sp-16) var(--sp-16);
   border-color: rgba(220, 53, 69, 0.35);
   background:
     radial-gradient(120% 80% at 100% 0%, rgba(220, 53, 69, 0.14), transparent 60%),
@@ -24,7 +24,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 1.4rem;
+  font-size: var(--fs-24);
   line-height: 1;
 }
 
@@ -44,7 +44,7 @@
 
 .season-recap .season-recap-eyebrow {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -52,9 +52,9 @@
 }
 
 .season-recap .season-recap-title {
-  margin: 0.25rem 2rem 1rem 0;
-  font-size: 1.45rem;
-  font-weight: 800;
+  margin: var(--sp-4) var(--sp-32) var(--sp-16) 0;
+  font-size: var(--fs-24);
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -63,8 +63,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
+  gap: var(--sp-8);
+  margin: 0 0 var(--sp-16);
   padding: 0;
   list-style: none;
 }
@@ -82,7 +82,7 @@
   max-width: 100%;
   overflow: hidden;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
@@ -90,7 +90,7 @@
 
 .season-recap .season-recap-step-pts,
 .season-recap .season-recap-step-prize {
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 
@@ -104,16 +104,16 @@
   align-items: flex-start;
   justify-content: center;
   width: 100%;
-  margin-top: 0.35rem;
-  padding-top: 0.4rem;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-8);
   border-radius: 10px 10px 4px 4px;
   transform-origin: bottom;
   animation: recap-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .season-recap .season-recap-step-pos {
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-size: var(--fs-24);
+  font-weight: 700;
   color: #fff;
 }
 
@@ -127,16 +127,16 @@
 .season-recap .season-recap-you {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  margin-bottom: 0.9rem;
-  padding: 0.7rem 0.85rem;
+  gap: var(--sp-16);
+  margin-bottom: var(--sp-16);
+  padding: var(--sp-12) var(--sp-12);
   border-radius: 12px;
   background-color: var(--score-total-bg);
 }
 
 .season-recap .season-recap-you-pos {
-  font-size: 2.1rem;
-  font-weight: 800;
+  font-size: var(--fs-32);
+  font-weight: 700;
   line-height: 1;
   color: var(--accent-red);
   font-variant-numeric: tabular-nums;
@@ -145,7 +145,7 @@
 .season-recap .season-recap-you-text {
   display: flex;
   flex-direction: column;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   color: var(--text-secondary);
 }
 
@@ -156,8 +156,8 @@
 .season-recap .season-recap-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0 0 0.9rem;
+  gap: var(--sp-8);
+  margin: 0 0 var(--sp-16);
 }
 
 @media (min-width: 768px) {
@@ -166,14 +166,14 @@
 
 .season-recap .season-recap-stat {
   min-width: 0;
-  padding: 0.55rem 0.65rem;
+  padding: var(--sp-8) var(--sp-12);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   color: var(--text-primary);
 }
 
 .season-recap .season-recap-stat dt {
-  font-size: 0.65rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -188,13 +188,13 @@
 }
 
 .season-recap .season-recap-stat dd strong {
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
   color: var(--text-primary);
 }
 
 .season-recap .season-recap-stat dd span {
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -204,7 +204,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--sp-8);
 }
 
 .season-recap .season-recap-hide { color: var(--text-secondary); text-decoration: none; }
@@ -213,18 +213,18 @@
 .season-recap-mini {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--sp-12);
   width: 100%;
-  padding: 0.7rem 0.9rem;
+  padding: var(--sp-12) var(--sp-16);
   text-align: left;
   color: var(--text-primary);
   cursor: pointer;
 }
 
-.season-recap-mini .season-recap-mini-cup { font-size: 1.4rem; }
+.season-recap-mini .season-recap-mini-cup { font-size: var(--fs-24); }
 .season-recap-mini .season-recap-mini-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .season-recap-mini .season-recap-mini-title { font-weight: 700; color: var(--text-primary); }
-.season-recap-mini .season-recap-mini-sub { font-size: 0.8rem; color: var(--text-secondary); }
+.season-recap-mini .season-recap-mini-sub { font-size: var(--fs-12); color: var(--text-secondary); }
 
 @keyframes recap-in {
   from { opacity: 0; transform: translateY(8px); }

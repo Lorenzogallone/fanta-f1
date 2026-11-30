@@ -12,8 +12,7 @@ import { Timestamp } from "firebase/firestore";
 import { peek, subscribe, loadRaces, loadSessions, loadStandings, sessionsKey } from "../services/warmup";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
-import { useTimezone } from "../hooks/useTimezone";
-import { getTimezoneDisplay } from "../utils/timezoneUtils";
+import { useTimezone, timezoneLabel } from "../hooks/useTimezone";
 import { log, error as logError } from "../utils/logger";
 import { useRacePhoto } from "../hooks/useRacePhoto";
 import "../styles/cards.css";
@@ -127,7 +126,7 @@ export default function RaceResults() {
     return {
       raceName: race.name,
       date: race.raceUTC.toDate().toLocaleDateString(
-        currentLanguage === "it" ? "it-IT" : "en-US", { timeZone: timezone }),
+        currentLanguage === "en" ? "en-GB" : "it-IT", { timeZone: timezone }),
       season,
       round: race.round,
       noData: !(sessionData.hasQualifying || sessionData.hasSprint || sessionData.hasRace),
@@ -150,7 +149,7 @@ export default function RaceResults() {
   const [showPastRaces, setShowPastRaces] = useState(false);
 
 
-  const locale = currentLanguage === "it" ? "it-IT" : "en-US";
+  const locale = currentLanguage === "en" ? "en-GB" : "it-IT";
 
   /**
    * Format a Firestore timestamp to date/time components in user's timezone
@@ -767,7 +766,7 @@ export default function RaceResults() {
       {/* ============ SCHEDULE ============ */}
       {activeTab === "schedule" && (
         <div className="res-narrow">
-          <p className="res-tz">{t("raceResults.allTimesIn")} {getTimezoneDisplay(timezone)}</p>
+          <p className="res-tz">{t("raceResults.allTimesIn")} {timezoneLabel(timezone, currentLanguage)}</p>
 
           {races.length === 0 ? (
             <div className="fx-card res-empty">{t("raceResults.noRacesScheduled")}</div>

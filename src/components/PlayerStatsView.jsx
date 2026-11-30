@@ -22,8 +22,9 @@ import {
 import { useNavigate, Link } from "react-router-dom";
 import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
-import { useTheme } from "../contexts/ThemeContext";
+import { useCssVars } from "../hooks/useCssVars";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { computeScores } from "../utils/raceScores";
 import { Delta, StatusDot, StatusPill, formatSigned } from "./status";
 import UserAvatar from "./UserAvatar";
@@ -98,14 +99,14 @@ TeamWithLogo.propTypes = {
 /**
  * Custom tooltip for charts
  */
-function CustomTooltip({ active, payload, label, isDark, accentColor }) {
+function CustomTooltip({ active, payload, label }) {
   if (active && payload && payload.length) {
     const fullName = payload[0]?.payload?.fullName || label;
     return (
       <div
         style={{
-          backgroundColor: isDark ? "#1a1a1a" : "#ffffff",
-          border: `1px solid ${accentColor}`,
+          backgroundColor: "var(--bg-card)",
+          border: "1px solid var(--accent-red)",
           borderRadius: "4px",
           padding: "10px",
         }}
@@ -119,7 +120,7 @@ function CustomTooltip({ active, payload, label, isDark, accentColor }) {
             style={{
               color: entry.color,
               margin: 0,
-              fontSize: "0.9rem",
+              fontSize: "var(--fs-14)",
             }}
           >
             {entry.name}: {entry.value}
@@ -135,8 +136,6 @@ CustomTooltip.propTypes = {
   active: PropTypes.bool,
   payload: PropTypes.arrayOf(PropTypes.object),
   label: PropTypes.string,
-  isDark: PropTypes.bool.isRequired,
-  accentColor: PropTypes.string.isRequired,
 };
 
 /**
@@ -383,7 +382,7 @@ RacesList.propTypes = {
  * Championship tab: top 3 drivers and constructors picked by the player.
  */
 function ChampionshipPicks({ playerData }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   if (playerData.championshipPiloti?.length !== 3) {
     return <div className="fx-card player-empty">{t("participantDetail.noChampionship")}</div>;
   }
@@ -397,7 +396,7 @@ function ChampionshipPicks({ playerData }) {
       </div>
       {playerData.championshipPiloti.map((driver, idx) => (
         <div key={driver} className="player-pick">
-          <span className="player-pick-label">{idx + 1}°</span>
+          <span className="player-pick-label">{ordinal(idx + 1, currentLanguage)}</span>
           <span className="player-pick-driver"><DriverWithLogo name={driver} /></span>
         </div>
       ))}
@@ -408,7 +407,7 @@ function ChampionshipPicks({ playerData }) {
           </div>
           {playerData.championshipCostruttori.map((team, idx) => (
             <div key={team} className="player-pick">
-              <span className="player-pick-label">{idx + 1}°</span>
+              <span className="player-pick-label">{ordinal(idx + 1, currentLanguage)}</span>
               <span className="player-pick-driver"><TeamWithLogo name={team} /></span>
             </div>
           ))}
@@ -445,15 +444,18 @@ PointsTooltip.propTypes = {
   payload: PropTypes.array,
 };
 
+// Chart colours from theme.css, re-read on theme change
+const CHART_VARS = ["--accent-red", "--text-secondary", "--chart-grid", "--chart-cursor", "--bg-card"];
+
 /**
  * Trend tab: points per race and position in the standings.
  */
 function TrendCharts({ raceHistory, pointsByRace, positionData }) {
-  const { isDark } = useTheme();
   const { t } = useLanguage();
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const textColor = isDark ? "#adb5bd" : "#6c757d";
-  const gridColor = isDark ? "#3a3a3a" : "#e9ecef";
+  const c = useCssVars(CHART_VARS);
+  const accentColor = c["--accent-red"];
+  const textColor = c["--text-secondary"];
+  const gridColor = c["--chart-grid"];
 
   const pointsData = [...raceHistory]
     .sort((a, b) => a.round - b.round)
@@ -470,10 +472,10 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={pointsData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={gridColor} />
-              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
-              <YAxis stroke={textColor} tickLine={false} axisLine={false} allowDecimals={false} style={{ fontSize: "0.72rem" }} />
+              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "var(--fs-12)" }} />
+              <YAxis stroke={textColor} tickLine={false} axisLine={false} allowDecimals={false} style={{ fontSize: "var(--fs-12)" }} />
               <ReferenceLine y={0} stroke={textColor} strokeOpacity={0.5} />
-              <Tooltip content={<PointsTooltip />} cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }} />
+              <Tooltip content={<PointsTooltip />} cursor={{ fill: c["--chart-cursor"] }} />
               <Bar dataKey="total" fill={accentColor} maxBarSize={24} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -493,16 +495,16 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
               margin={{ top: 12, right: 12, left: -18, bottom: 0 }}
             >
               <CartesianGrid vertical={false} stroke={gridColor} />
-              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
-              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "0.72rem" }} />
-              <Tooltip content={(props) => <CustomTooltip {...props} isDark={isDark} accentColor={accentColor} />} />
+              <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "var(--fs-12)" }} />
+              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "var(--fs-12)" }} />
+              <Tooltip content={<CustomTooltip />} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="position"
                 name={t("statistics.position")}
                 stroke={accentColor}
                 strokeWidth={2}
-                dot={{ r: 4, strokeWidth: 2, fill: isDark ? "#2d2d2d" : "#ffffff" }}
+                dot={{ r: 4, strokeWidth: 2, fill: c["--bg-card"] }}
                 activeDot={{ r: 5 }}
               />
             </LineChart>
@@ -553,7 +555,7 @@ function PlayerStatsView({
   pointsByRace = null, // ranking.pointsByRace — authoritative per-race points
   showCompareLink = false,
 }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState("races");
 
@@ -595,7 +597,7 @@ function PlayerStatsView({
             <div className="player-headline">
               {playerData.position && (
                 <div>
-                  <span className="player-headline-value">{playerData.position}°</span>
+                  <span className="player-headline-value">{ordinal(playerData.position, currentLanguage)}</span>
                   <span className="fx-eyebrow">{t("statistics.position")}</span>
                 </div>
               )}

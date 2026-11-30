@@ -52,7 +52,7 @@ export default function LoginPage() {
   const [regFirstName, setRegFirstName] = useState("");
   const [regLastName, setRegLastName] = useState("");
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
+  const accentColor = "var(--accent-red)";
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -208,7 +208,7 @@ export default function LoginPage() {
                       ) : (
                         <>
                           <h5 className="text-center mb-3">{t("auth.resetPasswordTitle")}</h5>
-                          <p className="text-muted text-center mb-4" style={{ fontSize: "0.9rem" }}>
+                          <p className="text-muted text-center mb-4" style={{ fontSize: "var(--fs-14)" }}>
                             {t("auth.resetPasswordDesc")}
                           </p>
                           <Form onSubmit={handleForgotPassword}>

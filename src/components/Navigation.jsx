@@ -11,6 +11,8 @@ import { Navbar, Container, Nav } from "react-bootstrap";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { StatusPill } from "./status";
 
 /**
  * Main navigation bar.
@@ -22,8 +24,9 @@ export default function Navigation() {
   const { isDark } = useTheme();
   const { t } = useLanguage();
   const { user } = useAuth();
+  const online = useOnlineStatus();
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
+  const accentColor = "var(--accent-red)";
 
   // Don't show nav on login page
   if (location.pathname === "/login") return null;
@@ -89,6 +92,13 @@ export default function Navigation() {
             </button>
             <span>{t("settings.admin")}</span>
           </div>
+        )}
+
+        {/* No connection: shown until the browser is back online */}
+        {!online && (
+          <span className={`navbar-offline${inAdmin ? " is-admin" : ""}`} role="status">
+            <StatusPill tone="warning" icon="wifi-off" label={t("status.offline")} />
+          </span>
         )}
 
         {/* Settings, same for every role (admin pages are a row inside) */}

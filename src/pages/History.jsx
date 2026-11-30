@@ -15,13 +15,14 @@ import { POINTS } from "../constants/racing";
 import { scoreChampionship } from "../services/scoring";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { useAuth } from "../hooks/useAuth";
 import { useWarm } from "../hooks/useWarm";
 import { loadRaces, loadChampionship, loadDeadlineMs, watchRanking } from "../services/warmup";
 import { error } from "../utils/logger";
 import "../styles/cards.css";
 import "../styles/results.css";
-import LogoLoader from "../components/LogoLoader";
+import { HistorySkeleton } from "../components/PageSkeletons";
 import { Delta, Icon } from "../components/status";
 
 /**
@@ -113,7 +114,7 @@ PointsBadge.propTypes = {
  */
 export default function History() {
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const { user } = useAuth();
 
   const [errorState, setErrorState] = useState(null);
@@ -185,9 +186,7 @@ export default function History() {
 
   if (loading)
     return (
-      <div className="py-5 text-center">
-        <LogoLoader />
-      </div>
+      <HistorySkeleton />
     );
   if (errorState)
     return (
@@ -237,7 +236,7 @@ export default function History() {
 
   const PickRow = ({ pos, children, pts }) => (
     <div className="res-row">
-      <span className="res-pos">{pos}°</span>
+      <span className="res-pos">{ordinal(pos, currentLanguage)}</span>
       <span className="res-name">{children}</span>
       <PointsBadge pts={pts} />
     </div>

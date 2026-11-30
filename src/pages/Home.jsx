@@ -9,9 +9,11 @@ import PropTypes from "prop-types";
 import { Row, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
+import { SummarySkeleton } from "../components/PageSkeletons";
 import SeasonRecap from "../components/SeasonRecap";
 import LastRaceRecap from "../components/LastRaceRecap";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { useAuth } from "../hooks/useAuth";
 import { useTimezone } from "../hooks/useTimezone";
 import { error } from "../utils/logger";
@@ -212,7 +214,7 @@ SummaryStat.propTypes = {
  * Personal summary: position, points, jolly and last race score. Opens the player page.
  */
 function MySummary({ me, lastRace, playersCount, leaderPts }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   if (!me) return null;
 
   const last = lastRace ? me.pointsByRace?.[lastRace.id] : null;
@@ -222,7 +224,7 @@ function MySummary({ me, lastRace, playersCount, leaderPts }) {
   return (
     <Link to={`/participant/${me.id}`} className="fx-card home-me" aria-label={t("home.mySummary")}>
       <SummaryStat
-        value={`${me.position}°`}
+        value={ordinal(me.position, currentLanguage)}
         label={t("statistics.position")}
         detail={t("home.ofPlayers", { count: playersCount })}
       />
@@ -267,7 +269,8 @@ export default function Home() {
 
   // Calendar and live ranking from the warm-up cache (there at first render, refreshed in the background)
   const races = useWarm("races") || EMPTY;
-  const ranking = useWarm("ranking") || EMPTY;
+  const warmRanking = useWarm("ranking");
+  const ranking = warmRanking || EMPTY;
   useEffect(() => {
     loadRaces(true).catch(error);
     watchRanking();
@@ -351,12 +354,13 @@ export default function Home() {
               <NextRaceCard race={nextRace} submission={nextRace ? submission : null} now={now} />
             )}
 
-            <MySummary
+            {/* Standings not loaded yet: placeholder for the summary only (the leaderboard has its own) */}
+            {warmRanking == null ? <SummarySkeleton /> : <MySummary
               me={me}
               lastRace={lastScoredRace}
               playersCount={ranking.length}
               leaderPts={ranking[0]?.puntiTotali || 0}
-            />
+            />}
 
             <nav className="fx-card home-links d-none d-lg-block">
               {links.map((l) => (

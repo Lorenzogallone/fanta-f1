@@ -63,9 +63,9 @@ export default function NotificationSettings({ style = {} }) {
   if (!isPwa) {
     return (
       <div className="px-3 py-1">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
+        <div className="d-flex align-items-center gap-2" style={{ fontSize: "var(--fs-14)", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5, fontSize: "0.8rem" }}>{t("notifications.pwaRequired")}</span>
+          <span style={{ color: "var(--text-secondary)", fontSize: "var(--fs-12)" }}>{t("notifications.pwaRequired")}</span>
         </div>
       </div>
     );
@@ -75,9 +75,9 @@ export default function NotificationSettings({ style = {} }) {
   if (!supported) {
     return (
       <div className="px-3 py-1">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
+        <div className="d-flex align-items-center gap-2" style={{ fontSize: "var(--fs-14)", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5 }}>{t("notifications.notSupported")}</span>
+          <span style={{ color: "var(--text-secondary)" }}>{t("notifications.notSupported")}</span>
         </div>
       </div>
     );
@@ -143,9 +143,9 @@ export default function NotificationSettings({ style = {} }) {
   if (permission === "denied" && !enabled) {
     return (
       <div className="px-3 py-1">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
+        <div className="d-flex align-items-center gap-2" style={{ fontSize: "var(--fs-14)", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5, fontSize: "0.8rem" }}>{t("notifications.permissionDenied")}</span>
+          <span style={{ color: "var(--text-secondary)", fontSize: "var(--fs-12)" }}>{t("notifications.permissionDenied")}</span>
         </div>
       </div>
     );
@@ -159,7 +159,7 @@ export default function NotificationSettings({ style = {} }) {
         ) : (
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.5, ...style }} />
         )}
-        <span style={{ fontSize: "0.85rem", flex: 1, ...style }}>
+        <span style={{ fontSize: "var(--fs-14)", flex: 1, ...style }}>
           {t("notifications.title")}
         </span>
         {loading ? (
@@ -177,7 +177,7 @@ export default function NotificationSettings({ style = {} }) {
       </div>
       {enabled && (
         <div style={{ paddingLeft: 28, marginTop: 4 }} role="group" aria-label={t("notifications.typesTitle")}>
-          <div style={{ fontSize: "0.75rem", opacity: 0.6, ...style }}>{t("notifications.typesTitle")}</div>
+          <div style={{ fontSize: "var(--fs-12)", ...style, color: "var(--text-secondary)" }}>{t("notifications.typesTitle")}</div>
           {NOTIFICATION_TYPES.map((type) => (
             <Form.Check
               key={type}
@@ -187,13 +187,13 @@ export default function NotificationSettings({ style = {} }) {
               checked={prefs[type]}
               disabled={savingType !== null}
               onChange={() => handleTypeToggle(type)}
-              style={{ fontSize: "0.8rem", marginBottom: 0, ...style }}
+              style={{ fontSize: "var(--fs-12)", marginBottom: 0, ...style }}
             />
           ))}
         </div>
       )}
       {errorMsg && (
-        <div style={{ fontSize: "0.75rem", color: "var(--score-negative)", marginTop: 2, paddingLeft: 28 }}>
+        <div style={{ fontSize: "var(--fs-12)", color: "var(--score-negative)", marginTop: 2, paddingLeft: 28 }}>
           {errorMsg}
         </div>
       )}

@@ -113,6 +113,13 @@ export default function SeasonRecap() {
     return computeRecapStats(computeChampionshipStatistics(races, ranking), ranking, user.uid);
   }, [published, races, ranking, user?.uid]);
 
+  // The recap can arrive after the guided tour has started (slow network):
+  // tell the tour, which steps aside until the recap is closed
+  const showing = Boolean(published && season?.status === "published" && open);
+  useEffect(() => {
+    if (showing) window.dispatchEvent(new Event("fantaf1:season-recap-open"));
+  }, [showing]);
+
   if (!published || !season || season.status !== "published") return null;
 
   const lang = currentLanguage === "en" ? "en" : "it";

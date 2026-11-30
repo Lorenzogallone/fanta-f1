@@ -3,7 +3,7 @@
  * Provides theme context for dark/light mode with system preference detection.
  * Supports 3 modes: "auto" (follow system), "light", "dark"
  */
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect } from "react";
 import PropTypes from "prop-types";
 
 const ThemeContext = createContext();
@@ -91,8 +91,11 @@ export function ThemeProvider({ children }) {
     }
   }, [themeMode]);
 
-  // Apply theme to body and meta tag
-  useEffect(() => {
+  // Apply the theme before paint: app tokens ([data-theme]) on <html> and <body>,
+  // Bootstrap's own dark palette ([data-bs-theme]) on <html>
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-theme", appliedTheme);
+    document.documentElement.setAttribute("data-bs-theme", appliedTheme);
     document.body.setAttribute("data-theme", appliedTheme);
     
     // Aggiorna dinamicamente il colore della status bar per le PWA

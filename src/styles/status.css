@@ -17,11 +17,11 @@
 .st-pill[data-tone] {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-4);
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--sp-8);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
@@ -37,8 +37,8 @@
 
 .st-pill[data-compact] {
   height: 18px;
-  padding: 0 6px;
-  font-size: 11px;
+  padding: 0 var(--sp-8);
+  font-size: var(--fs-12);
 }
 
 .st-pill[data-solid] {
@@ -74,8 +74,8 @@
 .st-dot[data-tone] {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: var(--sp-8);
+  font-size: var(--fs-14);
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
@@ -114,7 +114,7 @@
   place-items: center;
   min-width: 24px;
   height: 24px;
-  font-size: 13px;
+  font-size: var(--fs-14);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

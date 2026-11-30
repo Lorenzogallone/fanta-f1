@@ -20,7 +20,8 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useWarm } from "../hooks/useWarm";
 import { watchRanking, loadStatistics, loadDeadlineMs, loadRaces, loadSubmission } from "../services/warmup";
-import { useTheme } from "../contexts/ThemeContext";
+import { useCssVars } from "../hooks/useCssVars";
+import { niceAxis } from "../utils/chartAxis";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { error as logError } from "../utils/logger";
@@ -33,8 +34,9 @@ import LogoLoader from "../components/LogoLoader";
 
 // Categorical palette validated for color-blind separation (dataviz skill),
 // one set per theme. Players after the 8th are drawn in grey.
-const SERIES_LIGHT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
-const SERIES_DARK = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"];
+// Series colours and chart chrome come from theme.css (--chart-*)
+const SERIES_VARS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--chart-7", "--chart-8"];
+const CHART_VARS = ["--text-secondary", "--chart-grid", "--chart-other", ...SERIES_VARS];
 
 /**
  * Statistics page displaying championship progression charts and current standings
@@ -71,7 +73,7 @@ export default function Statistics() {
   const racesCache = useRef(null); // { docs, totalCompleted } — caricato una volta sola
   const playerCache = useRef({}); // { [userId]: playerStats }
 
-  const { isDark } = useTheme();
+  const chartVars = useCssVars(CHART_VARS);
   const { t } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -240,10 +242,10 @@ export default function Statistics() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlayerId, championshipDeadlinePassed, user?.uid]);
 
-  const textColor = isDark ? "#adb5bd" : "#6c757d";
-  const gridColor = isDark ? "#3a3a3a" : "#e9ecef";
-  const palette = isDark ? SERIES_DARK : SERIES_LIGHT;
-  const otherColor = isDark ? "#5c5c5c" : "#c4c4c4";
+  const textColor = chartVars["--text-secondary"];
+  const gridColor = chartVars["--chart-grid"];
+  const palette = SERIES_VARS.map((v) => chartVars[v]);
+  const otherColor = chartVars["--chart-other"];
   // Color follows the player's slot in the ranking; after 8 players, grey
   const seriesColor = (idx) => (idx < palette.length ? palette[idx] : otherColor);
 
@@ -269,6 +271,7 @@ export default function Statistics() {
     : t("statistics.allPlayers");
 
   const orderedPlayers = [...topPlayers].sort((a, b) => a.position - b.position);
+  const pointsAxis = niceAxis(pointsChartData.flatMap((d) => orderedPlayers.map((p) => d[p.name])));
 
   /**
    * Tooltip: full race name, then players sorted by value
@@ -309,13 +312,14 @@ export default function Statistics() {
     </div>
   );
 
-  const renderLines = () =>
+  // Positions are integers: straight segments, no curve between them
+  const renderLines = (type = "monotone") =>
     orderedPlayers.map((player, idx) => {
       const isMe = player.userId === user?.uid;
       return (
         <Line
           key={player.userId}
-          type="monotone"
+          type={type}
           dataKey={player.name}
           stroke={seriesColor(idx)}
           strokeWidth={isMe ? 3 : 2}
@@ -333,8 +337,8 @@ export default function Statistics() {
     </div>
   );
 
-  const axisProps = { stroke: textColor, tickLine: false, axisLine: false, style: { fontSize: "0.72rem" } };
-  const legendProps = { wrapperStyle: { fontSize: "0.72rem", paddingTop: 8 }, iconType: "plainline", iconSize: 14 };
+  const axisProps = { stroke: textColor, tickLine: false, axisLine: false, style: { fontSize: "var(--fs-12)" } };
+  const legendProps = { wrapperStyle: { fontSize: "var(--fs-12)", paddingTop: 8 }, iconType: "plainline", iconSize: 14 };
 
   return (
     <div className="fx stats-page">
@@ -419,7 +423,13 @@ export default function Statistics() {
                     <LineChart data={pointsChartData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke={gridColor} />
                       <XAxis dataKey="name" {...axisProps} />
-                      <YAxis {...axisProps} width={44} />
+                      {/* Cumulative points: round bounds around the values shown, not from 0 */}
+                      <YAxis
+                        {...axisProps}
+                        width={44}
+                        allowDecimals={false}
+                        {...(pointsAxis ? { domain: pointsAxis.domain, ticks: pointsAxis.ticks } : {})}
+                      />
                       <Tooltip content={<CustomTooltip />} />
                       <Legend {...legendProps} />
                       {renderLines()}
@@ -441,7 +451,7 @@ export default function Statistics() {
                       />
                       <Tooltip content={<CustomTooltip reversed />} />
                       <Legend {...legendProps} />
-                      {renderLines()}
+                      {renderLines("linear")}
                     </LineChart>
                   </ResponsiveContainer>
                 </ChartCard>

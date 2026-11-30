@@ -2,8 +2,8 @@
 .settings-page .settings-header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--sp-12);
+  margin-bottom: var(--sp-16);
 }
 
 .settings-page .settings-back {
@@ -26,20 +26,20 @@
 
 .settings-page .settings-title {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-size: var(--fs-20);
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .settings-page .settings-email {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
 .settings-page .settings-section-title {
-  margin: 1.25rem 0.25rem 0.5rem;
-  font-size: 0.78rem;
+  margin: 1.25rem var(--sp-4) var(--sp-8);
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -47,18 +47,18 @@
 }
 
 .settings-page .settings-card {
-  padding: 1rem;
-  margin-bottom: 0.75rem;
+  padding: var(--sp-16);
+  margin-bottom: var(--sp-12);
 }
 
 .settings-page .settings-field + .settings-field {
-  margin-top: 1rem;
+  margin-top: var(--sp-16);
 }
 
 .settings-page .settings-field-label {
   display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.85rem;
+  margin-bottom: var(--sp-8);
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -66,8 +66,8 @@
 /* Segmented buttons (theme, language) */
 .settings-page .settings-segmented {
   display: flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
   border-radius: 12px;
   background-color: var(--bg-secondary);
 }
@@ -80,11 +80,11 @@
   flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
-  padding: 0.4rem 0.25rem;
+  padding: var(--sp-8) var(--sp-4);
   border: 0;
   border-radius: 9px;
   background: none;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -101,7 +101,7 @@
 
 .settings-page .settings-select {
   min-height: 44px;
-  font-size: 1rem; /* 16px: below that iOS zooms the page on focus */
+  font-size: var(--fs-16); /* 16px: below that iOS zooms the page on focus */
   background-color: var(--bg-primary);
   color: var(--text-primary);
   border-color: var(--border-color);
@@ -117,10 +117,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--sp-12);
   width: 100%;
   min-height: 52px;
-  padding: 0.75rem 1rem;
+  padding: var(--sp-12) var(--sp-16);
   border: 0;
   background: none;
   text-align: left;
@@ -135,18 +135,18 @@
 .settings-page .settings-row-title {
   display: block;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--fs-16);
   color: var(--text-primary);
 }
 
 .settings-page .settings-row-text {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
 }
 
 .settings-page .settings-row-chevron {
-  font-size: 1.3rem;
+  font-size: var(--fs-20);
   line-height: 1;
   color: var(--text-muted);
 }

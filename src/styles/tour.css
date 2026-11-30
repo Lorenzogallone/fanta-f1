@@ -28,7 +28,7 @@
   position: absolute;
   width: calc(100% - 32px);
   max-width: 360px;
-  padding: 1rem 1rem 0.85rem;
+  padding: var(--sp-16) var(--sp-16) var(--sp-12);
   border-radius: 18px;
   border: 1px solid var(--glass-border);
   background-color: var(--glass-bg-strong);
@@ -58,26 +58,26 @@
 
 .tour-badge {
   display: inline-block;
-  margin-bottom: 0.5rem;
-  padding: 0.2rem 0.6rem;
+  margin-bottom: var(--sp-8);
+  padding: var(--sp-4) var(--sp-8);
   border-radius: 999px;
   background-color: var(--accent-red);
   color: #fff;
-  font-size: 0.68rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .tour-card-title {
-  font-size: 1.1rem;
+  font-size: var(--fs-16);
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .tour-card-text {
-  margin-top: 0.3rem;
-  font-size: 0.9rem;
+  margin-top: var(--sp-4);
+  font-size: var(--fs-14);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -86,13 +86,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.9rem;
+  gap: var(--sp-8);
+  margin-top: var(--sp-16);
 }
 
 .tour-dots {
   display: inline-flex;
-  gap: 5px;
+  gap: var(--sp-4);
 }
 
 .tour-dot {
@@ -113,26 +113,26 @@
 .tour-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--sp-8);
 }
 
 .tour-skip {
-  padding: 0.45rem 0.5rem;
+  padding: var(--sp-8) var(--sp-8);
   border: 0;
   background: none;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .tour-btn {
   min-height: 40px;
-  padding: 0.45rem 1rem;
+  padding: var(--sp-8) var(--sp-16);
   border: 0;
   border-radius: 999px;
   background-color: var(--accent-red);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   font-weight: 700;
   transition: transform 0.15s var(--ease-spring), box-shadow 0.2s ease;
 }
@@ -146,7 +146,7 @@
   padding: 0;
   background-color: var(--bg-tertiary);
   color: var(--text-primary);
-  font-size: 1.2rem;
+  font-size: var(--fs-20);
 }
 
 @media (prefers-reduced-motion: reduce) {

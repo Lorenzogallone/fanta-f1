@@ -13,6 +13,7 @@ import { computeScores } from "../utils/raceScores";
 import { Delta, Icon, LatePill, StatusPill } from "./status";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { useTimezone } from "../hooks/useTimezone";
 import { error } from "../utils/logger";
 import "../styles/cards.css";
@@ -148,7 +149,7 @@ PickBadge.propTypes = {
  */
 function PickLine({ label, pick, pts, showPts }) {
   return (
-    <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "0.9rem" }}>
+    <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "var(--fs-14)" }}>
       <span className="text-muted">{label}</span>
       <div className="d-flex align-items-center gap-2">
         {pick ? (
@@ -208,12 +209,13 @@ PickCell.propTypes = {
  * @returns {JSX.Element} Podium table
  */
 function OfficialPodium({ title, rows }) {
+  const { currentLanguage } = useLanguage();
   return (
     <div className="rh-podium">
       <div className="rh-section-title">{title}</div>
       {rows.map(({ pos, name, pts }, i) => (
         <div key={pos} className="rh-podium-row">
-          <span className={`rh-podium-pos${i === 0 ? " is-first" : ""}`}>{pos}</span>
+          <span className={`rh-podium-pos${i === 0 ? " is-first" : ""}`}>{typeof pos === "number" ? ordinal(pos, currentLanguage) : pos}</span>
           <span className="rh-podium-name"><DriverWithLogo name={name} /></span>
           <span className="rh-podium-pts">{pts}</span>
         </div>
@@ -222,11 +224,22 @@ function OfficialPodium({ title, rows }) {
   );
 }
 
+/** Race date in the active language (the card header) */
+function RaceDate({ ms: at, timezone }) {
+  const { currentLanguage } = useLanguage();
+  return new Date(at).toLocaleDateString(currentLanguage === "en" ? "en-GB" : "it-IT", { timeZone: timezone });
+}
+
+RaceDate.propTypes = {
+  ms: PropTypes.number.isRequired,
+  timezone: PropTypes.string,
+};
+
 OfficialPodium.propTypes = {
   title: PropTypes.string.isRequired,
   rows: PropTypes.arrayOf(
     PropTypes.shape({
-      pos: PropTypes.string.isRequired,
+      pos: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
       name: PropTypes.string,
       pts: PropTypes.number.isRequired,
     })
@@ -386,7 +399,7 @@ function RaceHistoryCard({
       {!compact && (
         <div className="rh-head">
           <div className="fx-eyebrow">
-            R{race.round} · {new Date(race.raceUTC.seconds * 1000).toLocaleDateString(undefined, { timeZone: timezone })}
+            R{race.round} · <RaceDate ms={race.raceUTC.seconds * 1000} timezone={timezone} />
           </div>
           <h2 className={`rh-title${cancelledMain ? " is-cancelled" : ""}`}>
             {race.name}
@@ -423,9 +436,9 @@ function RaceHistoryCard({
               <OfficialPodium
                 title={t("calculate.mainRace")}
                 rows={[
-                  { pos: "1°", name: official.P1, pts: POINTS.MAIN[1] * multiplier },
-                  { pos: "2°", name: official.P2, pts: POINTS.MAIN[2] * multiplier },
-                  { pos: "3°", name: official.P3, pts: POINTS.MAIN[3] * multiplier },
+                  { pos: 1, name: official.P1, pts: POINTS.MAIN[1] * multiplier },
+                  { pos: 2, name: official.P2, pts: POINTS.MAIN[2] * multiplier },
+                  { pos: 3, name: official.P3, pts: POINTS.MAIN[3] * multiplier },
                 ]}
               />
             </Col>
@@ -434,9 +447,9 @@ function RaceHistoryCard({
                 <OfficialPodium
                   title={t("formations.sprint")}
                   rows={[
-                    { pos: "SP1°", name: official.SP1, pts: POINTS.SPRINT[1] * multiplier },
-                    { pos: "SP2°", name: official.SP2, pts: POINTS.SPRINT[2] * multiplier },
-                    { pos: "SP3°", name: official.SP3, pts: POINTS.SPRINT[3] * multiplier },
+                    { pos: "SP1", name: official.SP1, pts: POINTS.SPRINT[1] * multiplier },
+                    { pos: "SP2", name: official.SP2, pts: POINTS.SPRINT[2] * multiplier },
+                    { pos: "SP3", name: official.SP3, pts: POINTS.SPRINT[3] * multiplier },
                   ]}
                 />
               </Col>
