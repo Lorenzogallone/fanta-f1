@@ -103,6 +103,7 @@ export default function FormationApp() {
 
   const [busy, setBusy] = useState(() => !peek("races"));
   const [permError, setPermError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false); // calendar not loaded: don't claim the season is over
   const [flash, setFlash] = useState(null);
   // "Lineup locked in" moment after a successful save: { picks, mode, isLate, raceName }
   const [lockedIn, setLockedIn] = useState(null);
@@ -179,6 +180,7 @@ export default function FormationApp() {
       } catch (e) {
         error(e);
         if (e.code === "permission-denied") setPermError(true);
+        else setLoadFailed(true);
       } finally {
         setBusy(false);
       }
@@ -567,7 +569,7 @@ export default function FormationApp() {
   if (busy) return <SpinnerScreen />;
   if (permError) return <PermError />;
   // No open or upcoming race (season over): a message instead of an empty form
-  if (!races.length) return <SeasonOver />;
+  if (!races.length && !loadFailed) return <SeasonOver />;
 
   /* ─────────────── helpers UI ─────────────── */
   const DeadlineBadgeLocal = ({ open }) => (

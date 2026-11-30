@@ -236,7 +236,7 @@ export const en = {
     editMain: "Edit Race",
     editSprint: "Edit Sprint",
     seasonOverTitle: "Season over",
-    seasonOverText: "No races are open or coming up. See you next season: in the meantime, the recap is on Home.",
+    seasonOverText: "No races are open or coming up. See you next season: standings and results stay on Home.",
     seasonOverCta: "Go to Home",
   },
 

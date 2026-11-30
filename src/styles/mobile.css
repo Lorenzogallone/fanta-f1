@@ -28,17 +28,12 @@ summary,
 
 /* ---------- Form controls: 16px on phones ----------
    iOS Safari zooms the page when a focused field is under 16px (the admin
-   pages use size="sm" inputs). Text size only; padding is left as it is. */
+   pages use size="sm" inputs). Text size only; padding is left as it is.
+   Large (-lg) controls keep their bigger size. */
 @media (max-width: 991.98px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-  select,
-  textarea,
-  .form-control,
-  .form-control-sm,
-  .form-select,
-  .form-select-sm,
-  .input-group-sm > .form-control,
-  .input-group-sm > .form-select {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.form-control-lg),
+  select:not(.form-select-lg),
+  textarea:not(.form-control-lg) {
     font-size: 16px !important;
   }
 }
