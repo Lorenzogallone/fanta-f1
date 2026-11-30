@@ -23,9 +23,10 @@ import {
   AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList,
 } from "./ui/AdminUi";
 import { useAdminAction } from "./ui/feedback";
+import { buildParticipantUpdate } from "./ui/participantUpdate";
 import LogoLoader from "../../components/LogoLoader";
 
-const EMPTY = { id: "", name: "", puntiTotali: 0, jolly: 0, usedLateSubmission: false };
+const EMPTY = { id: "", name: "", puntiTotali: 0, jolly: 0, usedLateSubmission: false }; // add: always 0 points
 
 export default function ParticipantsManager({ participants, loading, onDataChange }) {
   const { t } = useLanguage();
@@ -56,11 +57,10 @@ export default function ParticipantsManager({ participants, loading, onDataChang
 
   const openEditDialog = (participant) => {
     setCurrentParticipant(participant);
-    // puntiTotali is not shown (D1); it is kept so the update below stays the same
+    // Total points are not edited by hand (D1): only shown, never written back
     setFormData({
       id: participant.id,
       name: participant.name,
-      puntiTotali: participant.puntiTotali || 0,
       jolly: participant.jolly || 0,
       usedLateSubmission: participant.usedLateSubmission || false,
     });
@@ -102,12 +102,11 @@ export default function ParticipantsManager({ participants, loading, onDataChang
       return;
     }
     const result = await run("update", async () => {
-      await updateDoc(doc(db, "ranking", currentParticipant.id), {
-        name: formData.name,
-        puntiTotali: parseInt(formData.puntiTotali) || 0,
-        jolly: parseInt(formData.jolly) || 0,
-        usedLateSubmission: formData.usedLateSubmission,
-      });
+      // Only what the admin changed (a rename never overwrites jolly / late flag)
+      await updateDoc(
+        doc(db, "ranking", currentParticipant.id),
+        buildParticipantUpdate(currentParticipant, formData)
+      );
     }, { success: t("admin.participantUpdated") });
     if (!result.ok) return;
     closeSheet();
@@ -134,7 +133,9 @@ export default function ParticipantsManager({ participants, loading, onDataChang
     onDataChange();
   };
 
-  if (loading && !participants.length) {
+  // While shared data reloads (e.g. right after «Calcola») the list is stale:
+  // no sheet can be opened or saved from it
+  if (loading) {
     return <div className="text-center py-5"><LogoLoader /></div>;
   }
 

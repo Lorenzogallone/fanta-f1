@@ -7,7 +7,7 @@
  * ?race=<id> opens a given race (link from the «Gara corrente» card).
  */
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
 import { Form } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
@@ -44,7 +44,7 @@ const EMPTY_FORM = {
 const mainFields = ["mainP1", "mainP2", "mainP3", "mainJolly", "mainJolly2"];
 const sprintFields = ["sprintP1", "sprintP2", "sprintP3", "sprintJolly"];
 
-export default function FormationsManager({ participants, races, loading }) {
+export default function FormationsManager({ participants, races, loading, onDataChange }) {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
   const { busy, run } = useAdminAction();
@@ -59,8 +59,10 @@ export default function FormationsManager({ participants, races, loading }) {
   const [submissions, setSubmissions] = useState({}); // userId → submission data
   const [loadingSubs, setLoadingSubs] = useState(false);
 
-  // Sheet: editing user + step ("form" | "save" | "delete")
+  // Sheet: editing user, the race and lineup state captured at open, step ("form" | "save" | "delete")
   const [editingUser, setEditingUser] = useState(null);
+  const [sheetRace, setSheetRace] = useState(null);
+  const [sheetHadLineup, setSheetHadLineup] = useState(false);
   const [step, setStep] = useState("form");
   const [formError, setFormError] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -82,41 +84,50 @@ export default function FormationsManager({ participants, races, loading }) {
   // Load all submissions when race changes
   useEffect(() => {
     if (!selectedRace) return;
-    loadSubmissions();
+    loadSubmissions(selectedRace);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRace]);
 
-  const loadSubmissions = async () => {
-    if (!selectedRace) return;
+  // Race of the latest request: a slower response for a race no longer selected is dropped
+  const latestRaceId = useRef(null);
+
+  const loadSubmissions = async (race) => {
+    if (!race) return;
+    latestRaceId.current = race.id;
+    const isCurrent = () => latestRaceId.current === race.id;
     setLoadingSubs(true);
+    setSubmissions({});
     try {
       const results = {};
       const docs = await Promise.all(
-        participants.map((p) => getDoc(doc(db, "races", selectedRace.id, "submissions", p.id)))
+        participants.map((p) => getDoc(doc(db, "races", race.id, "submissions", p.id)))
       );
       docs.forEach((d, i) => {
         if (d.exists()) {
           results[participants[i].id] = d.data();
         }
       });
-      setSubmissions(results);
+      if (isCurrent()) setSubmissions(results);
     } catch (err) {
       error(err);
-      notifyError(`${t("calculate.errorLoadingSubmissions")}: ${err.message}`);
+      if (isCurrent()) notifyError(`${t("calculate.errorLoadingSubmissions")}: ${err.message}`);
     } finally {
-      setLoadingSubs(false);
+      if (isCurrent()) setLoadingSubs(false);
     }
   };
 
-  const hasSprint = Boolean(selectedRace?.qualiSprintUTC);
+  const hasSprint = Boolean(sheetRace?.qualiSprintUTC);
   const findOpt = (name) => findOptionOrCreate(driverOptions, name, getDriverLogo);
 
   // ─── Sheet ───
   const openEdit = (participant) => {
+    if (loadingSubs || !selectedRace) return;
+    const sub = submissions[participant.id];
     setEditingUser(participant);
+    setSheetRace(selectedRace);
+    setSheetHadLineup(Boolean(sub));
     setStep("form");
     setFormError(null);
-    const sub = submissions[participant.id];
     if (sub) {
       setFormData({
         mainP1: findOpt(sub.mainP1), mainP2: findOpt(sub.mainP2), mainP3: findOpt(sub.mainP3),
@@ -162,11 +173,11 @@ export default function FormationsManager({ participants, races, loading }) {
    * the lineup edited by the admin, so the player can still spend / get back
    * the joker for this race. Joker counts are managed by the admin manually.
    */
-  const syncJollyLedger = async (userId, hasJolly2) => {
+  const syncJollyLedger = async (userId, raceId, hasJolly2) => {
     try {
       await updateDoc(
         doc(db, "ranking", userId),
-        new FieldPath("jolly2Races", selectedRace.id),
+        new FieldPath("jolly2Races", raceId),
         hasJolly2 ? true : deleteField()
       );
     } catch (err) {
@@ -175,7 +186,8 @@ export default function FormationsManager({ participants, races, loading }) {
   };
 
   const handleSave = async () => {
-    const isNew = !submissions[editingUser.id];
+    const isNew = !sheetHadLineup;
+    const race = sheetRace; // the race the sheet was opened for
     const result = await run("save", async () => {
       const payload = {
         user: editingUser.name,
@@ -201,23 +213,26 @@ export default function FormationsManager({ participants, races, loading }) {
         await updateDoc(doc(db, "ranking", editingUser.id), { usedLateSubmission: true });
       }
 
-      await setDoc(doc(db, "races", selectedRace.id, "submissions", editingUser.id), payload, { merge: true });
-      await syncJollyLedger(editingUser.id, Boolean(payload.mainJolly2));
+      await setDoc(doc(db, "races", race.id, "submissions", editingUser.id), payload, { merge: true });
+      await syncJollyLedger(editingUser.id, race.id, Boolean(payload.mainJolly2));
     }, { success: isNew ? t("admin.formationAdded") : t("admin.formationUpdated") });
     if (!result.ok) return;
     closeSheet();
-    await loadSubmissions();
+    onDataChange?.(); // usedLateSubmission / jolly2Races changed on the ranking doc
+    await loadSubmissions(selectedRace);
   };
 
   const handleDelete = async () => {
-    if (!editingUser || !selectedRace) return;
+    if (!editingUser || !sheetRace) return;
+    const race = sheetRace; // the race the sheet was opened for
     const result = await run("delete", async () => {
-      await deleteDoc(doc(db, "races", selectedRace.id, "submissions", editingUser.id));
-      await syncJollyLedger(editingUser.id, false);
+      await deleteDoc(doc(db, "races", race.id, "submissions", editingUser.id));
+      await syncJollyLedger(editingUser.id, race.id, false);
     }, { success: t("admin.formationDeleted") });
     if (!result.ok) return;
     closeSheet();
-    await loadSubmissions();
+    onDataChange?.(); // jolly2Races changed on the ranking doc
+    await loadSubmissions(selectedRace);
   };
 
   if (loading && !participants.length) {
@@ -243,8 +258,9 @@ export default function FormationsManager({ participants, races, loading }) {
     </Form.Group>
   );
 
-  const sub = editingUser ? submissions[editingUser.id] : null;
+  const sub = editingUser ? sheetHadLineup : false;
   const calculated = Boolean(selectedRace?.officialResults);
+  const sheetCalculated = Boolean(sheetRace?.officialResults);
   const pickNames = (fields) => fields.map((f) => formData[f]?.value).filter(Boolean).join(" · ") || "—";
 
   return (
@@ -296,6 +312,7 @@ export default function FormationsManager({ participants, races, loading }) {
                     key={p.id}
                     title={p.name}
                     onClick={() => openEdit(p)}
+                    disabled={loadingSubs}
                     chevron
                     meta={
                       <>
@@ -321,7 +338,7 @@ export default function FormationsManager({ participants, races, loading }) {
         onHide={closeSheet}
         busy={Boolean(busy)}
         title={sub ? t("admin.editFormationTitle") : t("admin.addFormation")}
-        subtitle={editingUser && selectedRace ? `${editingUser.name} · R${selectedRace.round} ${selectedRace.name}` : null}
+        subtitle={editingUser && sheetRace ? `${editingUser.name} · R${sheetRace.round} ${sheetRace.name}` : null}
         footer={step === "form" ? (
           <div className="admin-actions">
             {formError && <p className="admin-form-error" role="alert">{formError}</p>}
@@ -384,7 +401,7 @@ export default function FormationsManager({ participants, races, loading }) {
                   hasSprint && [t("calculate.sprint"), pickNames(sprintFields)],
                   (isLateSubmission || isLateSprint) && [t("formations.lateSubmission"), t("formations.latePenalty")],
                 ]} />
-                {calculated && <AdminNote>{t("adminHub.lineupAfterCalcHint")}</AdminNote>}
+                {sheetCalculated && <AdminNote>{t("adminHub.lineupAfterCalcHint")}</AdminNote>}
               </>
             }
             verb={t("adminHub.saveLineupOf", { name: editingUser.name })}
@@ -399,8 +416,8 @@ export default function FormationsManager({ participants, races, loading }) {
             title={t("adminHub.deleteLineup")}
             summary={
               <>
-                <p>{t("adminHub.deleteLineupSummary", { name: editingUser.name, race: selectedRace?.name })}</p>
-                {calculated && <AdminNote>{t("adminHub.lineupAfterCalcHint")}</AdminNote>}
+                <p>{t("adminHub.deleteLineupSummary", { name: editingUser.name, race: sheetRace?.name })}</p>
+                {sheetCalculated && <AdminNote>{t("adminHub.lineupAfterCalcHint")}</AdminNote>}
               </>
             }
             verb={t("adminHub.deleteLineupOf", { name: editingUser.name })}

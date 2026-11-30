@@ -78,7 +78,7 @@ export default function ChampionshipDeadline() {
     }, { success: t("admin.deadlineReset") });
     if (!result.ok) return;
     setDeadlineOverride(null);
-    setDeadlineInput(deadlineAutoMs ? toDatetimeLocal(new Date(deadlineAutoMs)) : "");
+    setDeadlineInput(""); // automatic again: nothing typed as an override
     setStep(null);
   };
 

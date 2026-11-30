@@ -63,6 +63,8 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
   const [formRace, setFormRace] = useState(EMPTY_FORM);
   const [subsCount, setSubsCount] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  // True until the selected race's results and lineup count are loaded: «Calcola» stays off
+  const [loadingResults, setLoadingResults] = useState(true);
 
   /** Load race list (non-cancelled, by date) and pick the current one */
   useEffect(() => {
@@ -92,6 +94,10 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
     const setForm = guard(setFormRace);
     const setStat = guard(setStatus);
     const setCount = guard(setSubsCount);
+    const setLoaded = guard(() => setLoadingResults(false));
+    // Never show (or confirm) the previous race's podium for this race
+    setFormRace(EMPTY_FORM);
+    setLoadingResults(true);
     setConfirming(false);
     setStat(null);
     setCount(null);
@@ -150,9 +156,11 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
 
       const subSnap = await getDocs(collection(db, "races", race.id, "submissions"));
       setCount(subSnap.size);
+      setLoaded();
     })().catch((err) => {
       error(err);
       setStat({ variant: "danger", msg: t("calculate.errorLoadingSubmissions") });
+      setLoaded();
     });
 
     return () => { cancelled = true; };
@@ -165,7 +173,7 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
   const hasSprint = Boolean(race?.qualiSprintUTC);
   const sprintFilled = !hasSprint || (formRace.SP1 && formRace.SP2 && formRace.SP3);
   const isLast = isLastRace(races, race?.id);
-  const canSubmitRace = allowedRace && mainFilled && sprintFilled && !busy;
+  const canSubmitRace = allowedRace && mainFilled && sprintFilled && !busy && !loadingResults;
   const onSelRace = (sel, f) => setFormRace((s) => ({ ...s, [f]: sel }));
 
   const saveRace = async () => {
@@ -262,6 +270,7 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
               <Form.Select
                 value={race.id}
                 onChange={(e) => setRace(races.find((x) => x.id === e.target.value))}
+                disabled={Boolean(busy)}
               >
                 {races.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -285,7 +294,7 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
                   options={driverOptions}
                   value={formRace[f]}
                   onChange={(sel) => onSelRace(sel, f)}
-                  isDisabled={!allowedRace}
+                  isDisabled={!allowedRace || loadingResults}
                   classNamePrefix="react-select"
                   aria-label={`${t("calculate.mainRace")} ${f}`}
                   placeholder={t("common.select")}
@@ -303,7 +312,7 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
                       options={driverOptions}
                       value={formRace[f]}
                       onChange={(sel) => onSelRace(sel, f)}
-                      isDisabled={!allowedRace}
+                      isDisabled={!allowedRace || loadingResults}
                       classNamePrefix="react-select"
                       aria-label={`${t("calculate.sprint")} ${f}`}
                       placeholder={t("common.select")}

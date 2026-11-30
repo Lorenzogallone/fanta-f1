@@ -113,7 +113,9 @@ export default function DatabaseReset({ onDataChange }) {
       }
       await commitWrites(writes);
     }, { success: t("success.deleted") });
-    if (result.ok) setSheet(null);
+    if (!result.ok) return;
+    setSheet(null);
+    onDataChange?.(); // totals, jolly and picks changed for everyone
   };
 
   const backupDate = (b) => b?.metadata?.timestamp?.toDate?.() || new Date();
