@@ -39,7 +39,7 @@ const BATCH_LIMIT = 450;
 export async function previewF1Sync({ races, drivers, teams, season }) {
   // Never the calendar year: in January it would sync next season's calendar
   // into this season's races (see functions/shared/seasonConfig.mjs)
-  const year = season || (await getCurrentSeason());
+  const year = season || (await getCurrentSeason({ strict: true }));
   const snapshot = await fetchJolpicaSnapshot(year);
   return { snapshot, ...computeF1Sync({ snapshot, races, drivers, teams }) };
 }

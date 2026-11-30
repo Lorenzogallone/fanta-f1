@@ -15,6 +15,7 @@ import {
   CHAMPIONSHIP_CONFIG_DOC,
   computeMidSeasonDeadline,
   effectiveDeadline,
+  canUpdateDeadlineAuto,
 } from "../../functions/shared/championshipDeadline.mjs";
 
 const configRef = () => doc(db, CHAMPIONSHIP_CONFIG_DOC.collection, CHAMPIONSHIP_CONFIG_DOC.id);
@@ -50,15 +51,34 @@ export async function getChampionshipDeadlineMs() {
 }
 
 /**
+ * The deadline Firestore rules enforce (override, else stored deadlineAuto),
+ * without the calendar fallback: used by the picks form so it never looks
+ * open while saves would be denied.
+ * @returns {Promise<number|null>} ms, or null if none is stored (= closed)
+ */
+export async function getEnforcedChampionshipDeadlineMs() {
+  try {
+    const configSnap = await getDoc(configRef());
+    return effectiveDeadline(configSnap.exists() ? configSnap.data() : null)?.getTime() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Admin only: stores config/championship.deadlineAuto (the value enforced by
  * Firestore rules) when it differs from the calendar's mid-season race.
+ * A stored deadline that has already passed is never changed.
  * @param {Array<Object>} [races] - Races already loaded (else read from Firestore)
  * @returns {Promise<boolean>} True if the stored value changed
  */
 export async function syncChampionshipDeadlineAuto(races) {
-  const autoMs = await getChampionshipDeadlineAutoMs(races);
   const snap = await getDoc(configRef());
-  const storedMs = snap.exists() ? snap.data().deadlineAuto?.toMillis?.() ?? null : null;
+  const stored = snap.exists() ? snap.data().deadlineAuto : null;
+  // Passed = frozen: adding races later must never reopen the picks
+  if (!canUpdateDeadlineAuto(stored)) return false;
+  const storedMs = stored?.toMillis?.() ?? null;
+  const autoMs = await getChampionshipDeadlineAutoMs(races);
   if (storedMs === autoMs) return false;
   await setDoc(configRef(), {
     deadlineAuto: autoMs != null ? Timestamp.fromMillis(autoMs) : deleteField(),

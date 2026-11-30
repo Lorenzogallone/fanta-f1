@@ -8,7 +8,7 @@ import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import Select from "react-select";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebase";
-import { getChampionshipDeadlineMs } from "../utils/championshipDeadline";
+import { getEnforcedChampionshipDeadlineMs } from "../utils/championshipDeadline";
 import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, buildTeamOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
@@ -103,7 +103,8 @@ export default function ChampionshipForm() {
   useEffect(() => {
     (async () => {
       try {
-        const ms = await getChampionshipDeadlineMs();
+        // Same deadline the Firestore rules enforce (none stored = closed)
+        const ms = await getEnforcedChampionshipDeadlineMs();
         if (ms) {
           setDeadlineMs(ms);
           setDeadlineText(

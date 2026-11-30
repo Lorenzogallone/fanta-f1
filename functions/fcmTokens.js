@@ -13,7 +13,8 @@ const PRIVATE_COLLECTION = "private";
 const FCM_DOC_ID = "fcm";
 
 /** @param {*} v @returns {string[]} */
-const asTokens = (v) => (Array.isArray(v) ? v.filter((t) => typeof t === "string" && t) : []);
+const asTokens = (v) =>
+  (Array.isArray(v) ? v.filter((t) => typeof t === "string" && t && t.length <= 4096) : []);
 
 /**
  * Loads every user with at least one FCM token

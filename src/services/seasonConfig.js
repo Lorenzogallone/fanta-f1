@@ -17,13 +17,17 @@ export { DEFAULT_SEASON, DEFAULT_SEASON_STATUS } from "../../functions/shared/se
 
 /**
  * Reads the season config
+ * @param {Object} [options]
+ * @param {boolean} [options.strict=false] - Throw on read errors instead of
+ *   falling back (the admin sync must never run on a guessed season)
  * @returns {Promise<{ currentSeason: number, status: string }>}
  */
-export async function getSeasonConfig() {
+export async function getSeasonConfig({ strict = false } = {}) {
   try {
     const snap = await getDoc(doc(db, SEASON_CONFIG_DOC.collection, SEASON_CONFIG_DOC.id));
     return normalizeSeasonConfig(snap.exists() ? snap.data() : null);
   } catch (err) {
+    if (strict) throw err;
     warn("Failed to read config/season, using the default season:", err);
     return normalizeSeasonConfig(null);
   }
@@ -31,8 +35,9 @@ export async function getSeasonConfig() {
 
 /**
  * Current season year
+ * @param {Object} [options] - See getSeasonConfig
  * @returns {Promise<number>}
  */
-export async function getCurrentSeason() {
-  return (await getSeasonConfig()).currentSeason;
+export async function getCurrentSeason(options) {
+  return (await getSeasonConfig(options)).currentSeason;
 }

@@ -28,15 +28,18 @@ async function computeAutoDeadline(db) {
 }
 
 /**
- * Recomputes deadlineAuto and stores it when it changed
+ * Recomputes deadlineAuto and stores it when it changed (not once passed)
  * @param {FirebaseFirestore.Firestore} db
  * @returns {Promise<Date|null>} The auto deadline
  */
 async function refreshChampionshipDeadlineAuto(db) {
-  const { CHAMPIONSHIP_CONFIG_DOC } = await import("./shared/championshipDeadline.mjs");
+  const { CHAMPIONSHIP_CONFIG_DOC, canUpdateDeadlineAuto } = await import("./shared/championshipDeadline.mjs");
   const ref = db.collection(CHAMPIONSHIP_CONFIG_DOC.collection).doc(CHAMPIONSHIP_CONFIG_DOC.id);
-  const [auto, snap] = await Promise.all([computeAutoDeadline(db), ref.get()]);
+  const snap = await ref.get();
   const stored = snap.exists ? snap.data().deadlineAuto : null;
+  // Passed = frozen (adding races must never reopen the picks)
+  if (!canUpdateDeadlineAuto(stored)) return stored.toDate();
+  const auto = await computeAutoDeadline(db);
   const storedMs = stored ? stored.toMillis() : null;
   const autoMs = auto ? auto.getTime() : null;
   if (storedMs !== autoMs) {

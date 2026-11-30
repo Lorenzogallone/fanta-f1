@@ -113,7 +113,9 @@ service cloud.firestore {
         && d.get('championshipPts', 0) == 0
         && d.get('pointsByRace', {}).size() == 0
         && d.get('usedLateSubmission', false) == false
-        && (!d.keys().hasAny(['championshipPiloti', 'championshipCostruttori'])
+        // new players get empty picks (AuthContext DEFAULT_RANKING): always ok
+        && ((d.get('championshipPiloti', []).size() == 0
+             && d.get('championshipCostruttori', []).size() == 0)
             || beforeChampionshipDeadline());
     }
 

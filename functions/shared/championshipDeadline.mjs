@@ -45,6 +45,20 @@ export function midSeasonIndex(count) {
 }
 
 /**
+ * Whether the stored deadlineAuto may be replaced by a newly computed one.
+ * Once the stored deadline has passed it is frozen: adding races later (or
+ * next season's races) must never reopen the picks. It is cleared only when
+ * a new season starts.
+ * @param {*} stored - Stored deadlineAuto (Timestamp/Date/null)
+ * @param {Date} [now]
+ * @returns {boolean}
+ */
+export function canUpdateDeadlineAuto(stored, now = new Date()) {
+  const d = asDate(stored);
+  return !d || d.getTime() > now.getTime();
+}
+
+/**
  * Effective deadline from the config document
  * @param {Object|null|undefined} config - config/championship data
  * @returns {Date|null}
