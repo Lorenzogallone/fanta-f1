@@ -155,6 +155,24 @@
   color: var(--text-secondary);
 }
 
+/* Long status sentences wrap (StatusDot is nowrap for list rows) */
+.admin-page .admin-status-line .st-dot {
+  white-space: normal;
+  align-items: baseline;
+}
+
+.admin-page .input-group-text {
+  min-width: 44px;
+  justify-content: center;
+  border-color: var(--border-color);
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .admin-page .input-group-text {
+  background-color: var(--bg-tertiary);
+}
+
 .admin-page .admin-note,
 .admin-sheet .admin-note {
   margin: 0 0 0.75rem;
@@ -452,8 +470,9 @@
   min-height: 44px;
 }
 
-.admin-page .admin-menu .dropdown-item.is-destructive {
-  color: var(--tone-negative);
+.admin-page .admin-menu .dropdown-item.is-destructive,
+[data-theme="dark"] .admin-page .admin-menu .dropdown-item.is-destructive {
+  color: var(--tone-negative) !important; /* theme.css forces dark dropdown items with !important */
 }
 
 /* ── Forms: 16px text (no iOS zoom), 44px controls ── */
@@ -539,6 +558,14 @@
 }
 
 /* ── Confirmation step (L2 / L3) ── */
+.admin-confirm {
+  scroll-margin-top: 112px; /* clear of the fixed top bar when it scrolls into view */
+}
+
+.admin-sheet .admin-confirm {
+  scroll-margin-top: 0;
+}
+
 .admin-confirm .admin-confirm-title {
   margin: 0 0 0.75rem;
   font-size: 1.05rem;

@@ -124,7 +124,7 @@ export default function ChampionshipManager({ participants, loading, onDataChang
     );
   };
 
-  const names = (list) => list.map((o) => o?.label).filter(Boolean).join(" · ");
+  const names = (list) => list.map((o) => o?.value).filter(Boolean).join(" · ");
 
   return (
     <>
@@ -174,7 +174,7 @@ export default function ChampionshipManager({ participants, loading, onDataChang
         show={Boolean(editing)}
         onHide={closeSheet}
         busy={Boolean(busy)}
-        title={has ? t("admin.editFormationTitle") : t("admin.addFormation")}
+        title={has ? t("adminHub.editPicks") : t("adminHub.addPicks")}
         subtitle={editing?.name}
         footer={step === "form" ? (
           <div className="admin-actions">

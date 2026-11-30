@@ -13,7 +13,7 @@
  *     L3 restore, delete race, reset → typed word
  */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Button, Form, Modal, Spinner } from "react-bootstrap";
@@ -183,9 +183,13 @@ export function ConfirmStep({ level = 2, title, summary, verb, word, busy, onCon
   const { t } = useLanguage();
   const [typed, setTyped] = useState("");
   const inputId = useId();
+  const ref = useRef(null);
+  // It replaces a longer form: bring its top into view (page or sheet body)
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "start" }); }, []);
   const ok = level < 3 || typed.trim().toUpperCase() === String(word).toUpperCase();
   return (
     <form
+      ref={ref}
       className="admin-confirm"
       onSubmit={(e) => { e.preventDefault(); if (ok && !busy) onConfirm(); }}
     >

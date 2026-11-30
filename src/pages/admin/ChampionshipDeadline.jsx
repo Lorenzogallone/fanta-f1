@@ -99,7 +99,7 @@ export default function ChampionshipDeadline() {
                 [t("adminHub.newDeadline"), dateTime(new Date(deadlineInput))],
               ]} />
             }
-            verb={t("adminHub.setDeadlineTo", { date: dateTime(new Date(deadlineInput)) })}
+            verb={t("adminHub.setDeadline")}
             busy={busy === "save"}
             onConfirm={handleSaveDeadline}
             onBack={() => setStep(null)}

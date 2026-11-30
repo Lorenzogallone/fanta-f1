@@ -31,7 +31,7 @@ const STATUS_TONE = { success: "positive", warning: "warning", info: "info", dan
 const top3 = (list) => [0, 1, 2].map((i) => (list && list[i]) || null);
 
 /** Three fixed positions, one select each (like the race podium). */
-function PodiumPicks({ title, prefix, rows, setRows, options, disabled }) {
+function PodiumPicks({ title, prefix, rows, setRows, options, disabled, placeholder }) {
   return (
     <>
       <div className="admin-label">{title}</div>
@@ -44,6 +44,7 @@ function PodiumPicks({ title, prefix, rows, setRows, options, disabled }) {
             onChange={(sel) => setRows((r) => r.map((x, j) => (j === i ? sel?.value || null : x)))}
             isDisabled={disabled}
             classNamePrefix="react-select"
+            placeholder={placeholder}
             aria-label={`${title} ${prefix}${i + 1}`}
           />
         </div>
@@ -59,6 +60,7 @@ PodiumPicks.propTypes = {
   setRows: PropTypes.func.isRequired,
   options: PropTypes.array.isRequired,
   disabled: PropTypes.bool,
+  placeholder: PropTypes.string,
 };
 
 /**
@@ -233,10 +235,10 @@ export default function FinalStandingsManager({ races }) {
         )}
 
         <PodiumPicks title={t("calculate.drivers")} prefix="P" rows={driverRows} setRows={setDriverRows}
-          options={driverOptions} disabled={locked} />
+          options={driverOptions} disabled={locked} placeholder={t("common.select")} />
         <div className="mt-3" />
         <PodiumPicks title={t("calculate.constructors")} prefix="C" rows={teamRows} setRows={setTeamRows}
-          options={teamOptions} disabled={locked} />
+          options={teamOptions} disabled={locked} placeholder={t("common.select")} />
 
         <div className="admin-label mt-3">{t("finalStandings.prizes")}</div>
         {["first", "second", "third"].map((k, i) => (

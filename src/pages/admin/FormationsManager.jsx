@@ -245,7 +245,7 @@ export default function FormationsManager({ participants, races, loading }) {
 
   const sub = editingUser ? submissions[editingUser.id] : null;
   const calculated = Boolean(selectedRace?.officialResults);
-  const pickNames = (fields) => fields.map((f) => formData[f]?.label).filter(Boolean).join(" · ") || "—";
+  const pickNames = (fields) => fields.map((f) => formData[f]?.value).filter(Boolean).join(" · ") || "—";
 
   return (
     <>

@@ -229,8 +229,8 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
             summary={
               <>
                 <SummaryList items={[
-                  [t("calculate.mainRace"), [formRace.P1, formRace.P2, formRace.P3].map((o) => o?.label).join(" · ")],
-                  hasSprint && [t("calculate.sprint"), [formRace.SP1, formRace.SP2, formRace.SP3].map((o) => o?.label).join(" · ")],
+                  [t("calculate.mainRace"), [formRace.P1, formRace.P2, formRace.P3].map((o) => o?.value).join(" · ")],
+                  hasSprint && [t("calculate.sprint"), [formRace.SP1, formRace.SP2, formRace.SP3].map((o) => o?.value).join(" · ")],
                   [t("adminHub.lineups"), t("adminHub.lineupsCount", { count: subsCount ?? "…", total: players })],
                   isLast && [t("status.doublePoints"), t("f1Sync.yes")],
                 ]} />
@@ -314,7 +314,11 @@ export default function CalculatePoints({ participants, onCalculated, onNavigate
             )}
 
             <div className="admin-actions mt-3">
-              <BusyButton className="w-100" disabled={!canSubmitRace} onClick={() => setConfirming(true)}>
+              <BusyButton
+                className="w-100"
+                disabled={!canSubmitRace}
+                onClick={() => setConfirming(true)}
+              >
                 {race.officialResults ? t("adminHub.recalculate") : t("adminHub.calculate")}
               </BusyButton>
               <button
