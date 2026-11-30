@@ -320,20 +320,24 @@ async function _sendPush(tokens, title, body, tag) {
   let successCount = 0;
   let failureCount = 0;
 
-  const response = await messaging.sendEachForMulticast({ ...message, tokens });
-  successCount = response.successCount;
-  failureCount = response.failureCount;
+  // FCM accepts at most 500 tokens per multicast call
+  for (let i = 0; i < tokens.length; i += 500) {
+    const chunk = tokens.slice(i, i + 500);
+    const response = await messaging.sendEachForMulticast({ ...message, tokens: chunk });
+    successCount += response.successCount;
+    failureCount += response.failureCount;
 
-  response.responses.forEach((resp, idx) => {
-    if (
-      !resp.success &&
-      resp.error &&
-      (resp.error.code === "messaging/invalid-registration-token" ||
-        resp.error.code === "messaging/registration-token-not-registered")
-    ) {
-      invalidTokens.push(tokens[idx]);
-    }
-  });
+    response.responses.forEach((resp, idx) => {
+      if (
+        !resp.success &&
+        resp.error &&
+        (resp.error.code === "messaging/invalid-registration-token" ||
+          resp.error.code === "messaging/registration-token-not-registered")
+      ) {
+        invalidTokens.push(chunk[idx]);
+      }
+    });
+  }
 
   await cleanupInvalidTokens(invalidTokens);
 

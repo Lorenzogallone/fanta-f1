@@ -72,6 +72,14 @@ export async function applyF1Sync(preview) {
     source: "manual",
     summary: preview.summary,
   }, { merge: true });
+  // Keep the rule-enforced championship deadline aligned with the new calendar
+  // (after a season reset config/championship is empty and picks stay closed until this runs)
+  try {
+    const { syncChampionshipDeadlineAuto } = await import("../utils/championshipDeadline");
+    await syncChampionshipDeadlineAuto();
+  } catch (err) {
+    console.error("Error syncing championship deadline:", err);
+  }
 }
 
 /**
