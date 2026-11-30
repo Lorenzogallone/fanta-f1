@@ -1,14 +1,14 @@
 /**
  * @file CalendarSyncPanel.jsx
- * @description Admin panel for the F1 sync with Jolpica: shows the differences
- * between the official data and the database (calendar and drivers), lets the
- * admin accept / lock / unlock single fields, and applies a full sync only
- * after a preview. The same logic runs weekly in the Cloud Functions.
+ * @description Admin › Avanzate › Sync calendario: the F1 sync with Jolpica.
+ * Shows the differences between the official data and the database (calendar
+ * and drivers) as stacked rows (no wide tables), lets the admin accept / lock /
+ * unlock single fields, and applies a full sync only after a preview (L2 in a
+ * sheet). The same logic runs weekly in the Cloud Functions.
  */
 
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { Alert, Badge, Button, Modal, Table } from "react-bootstrap";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useTimezone } from "../../hooks/useTimezone";
 import { useF1Data } from "../../hooks/useF1Data";
@@ -17,11 +17,14 @@ import {
   applyF1Sync,
   getSyncStatus,
   acceptField,
-  setFieldsLocked,
-} from "../../services/calendarSyncService";
+  setFieldsLocked } from "../../services/calendarSyncService";
 import { toDate } from "../../../functions/shared/f1Sync.mjs";
 import { error } from "../../utils/logger";
-import LogoLoader from "../../components/LogoLoader";
+import { Icon, StatusPill } from "../../components/status";
+import {
+  AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList } from "./ui/AdminUi";
+import { useAdminDates } from "./ui/dates";
+import { notifyError, useAdminAction } from "./ui/feedback";
 
 const FIELD_LABELS = {
   name: "f1Sync.fieldName",
@@ -31,22 +34,19 @@ const FIELD_LABELS = {
   qualiSprintUTC: "f1Sync.fieldSprintQuali",
   officialRound: "f1Sync.fieldOfficialRound",
   cancelledMain: "f1Sync.fieldCancelled",
-  teamId: "f1Sync.fieldTeam",
-};
+  teamId: "f1Sync.fieldTeam" };
 
 export default function CalendarSyncPanel({ races, onDataChange }) {
   const { t } = useLanguage();
-  const { timezone } = useTimezone();
   const { drivers, teams, source, reload: reloadF1Data } = useF1Data();
 
+  const { locale } = useAdminDates();
+  const { timezone } = useTimezone();
+  const { busy, run } = useAdminAction();
   const [status, setStatus] = useState(null);
   const [preview, setPreview] = useState(null);
   const [checking, setChecking] = useState(false);
-  const [busyKey, setBusyKey] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const [message, setMessage] = useState(null);
-
 
   useEffect(() => {
     getSyncStatus().then(setStatus).catch((err) => error(err));
@@ -60,34 +60,31 @@ export default function CalendarSyncPanel({ races, onDataChange }) {
     if (field === "cancelledMain") return value ? t("f1Sync.yes") : t("f1Sync.no");
     const d = field.endsWith("UTC") ? toDate(value) : null;
     if (d) {
-      return d.toLocaleString("it-IT", {
-        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone,
-      });
+      return d.toLocaleString(locale, {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone });
     }
     return String(value);
   };
 
   const fmtTs = (ts) => {
     const d = toDate(ts);
-    return d ? d.toLocaleString("it-IT", { timeZone: timezone }) : "—";
+    return d ? d.toLocaleString(locale, { timeZone: timezone }) : "—";
   };
 
   /** Computes the preview against the current data */
   const runCheck = async (racesOverride) => {
     setChecking(true);
-    setMessage(null);
     try {
       // Driver sync needs the Firestore collections (not the f1-data.json fallback)
       const useDrivers = source === "firestore";
       const result = await previewF1Sync({
         races: racesOverride || races,
         drivers: useDrivers ? drivers : [],
-        teams: useDrivers ? teams : [],
-      });
+        teams: useDrivers ? teams : [] });
       setPreview(result);
     } catch (err) {
       error(err);
-      setMessage({ type: "danger", text: `${t("f1Sync.apiError")}: ${err.message}` });
+      notifyError(`${t("f1Sync.apiError")}: ${err.message}`);
     } finally {
       setChecking(false);
     }
@@ -100,80 +97,69 @@ export default function CalendarSyncPanel({ races, onDataChange }) {
     await runCheck(Array.isArray(fresh) ? fresh : undefined);
   };
 
-  const doAction = async (key, collectionName, fn) => {
-    setBusyKey(key);
-    setMessage(null);
-    try {
-      await fn();
-      await refreshAfterAction(collectionName);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally {
-      setBusyKey(null);
-    }
+  // L1: one field, toast
+  const doAction = async (key, collectionName, fn, okText) => {
+    const result = await run(key, fn, { success: okText });
+    if (result.ok) await refreshAfterAction(collectionName);
   };
 
   const handleApply = async () => {
     if (!preview) return;
-    setApplying(true);
-    setMessage(null);
-    try {
+    const count = preview.writes.length;
+    const result = await run("apply", async () => {
       await applyF1Sync(preview);
-      setShowConfirm(false);
-      setMessage({ type: "success", text: t("f1Sync.applied", { count: preview.writes.length }) });
-      setStatus(await getSyncStatus());
-      await reloadF1Data();
-      const fresh = await onDataChange();
-      await runCheck(Array.isArray(fresh) ? fresh : undefined);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally {
-      setApplying(false);
-    }
+    }, { success: t("f1Sync.applied", { count }) });
+    if (!result.ok) return;
+    setShowConfirm(false);
+    setStatus(await getSyncStatus().catch(() => null));
+    await reloadF1Data();
+    const fresh = await onDataChange();
+    await runCheck(Array.isArray(fresh) ? fresh : undefined);
   };
 
   const raceName = (id) => races.find((r) => r.id === id)?.name || id;
 
-  /** One row of the differences table, with accept / lock / unlock */
+  /** One difference: name, field, database → official value, then the actions */
   const renderDiffRow = (u, collectionName) => {
     const key = `${collectionName}:${u.id}:${u.field}`;
     const lockable = collectionName === "races"
       ? !["officialRound", "cancelledMain"].includes(u.field)
       : u.field === "teamId";
-    const busy = busyKey === key;
+    const fieldLabel = t(FIELD_LABELS[u.field] || u.field);
     return (
-      <tr key={key}>
-        <td className="text-truncate" style={{ maxWidth: 160 }}>
-          {collectionName === "races" ? raceName(u.id) : u.name}
-        </td>
-        <td>{t(FIELD_LABELS[u.field] || u.field)}</td>
-        <td className="text-muted">{fmtValue(u.field, u.from)}</td>
-        <td className="fw-semibold">{fmtValue(u.field, u.to)}</td>
-        <td>
+      <li key={key} className="admin-diff">
+        <div className="admin-diff-head">
+          <span className="admin-row-title">{collectionName === "races" ? raceName(u.id) : u.name}</span>
           {u.locked
-            ? <Badge bg="secondary">🔒 {t("f1Sync.locked")}</Badge>
-            : <Badge bg="info">{t("f1Sync.willApply")}</Badge>}
-        </td>
-        <td className="text-nowrap">
-          <Button size="sm" variant="outline-success" className="py-0 px-1 me-1" disabled={Boolean(busyKey)}
-            onClick={() => doAction(key, collectionName, () => acceptField(collectionName, u.id, u.field, u.to))}>
-            {busy ? <LogoLoader size="sm" /> : t("f1Sync.accept")}
-          </Button>
+            ? <StatusPill compact tone="info" icon="lock" label={t("adminHub.protected")} />
+            : <StatusPill compact tone="warning" label={t("f1Sync.willApply")} />}
+        </div>
+        <div className="admin-diff-values">
+          <span className="admin-row-sub">{fieldLabel}</span>
+          <span>
+            <span className="admin-diff-from">{fmtValue(u.field, u.from)}</span>
+            {" → "}
+            <strong>{fmtValue(u.field, u.to)}</strong>
+          </span>
+        </div>
+        <div className="admin-diff-actions">
+          <BusyButton variant="outline-secondary" busy={busy === key} disabled={Boolean(busy)}
+            onClick={() => doAction(key, collectionName, () => acceptField(collectionName, u.id, u.field, u.to), t("adminHub.accepted"))}>
+            {t("f1Sync.accept")}
+          </BusyButton>
           {lockable && (u.locked ? (
-            <Button size="sm" variant="outline-secondary" className="py-0 px-1" disabled={Boolean(busyKey)}
-              onClick={() => doAction(key, collectionName, () => setFieldsLocked(collectionName, u.id, [u.field], false))}>
+            <BusyButton variant="outline-secondary" disabled={Boolean(busy)}
+              onClick={() => doAction(key, collectionName, () => setFieldsLocked(collectionName, u.id, [u.field], false), t("adminHub.unlocked"))}>
               {t("f1Sync.unlock")}
-            </Button>
+            </BusyButton>
           ) : (
-            <Button size="sm" variant="outline-secondary" className="py-0 px-1" disabled={Boolean(busyKey)}
-              onClick={() => doAction(key, collectionName, () => setFieldsLocked(collectionName, u.id, [u.field], true))}>
+            <BusyButton variant="outline-secondary" disabled={Boolean(busy)}
+              onClick={() => doAction(key, collectionName, () => setFieldsLocked(collectionName, u.id, [u.field], true), t("adminHub.locked"))}>
               {t("f1Sync.lock")}
-            </Button>
+            </BusyButton>
           ))}
-        </td>
-      </tr>
+        </div>
+      </li>
     );
   };
 
@@ -182,166 +168,133 @@ export default function CalendarSyncPanel({ races, onDataChange }) {
   const applicable = preview?.writes.length || 0;
   const hasDiffs = cal && (cal.updates.length || cal.creates.length || cal.cancels.length ||
     drv.driverCreates.length || drv.driverUpdates.length || drv.teamCreates.length || preview.roundChanges.length);
+  const lockedSkipped = preview ? preview.summary.calendar.lockedSkipped + preview.summary.drivers.lockedSkipped : 0;
 
   return (
-    <div className="mb-4">
-      <h6 className="mb-2 fw-bold" style={{ color: "var(--text-primary)" }}>{t("f1Sync.title")}</h6>
-      <div className="admin-box">
-        <p className="small mb-2">
-          <span className="text-muted">{t("f1Sync.lastRun")}:</span>{" "}
-          {status?.lastRunAt ? `${fmtTs(status.lastRunAt)} (${status.source === "manual" ? t("f1Sync.sourceManual") : t("f1Sync.sourceScheduled")})` : "—"}
-          {status?.lastCheckAt && (
-            <><br /><span className="text-muted">{t("f1Sync.lastCheck")}:</span> {fmtTs(status.lastCheckAt)}</>
-          )}
-        </p>
-
-        {message && (
-          <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2 mb-2">
-            {message.text}
-          </Alert>
-        )}
-
-        <div className="d-flex gap-2 flex-wrap">
-          <Button size="sm" variant="outline-primary" onClick={() => runCheck()} disabled={checking || applying}>
-            {checking ? <><LogoLoader size="sm" className="me-1" />{t("common.loading")}</> : t("f1Sync.check")}
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => setShowConfirm(true)}
-            disabled={!preview || checking || applying || applicable === 0}>
-            {t("f1Sync.syncNow")} {preview ? `(${applicable})` : ""}
-          </Button>
+    <>
+      <AdminNote>{t("f1Sync.description")}</AdminNote>
+      <div className="fx-card admin-card">
+        <SummaryList items={[
+          [t("f1Sync.lastRun"), status?.lastRunAt
+            ? `${fmtTs(status.lastRunAt)} (${status.source === "manual" ? t("f1Sync.sourceManual") : t("f1Sync.sourceScheduled")})`
+            : "—"],
+          status?.lastCheckAt && [t("f1Sync.lastCheck"), fmtTs(status.lastCheckAt)],
+        ]} />
+        <div className="admin-actions">
+          <BusyButton className="w-100" busy={checking} disabled={Boolean(busy)} onClick={() => runCheck()}>
+            {t("f1Sync.check")}
+          </BusyButton>
+          {source !== "firestore" && <AdminNote>{t("f1Sync.driversNotMigrated")}</AdminNote>}
         </div>
-
-        {source !== "firestore" && (
-          <Alert variant="warning" className="py-1 small mt-2 mb-0">{t("f1Sync.driversNotMigrated")}</Alert>
-        )}
-
-        {preview && !hasDiffs && (
-          <Alert variant="success" className="py-2 small mt-3 mb-0">{t("f1Sync.noDiffs")}</Alert>
-        )}
-
-        {preview && hasDiffs && (
-          <div className="mt-3">
-            {cal.updates.length > 0 && (
-              <>
-                <div className="small fw-semibold mb-1">{t("f1Sync.calendarDiffs")}</div>
-                <div style={{ overflowX: "auto" }}>
-                  <Table size="sm" bordered style={{ fontSize: "0.78rem" }}>
-                    <thead>
-                      <tr>
-                        <th>{t("admin.raceName")}</th><th>{t("f1Sync.field")}</th>
-                        <th>{t("f1Sync.db")}</th><th>{t("f1Sync.api")}</th><th></th><th></th>
-                      </tr>
-                    </thead>
-                    <tbody>{cal.updates.map((u) => renderDiffRow(u, "races"))}</tbody>
-                  </Table>
-                </div>
-              </>
-            )}
-
-            {cal.creates.length > 0 && (
-              <p className="small mb-1">
-                <strong>{t("f1Sync.newRaces")}:</strong>{" "}
-                {cal.creates.map((c) => `R${c.officialRound} ${c.name} (${fmtValue("raceUTC", c.raceUTC)})`).join(", ")}
-              </p>
-            )}
-            {cal.cancels.length > 0 && (
-              <p className="small mb-1 text-danger">
-                <strong>{t("f1Sync.toCancel")}:</strong> {cal.cancels.map((c) => c.name).join(", ")}
-              </p>
-            )}
-            {preview.roundChanges.length > 0 && (
-              <p className="small mb-1">
-                <strong>{t("f1Sync.roundChanges")}:</strong>{" "}
-                {preview.roundChanges.map((c) => `${c.name} R${c.from}→R${c.to}`).join(", ")}
-              </p>
-            )}
-            {cal.skipped.length > 0 && (
-              <p className="small text-muted mb-2">{t("f1Sync.skippedWithResults", { count: cal.skipped.length })}</p>
-            )}
-
-            {(drv.driverUpdates.length > 0) && (
-              <>
-                <div className="small fw-semibold mb-1 mt-2">{t("f1Sync.driverDiffs")}</div>
-                <div style={{ overflowX: "auto" }}>
-                  <Table size="sm" bordered style={{ fontSize: "0.78rem" }}>
-                    <thead>
-                      <tr>
-                        <th>{t("f1Sync.driver")}</th><th>{t("f1Sync.field")}</th>
-                        <th>{t("f1Sync.db")}</th><th>{t("f1Sync.api")}</th><th></th><th></th>
-                      </tr>
-                    </thead>
-                    <tbody>{drv.driverUpdates.map((u) => renderDiffRow(u, "drivers"))}</tbody>
-                  </Table>
-                </div>
-              </>
-            )}
-            {drv.driverCreates.length > 0 && (
-              <p className="small mb-1">
-                <strong>{t("f1Sync.newDrivers")}:</strong>{" "}
-                {drv.driverCreates.map((d) => `${d.name} (${teamName(d.teamId)})`).join(", ")}
-              </p>
-            )}
-            {drv.teamCreates.length > 0 && (
-              <p className="small mb-1">
-                <strong>{t("f1Sync.newTeams")}:</strong> {drv.teamCreates.map((tm) => tm.name).join(", ")}
-              </p>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* ── Sync preview / confirmation ── */}
-      <Modal show={showConfirm} onHide={() => setShowConfirm(false)} centered size="lg">
-        <Modal.Header closeButton><Modal.Title className="fs-6">{t("f1Sync.confirmTitle")}</Modal.Title></Modal.Header>
-        <Modal.Body style={{ maxHeight: "60vh", overflowY: "auto" }}>
-          {preview && (
+      {preview && !hasDiffs && (
+        <p className="admin-status-line"><Icon name="check" size={16} /> {t("f1Sync.noDiffs")}</p>
+      )}
+
+      {preview && hasDiffs && (
+        <>
+          {cal.updates.length > 0 && (
             <>
-              <p className="small text-muted">{t("f1Sync.confirmHint")}</p>
-              <ul className="small mb-0">
-                {cal.updates.filter((u) => !u.locked).map((u) => (
-                  <li key={`u-${u.id}-${u.field}`}>
-                    <strong>{raceName(u.id)}</strong> · {t(FIELD_LABELS[u.field] || u.field)}: {fmtValue(u.field, u.from)} → {fmtValue(u.field, u.to)}
-                  </li>
-                ))}
-                {cal.creates.map((c) => (
-                  <li key={`c-${c.officialRound}`}>➕ {t("f1Sync.newRace")}: <strong>{c.name}</strong> ({fmtValue("raceUTC", c.raceUTC)})</li>
-                ))}
-                {cal.cancels.map((c) => (
-                  <li key={`x-${c.id}`} className="text-danger">✖ {t("f1Sync.cancelRace")}: <strong>{c.name}</strong></li>
-                ))}
-                {preview.roundChanges.map((c) => (
-                  <li key={`r-${c.id}`}>{c.name}: R{c.from} → R{c.to}</li>
-                ))}
-                {drv.driverCreates.map((d) => (
-                  <li key={`d-${d.id}`}>➕ {t("f1Sync.newDriver")}: <strong>{d.name}</strong> ({teamName(d.teamId)}, {t("f1Sync.notSelectable")})</li>
-                ))}
-                {drv.teamCreates.map((tm) => (
-                  <li key={`t-${tm.id}`}>➕ {t("f1Sync.newTeam")}: <strong>{tm.name}</strong></li>
-                ))}
-                {drv.driverUpdates.filter((u) => !u.locked).map((u) => (
-                  <li key={`du-${u.id}`}><strong>{u.name}</strong> · {t("f1Sync.fieldTeam")}: {teamName(u.from)} → {teamName(u.to)}</li>
-                ))}
-              </ul>
-              {(preview.summary.calendar.lockedSkipped + preview.summary.drivers.lockedSkipped) > 0 && (
-                <p className="small text-muted mt-2 mb-0">
-                  🔒 {t("f1Sync.lockedNotApplied", { count: preview.summary.calendar.lockedSkipped + preview.summary.drivers.lockedSkipped })}
-                </p>
-              )}
+              <SectionTitle>{t("f1Sync.calendarDiffs")}</SectionTitle>
+              <ul className="admin-list">{cal.updates.map((u) => renderDiffRow(u, "races"))}</ul>
             </>
           )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => setShowConfirm(false)} disabled={applying}>{t("common.cancel")}</Button>
-          <Button variant="danger" size="sm" onClick={handleApply} disabled={applying}>
-            {applying ? <LogoLoader size="sm" /> : t("common.confirm")}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-    </div>
+          {drv.driverUpdates.length > 0 && (
+            <>
+              <SectionTitle>{t("f1Sync.driverDiffs")}</SectionTitle>
+              <ul className="admin-list">{drv.driverUpdates.map((u) => renderDiffRow(u, "drivers"))}</ul>
+            </>
+          )}
+
+          {(cal.creates.length > 0 || cal.cancels.length > 0 || preview.roundChanges.length > 0
+            || drv.driverCreates.length > 0 || drv.teamCreates.length > 0) && (
+            <>
+              <SectionTitle>{t("adminHub.otherChanges")}</SectionTitle>
+              <AdminList>
+                {cal.creates.length > 0 && (
+                  <AdminRow title={t("f1Sync.newRaces")}
+                    meta={<span className="admin-row-sub">{cal.creates.map((c) => `R${c.officialRound} ${c.name} (${fmtValue("raceUTC", c.raceUTC)})`).join(", ")}</span>} />
+                )}
+                {cal.cancels.length > 0 && (
+                  <AdminRow title={t("f1Sync.toCancel")} trailing={<StatusPill compact tone="negative" icon="ban" label={String(cal.cancels.length)} />}
+                    meta={<span className="admin-row-sub">{cal.cancels.map((c) => c.name).join(", ")}</span>} />
+                )}
+                {preview.roundChanges.length > 0 && (
+                  <AdminRow title={t("f1Sync.roundChanges")}
+                    meta={<span className="admin-row-sub">{preview.roundChanges.map((c) => `${c.name} R${c.from}→R${c.to}`).join(", ")}</span>} />
+                )}
+                {drv.driverCreates.length > 0 && (
+                  <AdminRow title={t("f1Sync.newDrivers")}
+                    meta={<span className="admin-row-sub">{drv.driverCreates.map((d) => `${d.name} (${teamName(d.teamId)})`).join(", ")}</span>} />
+                )}
+                {drv.teamCreates.length > 0 && (
+                  <AdminRow title={t("f1Sync.newTeams")}
+                    meta={<span className="admin-row-sub">{drv.teamCreates.map((tm) => tm.name).join(", ")}</span>} />
+                )}
+              </AdminList>
+            </>
+          )}
+          {cal.skipped.length > 0 && <AdminNote>{t("f1Sync.skippedWithResults", { count: cal.skipped.length })}</AdminNote>}
+
+          <div className="admin-actions mt-3">
+            <BusyButton variant="outline-secondary" className="w-100" disabled={Boolean(busy) || checking || applicable === 0}
+              onClick={() => setShowConfirm(true)}>
+              {t("f1Sync.syncNow")} ({applicable})
+            </BusyButton>
+          </div>
+        </>
+      )}
+
+      {/* ── Sync preview / confirmation (L2) ── */}
+      <AdminSheet show={showConfirm} onHide={() => setShowConfirm(false)} busy={busy === "apply"} title={t("f1Sync.confirmTitle")}>
+        {preview && (
+          <ConfirmStep
+            summary={
+              <>
+                <AdminNote>{t("f1Sync.confirmHint")}</AdminNote>
+                <ul className="admin-list mb-3">
+                  {cal.updates.filter((u) => !u.locked).map((u) => (
+                    <AdminRow key={`u-${u.id}-${u.field}`} title={raceName(u.id)}
+                      meta={<span className="admin-row-sub">{t(FIELD_LABELS[u.field] || u.field)}: {fmtValue(u.field, u.from)} → {fmtValue(u.field, u.to)}</span>} />
+                  ))}
+                  {cal.creates.map((c) => (
+                    <AdminRow key={`c-${c.officialRound}`} title={c.name}
+                      meta={<span className="admin-row-sub">{t("f1Sync.newRace")} · {fmtValue("raceUTC", c.raceUTC)}</span>} />
+                  ))}
+                  {cal.cancels.map((c) => (
+                    <AdminRow key={`x-${c.id}`} title={c.name}
+                      trailing={<StatusPill compact tone="negative" icon="ban" label={t("f1Sync.cancelRace")} />} />
+                  ))}
+                  {preview.roundChanges.map((c) => (
+                    <AdminRow key={`r-${c.id}`} title={c.name} meta={<span className="admin-row-sub">R{c.from} → R{c.to}</span>} />
+                  ))}
+                  {drv.driverCreates.map((d) => (
+                    <AdminRow key={`d-${d.id}`} title={d.name}
+                      meta={<span className="admin-row-sub">{t("f1Sync.newDriver")} · {teamName(d.teamId)}, {t("f1Sync.notSelectable")}</span>} />
+                  ))}
+                  {drv.teamCreates.map((tm) => (
+                    <AdminRow key={`t-${tm.id}`} title={tm.name} meta={<span className="admin-row-sub">{t("f1Sync.newTeam")}</span>} />
+                  ))}
+                  {drv.driverUpdates.filter((u) => !u.locked).map((u) => (
+                    <AdminRow key={`du-${u.id}`} title={u.name}
+                      meta={<span className="admin-row-sub">{t("f1Sync.fieldTeam")}: {teamName(u.from)} → {teamName(u.to)}</span>} />
+                  ))}
+                </ul>
+                {lockedSkipped > 0 && <AdminNote>{t("f1Sync.lockedNotApplied", { count: lockedSkipped })}</AdminNote>}
+              </>
+            }
+            verb={t("adminHub.applySync", { count: applicable })}
+            busy={busy === "apply"}
+            onConfirm={handleApply}
+            onBack={() => setShowConfirm(false)}
+          />
+        )}
+      </AdminSheet>
+    </>
   );
 }
 
 CalendarSyncPanel.propTypes = {
   races: PropTypes.arrayOf(PropTypes.object).isRequired,
-  onDataChange: PropTypes.func.isRequired,
-};
+  onDataChange: PropTypes.func.isRequired };

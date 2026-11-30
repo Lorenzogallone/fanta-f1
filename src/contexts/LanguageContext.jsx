@@ -10,6 +10,7 @@ import { translations, DEFAULT_LANGUAGE, supportedLanguages } from "../translati
 import { warn } from "../utils/logger";
 import { auth } from "../services/firebase";
 import { saveLanguage } from "../services/userPrefsService";
+import { interpolate } from "../utils/interpolate";
 
 /**
  * Language context
@@ -74,7 +75,7 @@ export const LanguageProvider = ({ children }) => {
 
     // Handle string interpolation
     if (typeof translation === "string" && Object.keys(params).length > 0) {
-      return translation.replace(/\{\{(\w+)\}\}/g, (match, param) => params[param] || match);
+      return interpolate(translation, params);
     }
 
     return translation || key;

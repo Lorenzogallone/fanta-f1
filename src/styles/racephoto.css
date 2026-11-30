@@ -131,16 +131,9 @@
 }
 
 
-/* Admin › Calendar › edit race: photo editor (the modal lives outside .admin-page) */
-.race-photo-editor {
+/* Admin › Calendario › race sheet › photo step (the sheet lives outside .admin-page) */
+.race-photo-editor .race-photo-preview {
   margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.race-photo-editor .race-photo-status {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
 }
 
 .race-photo-editor .race-photo-preview {
@@ -149,7 +142,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  height: 130px;
+  height: 160px;
   padding: 0.6rem 0.75rem;
   border-radius: 12px;
   overflow: hidden;
@@ -190,33 +183,10 @@
   color: inherit;
 }
 
-.race-photo-editor .race-photo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
-}
-
-.race-photo-editor .race-photo-draft {
-  margin-top: 0.6rem;
-}
-
-.race-photo-editor .race-photo-msg,
 .race-photo-editor .race-photo-hint {
-  margin-top: 0.4rem;
-  font-size: 0.75rem;
-}
-
-.race-photo-editor .race-photo-hint {
-  color: var(--text-muted);
-}
-
-.race-photo-editor .race-photo-msg.is-ok {
-  color: var(--score-positive);
-}
-
-.race-photo-editor .race-photo-msg.is-error {
-  color: var(--score-negative);
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .race-photo-editor .fx-segmented {

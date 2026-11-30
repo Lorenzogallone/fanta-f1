@@ -397,31 +397,6 @@ a.fx-card:active,
   50% { opacity: 0.72; }
 }
 
-/* ---------- Disclosure: a section that opens by growing ---------- */
-.fx-disclosure-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s var(--ease-slide);
-}
-
-.fx-disclosure-body > * {
-  overflow: hidden;
-  min-height: 0;
-}
-
-.fx-disclosure.is-open .fx-disclosure-body {
-  grid-template-rows: 1fr;
-}
-
-.fx-disclosure-chevron {
-  display: inline-block;
-  transition: transform 0.3s var(--ease-spring);
-}
-
-.fx-disclosure.is-open .fx-disclosure-chevron {
-  transform: rotate(180deg);
-}
-
 /* ---------- Logo loader ---------- */
 .fx-loader {
   display: flex;
@@ -795,9 +770,7 @@ html[data-nav-dir="back"]::view-transition-new(streak),
     transition: none;
   }
 
-  .fx-segmented::before,
-  .fx-disclosure-body,
-  .fx-disclosure-chevron {
+  .fx-segmented::before {
     transition: none;
   }
 

@@ -1,48 +1,46 @@
 /**
  * @file DatabaseReset.jsx
- * @description Database backup/restore and reset — professional, unified admin style.
- * Mobile-first card layout with no horizontal scroll.
+ * @description Admin › Avanzate › Backup: manual backup (saved and downloaded),
+ * the saved backups (download, restore at L3, delete at L2 from the «⋯» menu),
+ * and the «Reset totale» at the bottom (L3).
  */
 
 import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { Button, Form, Alert, Badge, Modal, ListGroup, Table } from "react-bootstrap";
+import { Dropdown } from "react-bootstrap";
 import {
   collection,
   getDocs,
-  doc,
-} from "firebase/firestore";
+  doc } from "firebase/firestore";
 import { db } from "../../services/firebase";
 import { commitWrites } from "../../services/pointsCalculator";
 import { useLanguage } from "../../hooks/useLanguage";
-import { useTimezone } from "../../hooks/useTimezone";
 import { error } from "../../utils/logger";
 import {
   createAndSaveBackup,
   getAllBackups,
   deleteBackup,
   restoreFromBackup,
-  downloadBackupAsJSON,
-} from "../../services/backupService";
+  downloadBackupAsJSON } from "../../services/backupService";
+import { Icon, StatusPill } from "../../components/status";
+import {
+  AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList } from "./ui/AdminUi";
+import { useAdminDates } from "./ui/dates";
+import { notifyError, useAdminAction } from "./ui/feedback";
 import LogoLoader from "../../components/LogoLoader";
+
+/** Backup type → pill (manual = made here, auto_* = before/after a calculation) */
+const typeTone = (type) => (type === "manual" || !type ? "positive" : "info");
 
 export default function DatabaseReset({ onDataChange }) {
   const { t } = useLanguage();
-  const { timezone } = useTimezone();
-  const [showResetModal, setShowResetModal] = useState(false);
-  const [resetType, setResetType] = useState("");
-  const [resetting, setResetting] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [confirmText, setConfirmText] = useState("");
-  const [backingUp, setBackingUp] = useState(false);
+  const { dateTime } = useAdminDates();
+  const { busy, run } = useAdminAction();
 
-  // Backup management
   const [backups, setBackups] = useState([]);
   const [loadingBackups, setLoadingBackups] = useState(false);
-  const [showRestoreModal, setShowRestoreModal] = useState(false);
-  const [selectedBackup, setSelectedBackup] = useState(null);
-  const [restoring, setRestoring] = useState(false);
-
+  // Sheet: { kind: "restore" | "delete" | "reset", backup? }
+  const [sheet, setSheet] = useState(null);
 
   const loadBackups = async () => {
     setLoadingBackups(true);
@@ -50,63 +48,48 @@ export default function DatabaseReset({ onDataChange }) {
       setBackups(await getAllBackups());
     } catch (err) {
       error("Error loading backups:", err);
-      setMessage({ type: "danger", text: `${t("admin.errorLoadingBackups")}: ${err.message}` });
+      notifyError(`${t("admin.errorLoadingBackups")}: ${err.message}`);
     } finally { setLoadingBackups(false); }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadBackups(); }, []);
 
   const handleCreateBackup = async () => {
-    setBackingUp(true); setMessage(null);
-    try {
+    const result = await run("backup", async () => {
       const backupId = await createAndSaveBackup("manual", {
         createdBy: "admin",
-        description: t("admin.backupManualDescription"),
-      });
+        description: t("admin.backupManualDescription") });
       const backupsSnap = await getDocs(collection(db, "backups"));
       const savedBackup = backupsSnap.docs.find((d) => d.id === backupId);
       if (savedBackup) downloadBackupAsJSON(savedBackup.data(), `backup-manual-${Date.now()}`);
-      setMessage({ type: "success", text: t("admin.backupCreatedAndSaved") });
-      await loadBackups();
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setBackingUp(false); }
+    }, { success: t("admin.backupCreatedAndSaved") });
+    if (result.ok) await loadBackups();
   };
 
   const handleDeleteBackup = async (backupId) => {
-    if (!window.confirm(t("admin.confirmDeleteBackup"))) return;
-    try {
+    const result = await run("delete", async () => {
       await deleteBackup(backupId);
-      setMessage({ type: "success", text: t("admin.backupDeleted") });
-      await loadBackups();
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    }
+    }, { success: t("admin.backupDeleted") });
+    if (!result.ok) return;
+    setSheet(null);
+    await loadBackups();
   };
 
   const handleRestore = async () => {
-    if (confirmText !== "RESTORE") {
-      setMessage({ type: "warning", text: t("admin.typeRestoreToConfirm") });
-      return;
-    }
-    setRestoring(true); setMessage(null);
-    try {
-      await restoreFromBackup(selectedBackup);
-      setMessage({ type: "success", text: t("admin.databaseRestored") });
-      setShowRestoreModal(false); setConfirmText(""); setSelectedBackup(null);
-      if (onDataChange) onDataChange();
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("admin.restoreError")}: ${err.message}` });
-    } finally { setRestoring(false); }
+    const result = await run("restore", async () => {
+      await restoreFromBackup(sheet.backup);
+    }, { success: t("admin.databaseRestored"), error: t("admin.restoreError") });
+    if (!result.ok) return;
+    setSheet(null);
+    if (onDataChange) onDataChange();
   };
 
+  // «Reset totale». PR #80's «Nuova stagione» replaces it: remove this block
+  // (and its sheet) when that section lands.
   const handleReset = async () => {
-    if (confirmText !== "RESET") return;
-    setResetting(true); setMessage(null);
-    try {
+    const resetType = "all";
+    const result = await run("reset", async () => {
       // Writes are split in batches of max 450 (Firestore limit is 500)
       const writes = [];
       if (resetType === "submissions" || resetType === "all") {
@@ -123,190 +106,159 @@ export default function DatabaseReset({ onDataChange }) {
             puntiTotali: 0, jolly: 0, pointsByRace: {},
             championshipPts: 0, championshipPiloti: [], championshipCostruttori: [],
             // new season: late submission available again, no jolly history
-            usedLateSubmission: false, jolly2Races: {}, championshipJollyAwarded: 0,
-          }));
+            usedLateSubmission: false, jolly2Races: {}, championshipJollyAwarded: 0 }));
         });
         // Last season's championship results must not affect the new one
         writes.push((b) => b.delete(doc(db, "championship", "results")));
       }
       await commitWrites(writes);
-      setMessage({ type: "success", text: t("success.deleted") });
-      setShowResetModal(false); setConfirmText("");
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: t("common.error") });
-    } finally { setResetting(false); }
+    }, { success: t("success.deleted") });
+    if (!result.ok) return;
+    setSheet(null);
+    onDataChange?.(); // totals, jolly and picks changed for everyone
   };
+
+  const backupDate = (b) => b?.metadata?.timestamp?.toDate?.() || new Date();
+  const backupCounts = (b) => [
+    b?.metadata?.totalRaces || b?.races?.length || 0,
+    b?.metadata?.totalParticipants || b?.ranking?.length || 0,
+  ];
+
+  const sheetBackup = sheet?.backup;
+  const [sheetRaces, sheetPlayers] = backupCounts(sheetBackup);
 
   return (
     <>
-      {message && (
-        <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2 mb-3">
-          {message.text}
-        </Alert>
+      {/* ── Manual backup ── */}
+      <AdminNote>{t("admin.backupDescription")}</AdminNote>
+      <BusyButton className="w-100 mb-4" busy={busy === "backup"} disabled={Boolean(busy)} onClick={handleCreateBackup}>
+        {t("admin.createManualBackup")}
+      </BusyButton>
+
+      {/* ── Saved backups ── */}
+      <SectionTitle
+        action={
+          <BusyButton variant="link" className="admin-btn-quiet" busy={loadingBackups} onClick={loadBackups}>
+            {t("admin.refresh")}
+          </BusyButton>
+        }
+      >
+        {t("admin.savedBackups")} · {backups.length}
+      </SectionTitle>
+
+      {loadingBackups && !backups.length ? (
+        <div className="text-center py-4"><LogoLoader /></div>
+      ) : backups.length === 0 ? (
+        <AdminNote>{t("admin.noBackupsAvailable")}</AdminNote>
+      ) : (
+        <AdminList label={t("admin.savedBackups")}>
+          {backups.map((backup) => {
+            const [races, players] = backupCounts(backup);
+            const type = backup.metadata?.type || "manual";
+            return (
+              <AdminRow
+                key={backup.id}
+                title={dateTime(backupDate(backup))}
+                meta={
+                  <>
+                    <StatusPill compact tone={typeTone(type)} label={type} />
+                    <span className="admin-row-sub">
+                      {races} {t("formations.races").toLowerCase()} · {players} {t("admin.participants").toLowerCase()}
+                    </span>
+                  </>
+                }
+                aside={
+                  <Dropdown align="end">
+                    <Dropdown.Toggle as="button" type="button" className="admin-icon-btn admin-menu-toggle"
+                      aria-label={`${t("common.actions")} · ${dateTime(backupDate(backup))}`} disabled={Boolean(busy)}>
+                      <Icon name="more" size={20} />
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="admin-menu">
+                      <Dropdown.Item as="button" onClick={() => downloadBackupAsJSON(backup, backup.id)}>
+                        {t("admin.downloadBackup")}
+                      </Dropdown.Item>
+                      <Dropdown.Item as="button" onClick={() => setSheet({ kind: "restore", backup })}>
+                        {t("admin.restoreBackup")}
+                      </Dropdown.Item>
+                      <Dropdown.Item as="button" className="is-destructive" onClick={() => setSheet({ kind: "delete", backup })}>
+                        {t("common.delete")}
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown>
+                }
+              />
+            );
+          })}
+        </AdminList>
       )}
 
-      {/* ── Backup Section ── */}
-      <div className="mb-4">
-        <h6 className="mb-2 fw-bold" style={{ color: "var(--text-primary)" }}>
-          {t("admin.backupDatabase")}
-        </h6>
-        <div className="admin-box">
-          <p className="small text-muted mb-3">{t("admin.backupDescription")}</p>
-          <Button variant="danger" size="sm" className="w-100" onClick={handleCreateBackup} disabled={backingUp}>
-            {backingUp ? <><LogoLoader size="sm" className="me-2" />{t("admin.creatingBackup")}</> : t("admin.createManualBackup")}
-          </Button>
-        </div>
-      </div>
+      {/* ── Reset (to be replaced by PR #80's «Nuova stagione») ── */}
+      <SectionTitle>{t("admin.resetAll")}</SectionTitle>
+      <AdminNote>{t("admin.confirmReset")}</AdminNote>
+      <BusyButton danger className="w-100" disabled={Boolean(busy)} onClick={() => setSheet({ kind: "reset" })}>
+        {t("admin.resetAll")}
+      </BusyButton>
 
-      {/* ── Saved Backups ── */}
-      <div className="mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)" }}>
-            {t("admin.savedBackups")}
-            <Badge bg="secondary" className="ms-2" style={{ fontSize: "0.7rem", verticalAlign: "middle" }}>
-              {backups.length}
-            </Badge>
-          </h6>
-          <Button size="sm" variant="outline-secondary" onClick={loadBackups} disabled={loadingBackups}>
-            {loadingBackups ? <LogoLoader size="sm" /> : t("admin.refresh")}
-          </Button>
-        </div>
-
-        {loadingBackups ? (
-          <div className="text-center py-4"><LogoLoader /></div>
-        ) : backups.length === 0 ? (
-          <div className="admin-empty">
-            {t("admin.noBackupsAvailable")}
-          </div>
-        ) : (
-          <ListGroup variant="flush" className="admin-list">
-            {backups.map((backup) => {
-              const timestamp = backup.metadata?.timestamp?.toDate?.() || new Date();
-              return (
-                <ListGroup.Item key={backup.id} className="px-3 py-2">
-                  <div className="d-flex align-items-center gap-2 mb-1">
-                    <Badge bg={backup.metadata?.type === "manual" ? "success" : "primary"} style={{ fontSize: "0.6rem" }}>
-                      {backup.metadata?.type || "manual"}
-                    </Badge>
-                    <small className="text-muted">{timestamp.toLocaleString("it-IT", { timeZone: timezone })}</small>
-                  </div>
-                  <div className="small text-muted mb-2">
-                    {backup.metadata?.totalRaces || backup.races?.length || 0} {t("formations.races").toLowerCase()} · {backup.metadata?.totalParticipants || backup.ranking?.length || 0} {t("admin.participants").toLowerCase()}
-                  </div>
-                  <div className="d-flex flex-wrap gap-1">
-                    <Button size="sm" variant="outline-primary" className="py-0 px-2"
-                      onClick={() => downloadBackupAsJSON(backup, backup.id)} style={{ fontSize: "0.7rem" }}>
-                      {t("admin.downloadBackup")}
-                    </Button>
-                    <Button size="sm" variant="outline-warning" className="py-0 px-2"
-                      onClick={() => { setSelectedBackup(backup); setConfirmText(""); setShowRestoreModal(true); }}
-                      style={{ fontSize: "0.7rem" }}>
-                      {t("admin.restore")}
-                    </Button>
-                    <Button size="sm" variant="outline-danger" className="py-0 px-2"
-                      onClick={() => handleDeleteBackup(backup.id)} style={{ fontSize: "0.7rem" }}>
-                      {t("common.delete")}
-                    </Button>
-                  </div>
-                </ListGroup.Item>
-              );
-            })}
-          </ListGroup>
+      {/* ── Confirmation sheet ── */}
+      <AdminSheet
+        show={Boolean(sheet)}
+        onHide={() => setSheet(null)}
+        busy={Boolean(busy)}
+        title={sheet?.kind === "restore" ? t("admin.restoreDatabase") : sheet?.kind === "delete" ? t("adminHub.deleteBackup") : t("admin.resetAll")}
+      >
+        {sheet?.kind === "restore" && (
+          <ConfirmStep
+            level={3}
+            word="RESTORE"
+            summary={
+              <>
+                <p><strong>{t("admin.irreversibleWarning")}</strong><br />{t("admin.restoreWarningDescription")}</p>
+                <SummaryList items={[
+                  [t("admin.backupType"), sheetBackup?.metadata?.type || "manual"],
+                  [t("admin.creationDate"), dateTime(backupDate(sheetBackup))],
+                  [t("admin.racesCount"), sheetRaces],
+                  [t("admin.participantsCount"), sheetPlayers],
+                ]} />
+              </>
+            }
+            verb={t("adminHub.restoreFrom", { date: dateTime(backupDate(sheetBackup)) })}
+            busy={busy === "restore"}
+            onConfirm={handleRestore}
+            onBack={() => setSheet(null)}
+          />
         )}
-      </div>
-
-      {/* ── Reset Section ── */}
-      <div>
-        <h6 className="mb-2 fw-bold text-danger">{t("admin.resetAll")}</h6>
-        <div className="admin-box">
-          <p className="small text-muted mb-3">{t("admin.confirmReset")}</p>
-          <Button variant="outline-danger" size="sm" className="w-100" onClick={() => { setResetType("all"); setConfirmText(""); setShowResetModal(true); }}>
-            {t("admin.resetAll")}
-          </Button>
-        </div>
-      </div>
-
-      {/* ── Reset Modal ── */}
-      <Modal show={showResetModal} onHide={() => !resetting && setShowResetModal(false)} centered size="sm">
-        <Modal.Header closeButton={!resetting}>
-          <Modal.Title className="fs-6">{t("admin.resetAll")}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p className="small text-muted">{t("admin.confirmReset")}</p>
-          <Form.Group>
-            <Form.Label className="small fw-semibold">{t("admin.typeResetToConfirm")}</Form.Label>
-            <Form.Control type="text" size="sm" value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)} placeholder="RESET" disabled={resetting} />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => setShowResetModal(false)} disabled={resetting}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="danger" size="sm" onClick={handleReset} disabled={resetting || confirmText !== "RESET"}>
-            {resetting ? <LogoLoader size="sm" /> : t("common.confirm")}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      {/* ── Restore Modal ── */}
-      <Modal show={showRestoreModal} onHide={() => !restoring && setShowRestoreModal(false)} centered>
-        <Modal.Header closeButton={!restoring}>
-          <Modal.Title className="fs-6">{t("admin.restoreDatabase")}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Alert variant="danger" className="py-2 small">
-            <strong>{t("admin.irreversibleWarning")}</strong>
-            <br />{t("admin.restoreWarningDescription")}
-          </Alert>
-
-          {selectedBackup && (
-            <>
-              <div className="admin-inset mb-3">
-                <div className="d-flex justify-content-between mb-1">
-                  <span className="text-muted">{t("admin.backupType")}:</span>
-                  <Badge bg={selectedBackup.metadata?.type === "manual" ? "success" : "primary"} style={{ fontSize: "0.6rem" }}>
-                    {selectedBackup.metadata?.type || "manual"}
-                  </Badge>
-                </div>
-                <div className="d-flex justify-content-between mb-1">
-                  <span className="text-muted">{t("admin.creationDate")}:</span>
-                  <span>{(selectedBackup.metadata?.timestamp?.toDate?.() || new Date()).toLocaleString("it-IT", { timeZone: timezone })}</span>
-                </div>
-                <div className="d-flex justify-content-between mb-1">
-                  <span className="text-muted">{t("admin.racesCount")}:</span>
-                  <span>{selectedBackup.metadata?.totalRaces || selectedBackup.races?.length || 0}</span>
-                </div>
-                <div className="d-flex justify-content-between">
-                  <span className="text-muted">{t("admin.participantsCount")}:</span>
-                  <span>{selectedBackup.metadata?.totalParticipants || selectedBackup.ranking?.length || 0}</span>
-                </div>
-              </div>
-
-              <Form.Group>
-                <Form.Label className="small fw-semibold">{t("admin.typeRestoreToConfirm")}</Form.Label>
-                <Form.Control type="text" size="sm" value={confirmText}
-                  onChange={(e) => setConfirmText(e.target.value)} placeholder="RESTORE" disabled={restoring} autoComplete="off" />
-              </Form.Group>
-            </>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => { setShowRestoreModal(false); setConfirmText(""); }} disabled={restoring}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="warning" size="sm" onClick={handleRestore} disabled={restoring || confirmText !== "RESTORE"}>
-            {restoring ? <><LogoLoader size="sm" className="me-2" />{t("admin.restoring")}</> : t("admin.restoreBackup")}
-          </Button>
-        </Modal.Footer>
-      </Modal>
+        {sheet?.kind === "delete" && (
+          <ConfirmStep
+            summary={
+              <>
+                <p>{t("admin.confirmDeleteBackup")}</p>
+                <SummaryList items={[
+                  [t("admin.creationDate"), dateTime(backupDate(sheetBackup))],
+                  [t("admin.backupType"), sheetBackup?.metadata?.type || "manual"],
+                ]} />
+              </>
+            }
+            verb={t("adminHub.deleteBackupOf", { date: dateTime(backupDate(sheetBackup)) })}
+            busy={busy === "delete"}
+            onConfirm={() => handleDeleteBackup(sheetBackup.id)}
+            onBack={() => setSheet(null)}
+          />
+        )}
+        {sheet?.kind === "reset" && (
+          <ConfirmStep
+            level={3}
+            word="RESET"
+            summary={<p>{t("adminHub.resetSummary")}</p>}
+            verb={t("admin.resetAll")}
+            busy={busy === "reset"}
+            onConfirm={handleReset}
+            onBack={() => setSheet(null)}
+          />
+        )}
+      </AdminSheet>
     </>
   );
 }
 
 DatabaseReset.propTypes = {
-  participants: PropTypes.arrayOf(PropTypes.object).isRequired,
-  races: PropTypes.arrayOf(PropTypes.object).isRequired,
-  onDataChange: PropTypes.func.isRequired,
-};
+  onDataChange: PropTypes.func };

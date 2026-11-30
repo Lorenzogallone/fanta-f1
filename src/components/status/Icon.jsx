@@ -56,6 +56,16 @@ const PATHS = {
       <path d="M5 4h13l-2 4 2 4H5" />
     </>
   ),
+  // Admin rows and menus
+  "chevron-right": <path d="m9 5 7 7-7 7" />,
+  "chevron-left": <path d="m15 5-7 7 7 7" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
+  unlock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+    </>
+  ),
 };
 
 /** Names accepted by <Icon name /> */

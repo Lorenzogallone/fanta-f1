@@ -27,8 +27,8 @@ summary,
 }
 
 /* ---------- Form controls: 16px on phones ----------
-   iOS Safari zooms the page when a focused field is under 16px (the admin
-   pages use size="sm" inputs). Text size only; padding is left as it is.
+   iOS Safari zooms the page when a focused field is under 16px (any
+   size="sm" input). Text size only; padding is left as it is.
    Large (-lg) controls keep their bigger size. */
 @media (max-width: 991.98px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.form-control-lg),
@@ -58,21 +58,6 @@ summary,
 .tour.tour.is-centered .tour-card {
   max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
-}
-
-/* Full-screen loader while points are calculated (CalculatePoints.jsx) */
-.calc-saving-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background-color: rgba(0, 0, 0, 0.88);
-  color: #fff;
-  overscroll-behavior: contain;
 }
 
 /* Bootstrap modals: keep the dialog off the notch and the home bar, and the
