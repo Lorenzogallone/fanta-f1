@@ -12,7 +12,7 @@ import { useWarm } from "../hooks/useWarm";
 import { loadParticipant, loadStatistics, participantKey } from "../services/warmup";
 import { error as logError } from "../utils/logger";
 import PlayerStatsView from "../components/PlayerStatsView";
-import LogoLoader from "../components/LogoLoader";
+import { PlayerSkeleton } from "../components/PageSkeletons";
 
 /**
  * Participant detail page showing complete user profile and statistics
@@ -80,9 +80,7 @@ export default function ParticipantDetail() {
   // Show spinner only while loading participant basic info
   if (loadingParticipant) {
     return (
-      <Container className="py-5 text-center">
-        <LogoLoader label={t("common.loading")} />
-      </Container>
+      <PlayerSkeleton />
     );
   }
 

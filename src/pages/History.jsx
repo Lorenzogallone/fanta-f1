@@ -21,7 +21,7 @@ import { loadRaces, loadChampionship, loadDeadlineMs, watchRanking } from "../se
 import { error } from "../utils/logger";
 import "../styles/cards.css";
 import "../styles/results.css";
-import LogoLoader from "../components/LogoLoader";
+import { HistorySkeleton } from "../components/PageSkeletons";
 import { Delta, Icon } from "../components/status";
 
 /**
@@ -185,9 +185,7 @@ export default function History() {
 
   if (loading)
     return (
-      <div className="py-5 text-center">
-        <LogoLoader />
-      </div>
+      <HistorySkeleton />
     );
   if (errorState)
     return (

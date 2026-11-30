@@ -23,6 +23,7 @@ import {
 import { CIRCUIT_FACTS, COUNTRY_FLAGS } from "../data/circuits";
 import { error } from "../utils/logger";
 import { StatusDot, StatusPill } from "../components/status";
+import { RaceDetailSkeleton } from "../components/PageSkeletons";
 import "../styles/cards.css";
 import "../styles/racedetail.css";
 
@@ -132,7 +133,7 @@ export default function RaceDetail() {
     ].filter((s) => s && s.at).sort((a, b) => a.at - b.at);
   }, [race, info]);
 
-  if (!races) return null;
+  if (!races) return <RaceDetailSkeleton />;
   if (!race) {
     return (
       <div className="fx race-page">

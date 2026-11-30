@@ -9,6 +9,7 @@ import PropTypes from "prop-types";
 import { Row, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
+import { HomeSkeleton } from "../components/PageSkeletons";
 import SeasonRecap from "../components/SeasonRecap";
 import LastRaceRecap from "../components/LastRaceRecap";
 import { useLanguage } from "../hooks/useLanguage";
@@ -267,7 +268,8 @@ export default function Home() {
 
   // Calendar and live ranking from the warm-up cache (there at first render, refreshed in the background)
   const races = useWarm("races") || EMPTY;
-  const ranking = useWarm("ranking") || EMPTY;
+  const warmRanking = useWarm("ranking");
+  const ranking = warmRanking || EMPTY;
   useEffect(() => {
     loadRaces(true).catch(error);
     watchRanking();
@@ -313,6 +315,9 @@ export default function Home() {
     }
     return null;
   }, [ranking, user?.uid]);
+
+  // First load (standings not there yet): placeholders shaped like the page
+  if (warmRanking == null) return <HomeSkeleton />;
 
   const links = [
     { to: "/history", title: t("nav.history"), text: t("home.fantaResultsHint") },
