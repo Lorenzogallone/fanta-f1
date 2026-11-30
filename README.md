@@ -150,7 +150,7 @@ Administrators have full access to all features through a comprehensive admin da
 - **Automatic result fetching** from Ergast F1 API
 - **Manual result entry** with podium selection dropdowns
 - **One-click calculation** for race points
-- **Definitive standings**: full final drivers/constructors standings and prizes, saved as a draft and then published (runs the championship calculation, freezes the fanta ranking, notifies players)
+- **Definitive standings**: top 3 drivers/constructors (prefilled from the F1 standings) and prizes, then publish (runs the championship calculation, freezes the fanta ranking, notifies players)
 - **Automatic backup** before each calculation
 - **Double points** automatic detection for final race
 - **29→30 rule** automatic joker assignment
