@@ -316,6 +316,7 @@
 
 .admin-page .admin-row-num {
   margin-left: 0.4rem;
+  white-space: nowrap; /* «#27» never splits when the name wraps */
   font-weight: 500;
   font-size: 0.85rem;
   color: var(--text-secondary);
