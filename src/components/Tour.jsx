@@ -158,8 +158,20 @@ export default function Tour() {
   }, [running]);
 
   const finish = useCallback(() => { markSeen(); setStep(-1); }, []);
-  const next = () => (step >= steps.length - 1 ? finish() : setStep(step + 1));
-  const back = () => setStep(Math.max(0, step - 1));
+  // Targets are checked again at every move: a card that appears late (e.g. the
+  // next-race card after the Home skeleton) gets its step back
+  const move = (dir) => {
+    const list = availableSteps();
+    const from = STEPS.findIndex((st) => st.key === current?.key);
+    let i = from + dir;
+    while (i >= 0 && i < STEPS.length && !list.includes(STEPS[i])) i += dir;
+    if (i >= STEPS.length) { finish(); return; }
+    const target = STEPS[Math.max(0, i)];
+    setSteps(list);
+    setStep(Math.max(0, list.indexOf(target)));
+  };
+  const next = () => (step >= steps.length - 1 ? finish() : move(1));
+  const back = () => move(-1);
 
   useEffect(() => {
     if (!running) return undefined;
