@@ -9,6 +9,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
 import { Icon } from "./status";
@@ -20,7 +21,7 @@ import { Icon } from "./status";
  * @returns {JSX.Element} Championship submissions table
  */
 export default function ChampionshipSubmissions({ refresh, currentUserId = null, deadlineMs = null, showPoints = false }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const { getDriverTeam, getTeamLogo } = useF1Data();
   const [subs, setSubs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -145,7 +146,7 @@ export default function ChampionshipSubmissions({ refresh, currentUserId = null,
                           className="d-inline-flex align-items-center me-3"
                           style={{ gap: "0.25rem" }}
                         >
-                          <strong>{i + 1}°</strong>
+                          <strong>{ordinal(i + 1, currentLanguage)}</strong>
                           {logo && (
                             <Image
                               src={logo}
@@ -168,7 +169,7 @@ export default function ChampionshipSubmissions({ refresh, currentUserId = null,
                           className="d-inline-flex align-items-center me-3"
                           style={{ gap: "0.25rem" }}
                         >
-                          <strong>{i + 1}°</strong>
+                          <strong>{ordinal(i + 1, currentLanguage)}</strong>
                           {logo && (
                             <Image
                               src={logo}

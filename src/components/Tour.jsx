@@ -52,16 +52,22 @@ function findTarget(selectors = []) {
   return null;
 }
 
+/** Steps whose target is on the page now (e.g. no next-race card once the season is over) */
+const availableSteps = () => STEPS.filter((s) => !s.target || findTarget(s.target));
+
 export default function Tour() {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [steps, setSteps] = useState(STEPS);
   const [step, setStep] = useState(-1); // -1: not running
   const [rect, setRect] = useState(null);
 
   const running = step >= 0;
-  const current = running ? STEPS[step] : null;
+  const current = running ? steps[step] : null;
+  // Start from the first step, skipping the ones without a target
+  const begin = useCallback(() => { setSteps(availableSteps()); setStep(0); }, []);
 
   // Start once, on the Home, after the splash (also right after the login, when
   // the route changes to the Home); or on request from the settings
@@ -77,7 +83,7 @@ export default function Tour() {
       const go = () => {
         if (isMomentOpen()) window.addEventListener(MOMENTS_IDLE_EVENT, later, { once: true });
         else if (document.querySelector(".season-recap")) window.addEventListener("fantaf1:season-recap-closed", later, { once: true });
-        else setTimeout(() => setStep(0), 400);
+        else setTimeout(begin, 400);
       };
       setTimeout(go, 700);
     };
@@ -87,17 +93,28 @@ export default function Tour() {
     }
     start();
     return undefined;
-  }, [user, loading, onHome]);
+  }, [user, loading, onHome, begin]);
+
+  // The season recap showed up after the tour started: step aside, start over once it is closed
+  useEffect(() => {
+    if (!running) return undefined;
+    const onRecap = () => {
+      setStep(-1);
+      window.addEventListener("fantaf1:season-recap-closed", () => setTimeout(begin, 700), { once: true });
+    };
+    window.addEventListener("fantaf1:season-recap-open", onRecap);
+    return () => window.removeEventListener("fantaf1:season-recap-open", onRecap);
+  }, [running, begin]);
 
   useEffect(() => {
     const onRequest = () => {
       if (!onHome) navigate("/");
       startedRef.current = true;
-      setTimeout(() => setStep(0), 700);
+      setTimeout(begin, 700);
     };
     window.addEventListener("fantaf1:tour-start", onRequest);
     return () => window.removeEventListener("fantaf1:tour-start", onRequest);
-  }, [onHome, navigate]);
+  }, [onHome, navigate, begin]);
 
   // Measure the target of the current step (and follow resizes / scrolls)
   const measure = useCallback(() => {
@@ -141,7 +158,7 @@ export default function Tour() {
   }, [running]);
 
   const finish = useCallback(() => { markSeen(); setStep(-1); }, []);
-  const next = () => (step >= STEPS.length - 1 ? finish() : setStep(step + 1));
+  const next = () => (step >= steps.length - 1 ? finish() : setStep(step + 1));
   const back = () => setStep(Math.max(0, step - 1));
 
   useEffect(() => {
@@ -180,9 +197,9 @@ export default function Tour() {
 
   if (!running) return null;
 
-  const isLast = step === STEPS.length - 1;
+  const isLast = step === steps.length - 1;
   const centered = !current.target || !rect;
-  const total = STEPS.length;
+  const total = steps.length;
 
   return createPortal(
     <div
@@ -212,7 +229,7 @@ export default function Tour() {
 
         <div className="tour-card-foot">
           <span className="tour-dots" aria-label={`${step + 1}/${total}`}>
-            {STEPS.map((s, i) => <span key={s.key} className={`tour-dot${i === step ? " is-on" : ""}`} />)}
+            {steps.map((s, i) => <span key={s.key} className={`tour-dot${i === step ? " is-on" : ""}`} />)}
           </span>
           <span className="tour-actions">
             {!isLast && (

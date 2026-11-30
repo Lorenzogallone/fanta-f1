@@ -349,7 +349,6 @@ export default function ProfilePage() {
                   onChange={handleNicknameChange}
                   required
                   isInvalid={!!nicknameError}
-                  style={{ borderColor: accentColor }}
                 />
                 {nicknameChecking && (
                   <LogoLoader
@@ -440,7 +439,7 @@ export default function ProfilePage() {
           >
             {TIMEZONE_OPTIONS.map((tz) => (
               <option key={tz.value} value={tz.value}>
-                {tz.flag} {tz.label}
+                {tz.flag} {currentLanguage === "en" ? tz.labelEn : tz.label}
               </option>
             ))}
           </Form.Select>

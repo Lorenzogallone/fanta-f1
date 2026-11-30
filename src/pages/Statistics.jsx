@@ -310,13 +310,14 @@ export default function Statistics() {
     </div>
   );
 
-  const renderLines = () =>
+  // Positions are integers: straight segments, no curve between them
+  const renderLines = (type = "monotone") =>
     orderedPlayers.map((player, idx) => {
       const isMe = player.userId === user?.uid;
       return (
         <Line
           key={player.userId}
-          type="monotone"
+          type={type}
           dataKey={player.name}
           stroke={seriesColor(idx)}
           strokeWidth={isMe ? 3 : 2}
@@ -420,7 +421,13 @@ export default function Statistics() {
                     <LineChart data={pointsChartData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke={gridColor} />
                       <XAxis dataKey="name" {...axisProps} />
-                      <YAxis {...axisProps} width={44} />
+                      {/* Cumulative points: start near the lowest value shown, not at 0 */}
+                      <YAxis
+                        {...axisProps}
+                        width={44}
+                        allowDecimals={false}
+                        domain={[(min) => Math.max(0, Math.floor(min / 10) * 10), (max) => Math.ceil(max / 10) * 10]}
+                      />
                       <Tooltip content={<CustomTooltip />} />
                       <Legend {...legendProps} />
                       {renderLines()}
@@ -442,7 +449,7 @@ export default function Statistics() {
                       />
                       <Tooltip content={<CustomTooltip reversed />} />
                       <Legend {...legendProps} />
-                      {renderLines()}
+                      {renderLines("linear")}
                     </LineChart>
                   </ResponsiveContainer>
                 </ChartCard>

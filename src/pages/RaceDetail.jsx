@@ -12,7 +12,7 @@ import PropTypes from "prop-types";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
-import { useTimezone } from "../hooks/useTimezone";
+import { useTimezone, timezoneLabel } from "../hooks/useTimezone";
 import { useF1Data } from "../hooks/useF1Data";
 import { useRacePhoto } from "../hooks/useRacePhoto";
 import { useWarm } from "../hooks/useWarm";
@@ -192,7 +192,7 @@ export default function RaceDetail() {
       <section className="fx-card race-card">
         <div className="race-card-head">
           <h2 className="fx-card-title">{t("raceDetail.schedule")}</h2>
-          <span className="race-card-hint">{t("raceDetail.timesIn")} {timezone.split("/").pop().replace("_", " ")}</span>
+          <span className="race-card-hint">{t("raceDetail.timesIn")} {timezoneLabel(timezone, currentLanguage, { city: true })}</span>
         </div>
         <ul className="race-sessions">
           {sessions.map((s) => {

@@ -1005,3 +1005,10 @@ body {
     right: calc(var(--sp-16) + 44px + var(--sp-12));
   }
 }
+
+/* Keyboard focus ring for every interactive element without its own
+   (zero specificity: component rules and Bootstrap's focus styles win) */
+:where(a, button, summary, input, select, textarea, [role="button"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 2px;
+}

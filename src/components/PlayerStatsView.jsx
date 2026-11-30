@@ -24,6 +24,7 @@ import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
 import { useCssVars } from "../hooks/useCssVars";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { computeScores } from "../utils/raceScores";
 import { Delta, StatusDot, StatusPill, formatSigned } from "./status";
 import UserAvatar from "./UserAvatar";
@@ -381,7 +382,7 @@ RacesList.propTypes = {
  * Championship tab: top 3 drivers and constructors picked by the player.
  */
 function ChampionshipPicks({ playerData }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   if (playerData.championshipPiloti?.length !== 3) {
     return <div className="fx-card player-empty">{t("participantDetail.noChampionship")}</div>;
   }
@@ -395,7 +396,7 @@ function ChampionshipPicks({ playerData }) {
       </div>
       {playerData.championshipPiloti.map((driver, idx) => (
         <div key={driver} className="player-pick">
-          <span className="player-pick-label">{idx + 1}°</span>
+          <span className="player-pick-label">{ordinal(idx + 1, currentLanguage)}</span>
           <span className="player-pick-driver"><DriverWithLogo name={driver} /></span>
         </div>
       ))}
@@ -406,7 +407,7 @@ function ChampionshipPicks({ playerData }) {
           </div>
           {playerData.championshipCostruttori.map((team, idx) => (
             <div key={team} className="player-pick">
-              <span className="player-pick-label">{idx + 1}°</span>
+              <span className="player-pick-label">{ordinal(idx + 1, currentLanguage)}</span>
               <span className="player-pick-driver"><TeamWithLogo name={team} /></span>
             </div>
           ))}
@@ -498,7 +499,7 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
               <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "var(--fs-12)" }} />
               <Tooltip content={<CustomTooltip />} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="position"
                 name={t("statistics.position")}
                 stroke={accentColor}
@@ -554,7 +555,7 @@ function PlayerStatsView({
   pointsByRace = null, // ranking.pointsByRace — authoritative per-race points
   showCompareLink = false,
 }) {
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState("races");
 
@@ -596,7 +597,7 @@ function PlayerStatsView({
             <div className="player-headline">
               {playerData.position && (
                 <div>
-                  <span className="player-headline-value">{playerData.position}°</span>
+                  <span className="player-headline-value">{ordinal(playerData.position, currentLanguage)}</span>
                   <span className="fx-eyebrow">{t("statistics.position")}</span>
                 </div>
               )}

@@ -15,6 +15,7 @@ import { POINTS } from "../constants/racing";
 import { scoreChampionship } from "../services/scoring";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
+import { ordinal } from "../utils/ordinal";
 import { useAuth } from "../hooks/useAuth";
 import { useWarm } from "../hooks/useWarm";
 import { loadRaces, loadChampionship, loadDeadlineMs, watchRanking } from "../services/warmup";
@@ -113,7 +114,7 @@ PointsBadge.propTypes = {
  */
 export default function History() {
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const { user } = useAuth();
 
   const [errorState, setErrorState] = useState(null);
@@ -235,7 +236,7 @@ export default function History() {
 
   const PickRow = ({ pos, children, pts }) => (
     <div className="res-row">
-      <span className="res-pos">{pos}°</span>
+      <span className="res-pos">{ordinal(pos, currentLanguage)}</span>
       <span className="res-name">{children}</span>
       <PointsBadge pts={pts} />
     </div>
