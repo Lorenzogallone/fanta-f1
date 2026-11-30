@@ -107,7 +107,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
     );
 
   // Render submissions list
-  const headerBase = ["#", t("leaderboard.player"), "P1", "P2", "P3", "J1"];
+  const headerBase = [t("leaderboard.player"), "P1", "P2", "P3", "J1"];
   const headerSprint = ["SP1", "SP2", "SP3", "J SP"];
   const accentColor = "var(--accent-red)";
   const bgCard = "var(--bg-card)";
@@ -127,7 +127,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
 
         {/* Mobile layout - cards */}
         <div className="d-lg-none">
-          {subs.map((s, i) => {
+          {subs.map((s) => {
             const PickLine = ({ label, driver }) => (
               <div className="d-flex justify-content-between align-items-center py-1 border-bottom" style={{ fontSize: "var(--fs-14)" }}>
                 <span className="text-muted">{label}</span>
@@ -142,7 +142,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
                 <Card.Body>
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h6 className="mb-0" style={{ color: accentColor }}>
-                      {i + 1}. {s.user}
+                      {s.user}
                       {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-2" />}
                     </h6>
                   </div>
@@ -185,10 +185,9 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
             </thead>
 
             <tbody>
-              {subs.map((s, i) => {
+              {subs.map((s) => {
                 return (
                   <tr key={s.id}>
-                    <td>{i + 1}</td>
                     <td>
                       {s.user}
                       {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-1" />}
