@@ -589,7 +589,7 @@ export default function FormationApp() {
                 {/* Gara */}
                 <div className="lineup-race">
                   <label className="fx-eyebrow" htmlFor="lineup-race-select">{t("formations.selectRace")}</label>
-                  <Form.Select id="lineup-race-select" className="lineup-race-select" name="raceId" value={form.raceId} onChange={onChangeSimple} required aria-label="Select race to submit formation for">
+                  <Form.Select id="lineup-race-select" className="lineup-race-select" name="raceId" value={form.raceId} onChange={onChangeSimple} required aria-label={t("a11y.selectRaceLineup")}>
                     <option value="">{t("formations.selectRace")}</option>
                     {races.map((r) => {
                       const isLastRace = races.length > 0 && r.round === Math.max(...races.map(x => x.round));
@@ -799,10 +799,10 @@ export default function FormationApp() {
             setShowLateModal(false);
             setSavingMode(null);
             setCurrentLateMode(null);
-          }} aria-label="Cancel late submission">
+          }} aria-label={t("a11y.cancelLate")}>
             {t("common.cancel")}
           </Button>
-          <Button variant="warning" onClick={handleConfirmLateSubmission} aria-label="Confirm late submission with penalty">
+          <Button variant="warning" onClick={handleConfirmLateSubmission} aria-label={t("a11y.confirmLate")}>
             {t("formations.lateConfirm")}
           </Button>
         </Modal.Footer>

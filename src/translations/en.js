@@ -853,6 +853,17 @@ export const en = {
     viewDetails: "View details",
   },
 
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1 home page",
+    selectRaceResults: "Select race to view session results",
+    goToLineup: "Go to the lineup page to submit your lineup",
+    standingsFilter: "Standings filter",
+    selectRaceLineup: "Select the race to submit your lineup for",
+    cancelLate: "Cancel late submission",
+    confirmLate: "Confirm late submission with penalty",
+  },
+
   // Language names
   languages: {
     it: "Italiano",

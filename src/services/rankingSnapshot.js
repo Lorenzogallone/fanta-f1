@@ -1,9 +1,9 @@
 /**
  * Ranking Snapshot Service
- * Manages historical snapshots of leaderboard for tracking position changes
+ * Saves historical snapshots of the leaderboard (rankingHistory)
  */
 
-import { collection, getDocs, setDoc, doc, query, orderBy, limit, Timestamp } from "firebase/firestore";
+import { collection, getDocs, setDoc, doc, query, orderBy, Timestamp } from "firebase/firestore";
 import { db } from "./firebase";
 import { log, error } from "../utils/logger";
 
@@ -52,53 +52,4 @@ export async function saveRankingSnapshot(type = "race", raceId = null) {
     error("❌ Error saving ranking snapshot:", err);
     throw err;
   }
-}
-
-/**
- * Retrieves the most recent ranking snapshot
- * @returns {Promise<Object|null>} Snapshot object or null if none exists
- */
-export async function getLastRankingSnapshot() {
-  try {
-    const historyQuery = query(
-      collection(db, "rankingHistory"),
-      orderBy("createdAt", "desc"),
-      limit(1)
-    );
-    const historySnap = await getDocs(historyQuery);
-
-    if (historySnap.empty) {
-      return null;
-    }
-
-    const lastDoc = historySnap.docs[0];
-    return {
-      id: lastDoc.id,
-      ...lastDoc.data(),
-    };
-  } catch (err) {
-    error("❌ Error fetching last snapshot:", err);
-    return null;
-  }
-}
-
-/**
- * Calculates position change between current and previous snapshot
- * @param {string} userId - User ID
- * @param {number} currentPosition - Current position in ranking
- * @param {Array} previousSnapshot - Previous snapshot array
- * @returns {number} Positions gained (positive) or lost (negative), 0 if unchanged or no snapshot
- */
-export function calculatePositionChange(userId, currentPosition, previousSnapshot) {
-  if (!previousSnapshot || !Array.isArray(previousSnapshot)) {
-    return 0;
-  }
-
-  const previousEntry = previousSnapshot.find(entry => entry.userId === userId);
-
-  if (!previousEntry) {
-    return 0;
-  }
-
-  return previousEntry.position - currentPosition;
 }

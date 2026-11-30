@@ -52,7 +52,7 @@ export default function Navigation() {
           to="/"
           className="navbar-brand logo-wrapper d-flex align-items-center mx-auto ms-lg-0 me-lg-0"
           style={{ textDecoration: "none" }}
-          aria-label="Fanta F1 home page"
+          aria-label={t("a11y.homePage")}
         >
           <img
             src={isDark ? "/FantaF1_Logo_dark.webp" : "/FantaF1_Logo.webp"}

@@ -853,6 +853,17 @@ export const it = {
     viewDetails: "Vedi dettagli",
   },
 
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1, pagina iniziale",
+    selectRaceResults: "Scegli la gara di cui vedere i risultati",
+    goToLineup: "Vai alla pagina formazioni per schierare",
+    standingsFilter: "Filtro classifica",
+    selectRaceLineup: "Scegli la gara per cui schierare la formazione",
+    cancelLate: "Annulla l'invio in ritardo",
+    confirmLate: "Conferma l'invio in ritardo con penalità",
+  },
+
   // Language names
   languages: {
     it: "Italiano",

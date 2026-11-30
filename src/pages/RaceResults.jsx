@@ -624,7 +624,7 @@ export default function RaceResults() {
               className="res-select"
               value={selectedRaceId || ""}
               onChange={(e) => handleRaceChange(e.target.value)}
-              aria-label="Select race to view session results"
+              aria-label={t("a11y.selectRaceResults")}
             >
               <option value="">{t("raceResults.chooseRace")}</option>
               {races.map((race) => (
@@ -664,7 +664,7 @@ export default function RaceResults() {
                 size="sm"
                 className="res-cta-btn"
                 onClick={() => navigate("/lineup")}
-                aria-label="Go to formation page to submit lineup"
+                aria-label={t("a11y.goToLineup")}
               >
                 {t("raceResults.goToFormation")}
               </Button>
@@ -734,7 +734,7 @@ export default function RaceResults() {
           </div>
         ) : (
           <>
-            <div className="fx-segmented is-small mb-3" role="group" aria-label="Standings filter">
+            <div className="fx-segmented is-small mb-3" role="group" aria-label={t("a11y.standingsFilter")}>
               {[
                 { key: "5", label: "Top 5" },
                 { key: "10", label: "Top 10" },
