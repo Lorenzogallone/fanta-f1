@@ -11,9 +11,10 @@ import { log, error } from "../utils/logger";
  * Saves current ranking snapshot to history
  * @param {string} type - Snapshot type: "race" or "championship"
  * @param {string} raceId - Race ID (optional, only for type="race")
+ * @param {Object} [extra] - Extra fields stored on the snapshot (e.g. { season, final })
  * @returns {Promise<string>} Snapshot ID
  */
-export async function saveRankingSnapshot(type = "race", raceId = null) {
+export async function saveRankingSnapshot(type = "race", raceId = null, extra = {}) {
   try {
     const rankingQuery = query(
       collection(db, "ranking"),
@@ -44,6 +45,7 @@ export async function saveRankingSnapshot(type = "race", raceId = null) {
       createdAt: Timestamp.now(),
       type,
       raceId: raceId || null,
+      ...extra,
     });
 
     log(`✅ Ranking snapshot saved: ${snapshotId}`);

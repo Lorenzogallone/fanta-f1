@@ -63,6 +63,8 @@ At the end of the season, the same points as races are awarded:
 - Guess 3rd driver/constructor: 8 points
 - The 29→30 rule also applies here!
 
+**Definitive standings.** At the end of the season the admin enters the full final drivers' and constructors' standings (prefilled from Jolpica, editable by hand) and the optional prizes for the top 3, saves them as a draft (hidden from players) and then publishes them. Publishing scores the championship formations against the **top 3** of those standings with the rules above, freezes the final fanta ranking and closes the season; players get a push notification and a season recap on Home. Publishing again is safe: only the difference is applied, so points and jokers are never counted twice, and the notification is sent once. From the first saved draft the players' championship formations are locked (enforced by the security rules).
+
 ### 🏁 Last Race - Double Points
 For the last race of the season, **all points are doubled**:
 - Main race: 24, 20, 16 points (instead of 12, 10, 8)
@@ -147,7 +149,8 @@ Administrators have full access to all features through a comprehensive admin da
 #### **🧮 Points Calculation**
 - **Automatic result fetching** from Ergast F1 API
 - **Manual result entry** with podium selection dropdowns
-- **One-click calculation** for race or championship points
+- **One-click calculation** for race points
+- **Definitive standings**: full final drivers/constructors standings and prizes, saved as a draft and then published (runs the championship calculation, freezes the fanta ranking, notifies players)
 - **Automatic backup** before each calculation
 - **Double points** automatic detection for final race
 - **29→30 rule** automatic joker assignment
@@ -416,6 +419,26 @@ Championship results:
   }
 }
 ```
+
+### Collection: `seasons`
+One document per season (`seasons/2026`), written by the admin's "Final standings" section. Readable by players only once published:
+```json
+{
+  "year": 2026,
+  "status": "published",           // "draft" (admins only) | "published"
+  "driverStandings": ["Driver 1", "Driver 2", "..."],
+  "constructorStandings": ["Team 1", "Team 2", "..."],
+  "prizes": { "first": 100, "second": null, "third": null },  // optional, editable after publishing
+  "fantaRanking": [{ "userId": "uid", "name": "Name", "points": 245, "position": 1 }],
+  "publishedAt": Timestamp,        // first publish
+  "lastPublishedAt": Timestamp,
+  "pendingChanges": false          // standings saved after publishing, not yet applied
+}
+```
+Publishing also sets `config/season.status = "finalPublished"`.
+
+### Push notifications after a calculation
+A Cloud Function (`notifyOnRankingSnapshot`, `functions/rankingNotifications.js`) runs when a `rankingHistory` snapshot is created: after a race calculation each player gets their points, new position and change (link to the race); after the final standings are published each player gets their final position and prize (link to the recap on Home). Each is sent once (`notificationsSent/{year}_{raceId}_calculated`, `{year}_championship_final`) and respects `users.notificationPrefs` and `users.language`.
 
 ## 🎯 Game Rules
 

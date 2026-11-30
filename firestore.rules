@@ -116,7 +116,8 @@ service cloud.firestore {
         // new players get empty picks (AuthContext DEFAULT_RANKING): always ok
         && ((d.get('championshipPiloti', []).size() == 0
              && d.get('championshipCostruttori', []).size() == 0)
-            || beforeChampionshipDeadline());
+            // before the deadline (Fase 0) and not locked by the final standings (Fase 1)
+            || (beforeChampionshipDeadline() && !championshipPicksLocked()));
     }
 
     /* Championship picks deadline: config/championship.deadlineOverride (set
@@ -144,7 +145,29 @@ service cloud.firestore {
         && (!changed.hasAny(['championshipPiloti', 'championshipCostruttori'])
             || beforeChampionshipDeadline())
         // jolly: only through the double joker ledger (see validJollyChange)
-        && (!changed.hasAny(['jolly', 'jolly2Races']) || validJollyChange());
+        && (!changed.hasAny(['jolly', 'jolly2Races']) || validJollyChange())
+        // Fase 1: championship picks are frozen once the final standings exist
+        && (!changed.hasAny(['championshipPiloti', 'championshipCostruttori'])
+            || !championshipPicksLocked());
+    }
+
+    /* Fase 1: championship picks lock.
+     * - config/championship.picksLockedSeason == config/season.currentSeason
+     *   (fallback 2026): set by the admin when saving or publishing the final
+     *   standings, so picks can't be changed to the known F1 top 3 before the
+     *   publish scores them. A new season (currentSeason + 1) unlocks them.
+     * - config/championship.deadlineOverride, when set, is enforced too (same
+ *   cutoff as ChampionshipForm, plus 1 minute of clock tolerance).
+     */
+    function championshipPicksLocked() {
+      let cfgPath = /databases/$(database)/documents/config/championship;
+      let seasonPath = /databases/$(database)/documents/config/season;
+      let current = exists(seasonPath) ? get(seasonPath).data.get('currentSeason', 2026) : 2026;
+      let cfg = exists(cfgPath) ? get(cfgPath).data : {};
+      // compared as strings: a season stored as "2026" still matches 2026
+      return string(cfg.get('picksLockedSeason', 0)) == string(current)
+        || (cfg.get('deadlineOverride', null) is timestamp
+            && request.time > cfg.get('deadlineOverride', null) + duration.value(1, 'm'));
     }
 
     /* Double joker ledger: ranking.jolly2Races = { raceId: true } for every
@@ -278,6 +301,24 @@ service cloud.firestore {
         && (request.resource.data.mode == 'none'
             || (request.resource.data.dataUrl is string
                 && request.resource.data.dataUrl.size() < 950000));
+    }
+
+    /* ===================== FASE 1: CLASSIFICA FINALE (SEASONS) ===========
+     * Documento: /seasons/{year} (solo il documento, non le subcollection:
+     * quelle hanno regole proprie)
+     * Classifica definitiva piloti/costruttori, premi, classifica fanta
+     * congelata. Bozza ("draft") visibile solo agli admin; pubblicata
+     * ("published") leggibile da tutti gli utenti autenticati. Un documento
+     * mancante è leggibile (risulta inesistente). Scrittura solo admin: la
+     * pubblicazione esegue il calcolo punti campionato lato admin.
+     * ==================================================================== */
+    match /seasons/{year} {
+      allow read: if isAdmin()
+        || (isAuthenticated()
+            && (resource == null || resource.data.get('status', 'draft') == 'published'));
+      allow create, update: if isAdmin()
+        && request.resource.data.get('status', 'draft') in ['draft', 'published'];
+      allow delete: if isAdmin();
     }
 
     /* ===================== FALLBACK ======================================

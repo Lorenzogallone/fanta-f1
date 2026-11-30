@@ -835,3 +835,6 @@ exports.sendQualiReminderEvening = onSchedule(
   }
 );
 
+
+// Phase 1: "race calculated" / "final standings published" push notifications
+exports.notifyOnRankingSnapshot = require("./rankingNotifications").build({ db, getMessaging, cleanupInvalidTokens }).onRankingSnapshotCreated;

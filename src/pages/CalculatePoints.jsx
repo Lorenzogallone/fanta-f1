@@ -12,15 +12,15 @@ import {
 } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { isLastRace, calculatePointsForRace } from "../services/pointsCalculator";
-import { calculateChampionshipPoints } from "../services/championshipPointsCalculator";
 import { saveRankingSnapshot } from "../services/rankingSnapshot";
 import { fetchRaceResults } from "../services/f1ResultsFetcher";
 import { createAndSaveBackup } from "../services/backupService";
 import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
-import { buildDriverOptions, buildTeamOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
+import { buildDriverOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
+import FinalStandingsManager from "./admin/FinalStandingsManager";
 import Select from "react-select";
 import { useLanguage } from "../hooks/useLanguage";
 import { useTimezone } from "../hooks/useTimezone";
@@ -28,7 +28,7 @@ import { error } from "../utils/logger";
 import { useToast } from "../hooks/useToast";
 import "../styles/customSelect.css";
 import LogoLoader from "../components/LogoLoader";
-import { loadRaces, loadChampionship, loadStatistics } from "../services/warmup";
+import { loadRaces, loadStatistics } from "../services/warmup";
 
 const PTS_MAIN = POINTS.MAIN;
 const PTS_SPRINT = POINTS.SPRINT;
@@ -93,12 +93,11 @@ function CalculatePointsContent() {
   const toast = useToast();
   const { timezone } = useTimezone();
   // Results accept every active driver: a reserve can finish on the podium
-  const { activeDrivers, activeTeams, getDriverTeam, getTeamLogo, getDriverLogo } = useF1Data();
+  const { activeDrivers, getDriverTeam, getTeamLogo, getDriverLogo } = useF1Data();
   const driverOptions = useMemo(
     () => buildDriverOptions(activeDrivers, getDriverTeam, getTeamLogo),
     [activeDrivers, getDriverTeam, getTeamLogo]
   );
-  const constructorOptions = useMemo(() => buildTeamOptions(activeTeams), [activeTeams]);
   const [activeTab, setActiveTab] = useState("race");
   const previewRef = useRef(null);
 
@@ -128,11 +127,6 @@ function CalculatePointsContent() {
   const stateSetters = { setFormRace, setStatus, setFetchingResults, setSubs, setLoadingSubs, setErrSubs, setOfficial };
 
   // Championship state
-  const [formChamp,setFormChamp]   = useState({
-    CP1:null,CP2:null,CP3:null, CC1:null,CC2:null,CC3:null
-  });
-  const [savingChamp,setSavingChamp]=useState(false);
-  const [msgChamp,setMsgChamp]     = useState(null);
   const [champRefresh,setChampRefresh] = useState(0);
 
   /**
@@ -396,42 +390,10 @@ useEffect(() => {
     }finally{ setSavingRace(false); }
   };
 
-  /* ---------------- CHAMPIONSHIP HANDLERS -------------- */
-  const onSelChamp = (sel,f)=>setFormChamp(s=>({...s,[f]:sel}));
+  /* ---------------- CHAMPIONSHIP -------------- */
+  // Championship points are calculated by publishing the definitive standings
   const lastRaceUTCms = races.length ? Math.max(...races.map(r=>r.raceUTC.seconds*1000)) : 0;
   const championshipOpen = nowMS > lastRaceUTCms;
-  const champReady = championshipOpen && Object.values(formChamp).every(Boolean) && !savingChamp;
-
-  const saveChamp = async e=>{
-    e.preventDefault(); if(!champReady) return;
-    setSavingChamp(true); setMsgChamp(null);
-    try{
-      // Results and points are saved together (all-or-nothing)
-      const res = await calculateChampionshipPoints({
-        P1:formChamp.CP1.value,P2:formChamp.CP2.value,P3:formChamp.CP3.value,
-        C1:formChamp.CC1.value,C2:formChamp.CC2.value,C3:formChamp.CC3.value,
-        savedAt:Timestamp.now()
-      });
-      // Save ranking snapshot after championship calculation
-      await saveRankingSnapshot("championship", null);
-      toast.success(res);
-      loadChampionship(true); loadStatistics(true);
-      setShowChampPreview(true);
-      setChampRefresh(Date.now());
-
-      // Create automatic backup after successful calculation (non-blocking)
-      createAndSaveBackup("auto_championship", {
-        createdBy: "auto_calculation",
-        description: "Backup automatico dopo il calcolo campionato"
-      }).catch(err => {
-        // Silent error handling - backup failures don't affect points calculation
-        error("[Backup] Failed to create automatic backup:", err);
-      });
-    }catch(err){
-      error(err);
-      setMsgChamp({variant:"danger",msg: t("calculate.saveError")});
-    }finally{ setSavingChamp(false); }
-  };
 
   /* ---------------- POINTS FUNCTIONS ------------------- */
   const calcMainPts = s=>{
@@ -607,65 +569,13 @@ useEffect(() => {
 
           {/* --------- CHAMPIONSHIP TAB (identical) --------- */}
           <Tab.Pane eventKey="champ">
-            {/* championship section unchanged */}
-            {/* … usa formChamp / saveChamp / msgChamp … */}
             <Row className="justify-content-center">
-              <Col xs={12} lg={8}>
-                <Card className="fx-card calc-card">
-                  <div className="calc-card-head">
-                    <span className="calc-card-title">{t("calculate.calculateChampionshipPoints")}</span>
-                  </div>
-                  <Card.Body>
-                    {!championshipOpen && (
-                      <div className="calc-status is-warning" role="status">{t("calculate.championshipAvailableAfterEnd")}</div>
-                    )}
-                    {msgChamp && (
-                      <Alert variant={msgChamp.variant} onClose={()=>setMsgChamp(null)} dismissible>
-                        {msgChamp.msg}
-                      </Alert>
-                    )}
-
-                    <Form onSubmit={saveChamp}>
-                      <div className="calc-section-title">{t("calculate.drivers")}</div>
-                      {["CP1","CP2","CP3"].map(f=>(
-                        <Form.Group key={f} className="calc-pick">
-                          <Form.Label className="calc-pick-label">{f.replace("CP","P")}</Form.Label>
-                          <Select
-                            options={driverOptions}
-                            value={formChamp[f]}
-                            onChange={sel=>onSelChamp(sel,f)}
-                            isDisabled={!championshipOpen}
-                            classNamePrefix="react-select"
-                            aria-label={`Select driver for championship position ${f.replace("CP","P")}`}
-                          />
-                        </Form.Group>
-                      ))}
-
-                      <div className="calc-section-title mt-3">{t("calculate.constructors")}</div>
-                      {["CC1","CC2","CC3"].map(f=>(
-                        <Form.Group key={f} className="calc-pick">
-                          <Form.Label className="calc-pick-label">{f.replace("CC","C")}</Form.Label>
-                          <Select
-                            options={constructorOptions}
-                            value={formChamp[f]}
-                            onChange={sel=>onSelChamp(sel,f)}
-                            isDisabled={!championshipOpen}
-                            classNamePrefix="react-select"
-                            aria-label={`Select constructor for championship position ${f.replace("CC","C")}`}
-                          />
-                        </Form.Group>
-                      ))}
-
-                      <Button
-                        variant="danger" type="submit" className="w-100 mt-3"
-                        disabled={!champReady}
-                        aria-label={savingChamp ? t("common.loading") : "Calculate and save championship points"}
-                      >
-                        {savingChamp ? t("common.loading") : t("calculate.calculateChampionshipPoints")}
-                      </Button>
-                    </Form>
-                  </Card.Body>
-                </Card>
+              <Col xs={12} lg={10}>
+                {/* Definitive standings: draft → publish (runs the championship calculation) */}
+                <FinalStandingsManager
+                  seasonOver={championshipOpen}
+                  onPublished={() => { setShowChampPreview(true); setChampRefresh(Date.now()); }}
+                />
               </Col>
               {/* ---------- LINEUPS ---------- */}
               <Col xs={12} lg={10}>
