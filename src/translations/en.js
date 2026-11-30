@@ -717,6 +717,19 @@ export const en = {
     raceCancelled: "Race cancelled: cannot submit lineups",
   },
 
+  // Motion: transitions, ranking reveal, lineup and podium moments
+  motion: {
+    rankingUpdated: "Standings updated",
+    movedUp: "up {{n}}",
+    movedDown: "down {{n}}",
+    lockedIn: "Lineup locked in!",
+    sprintLockedIn: "Sprint lineup locked in!",
+    lateNote: "Late submission",
+    tapToClose: "Tap to close",
+    perfectPodium: "Perfect podium!",
+    jollyEarned: "+1 joker earned",
+  },
+
   // Success Messages
   success: {
     saved: "Saved successfully",

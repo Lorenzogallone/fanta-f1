@@ -717,6 +717,19 @@ export const it = {
     raceCancelled: "Gara cancellata: non è possibile inserire formazioni",
   },
 
+  // Motion: transitions, ranking reveal, lineup and podium moments
+  motion: {
+    rankingUpdated: "Classifica aggiornata",
+    movedUp: "salito di {{n}}",
+    movedDown: "sceso di {{n}}",
+    lockedIn: "Formazione bloccata!",
+    sprintLockedIn: "Formazione sprint bloccata!",
+    lateNote: "Consegna in ritardo",
+    tapToClose: "Tocca per chiudere",
+    perfectPodium: "Podio perfetto!",
+    jollyEarned: "+1 jolly guadagnato",
+  },
+
   // Success Messages
   success: {
     saved: "Salvato con successo",
