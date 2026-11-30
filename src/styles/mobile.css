@@ -40,6 +40,25 @@ summary,
 
 /* ---------- Safe area on full-screen layers ---------- */
 
+/* Status-bar strip, for a black-translucent status bar (index.html keeps
+   "default" for now, so on iOS this has height 0 or sits under iOS's own bar):
+   with black-translucent the page draws under the clock. The top bar turns to glass while scrolling, so without
+   this the scrolled content would show under the status bar. An opaque strip
+   as tall as the notch area keeps it the page colour. Height 0 in a browser
+   tab and on devices without a notch. Below modals (1055), so a full-screen
+   sheet's own header covers it. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 1031;
+  background-color: var(--status-bar-bg, var(--bg-primary));
+  pointer-events: none;
+}
+
 /* Moments overlay (Celebration.jsx). Doubled classes: moments.css may load later with a lazy page. */
 .fx-moment.fx-moment {
   padding:
@@ -73,6 +92,26 @@ summary,
 .modal-body,
 .offcanvas-body {
   overscroll-behavior: contain;
+}
+
+/* Full-screen sheets on phones (fullscreen="sm-down", admin sheets): the sheet
+   itself reaches the screen edges, its header and footer pad the notch and the
+   home bar, so the status bar shows the sheet's header instead of the backdrop
+   (matters with the black-translucent status bar). */
+@media (max-width: 575.98px) {
+  .modal:has(> .modal-fullscreen-sm-down) {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .modal .modal-fullscreen-sm-down .modal-header {
+    padding-top: calc(var(--bs-modal-header-padding-y, 1rem) + env(safe-area-inset-top));
+  }
+
+  .modal .modal-fullscreen-sm-down .modal-footer,
+  .modal .modal-fullscreen-sm-down .modal-content > :last-child:not(.modal-footer) {
+    padding-bottom: calc(var(--bs-modal-padding, 1rem) + env(safe-area-inset-bottom));
+  }
 }
 
 /* react-hot-toast container: its inline 16px inset ignores the notch */
