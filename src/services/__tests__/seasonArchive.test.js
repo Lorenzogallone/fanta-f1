@@ -117,14 +117,22 @@ describe.skipIf(!EMULATOR)("new season: archive, verify, clear, switch", () => {
   });
 
   it("clear: interrupted (players frozen meanwhile), copy locked, resume completes and switches to 2027", async () => {
-    await expect(clearAndSwitch(admin, { chunk: 5, onProgress: stopAfter("clear", 2) })).rejects.toThrow("simulated");
-    expect((await getDoc(doc(admin, "config", "season"))).data()).toMatchObject({ currentSeason: 2026, switching: true });
-    // while switching, players can't write their ranking nor create one
-    await expect(updateDoc(doc(player, "ranking", "p2"), { name: "x" })).rejects.toThrow();
-    await expect(setDoc(doc(clientAs("p8"), "ranking", "p8"), {
-      name: "p8", puntiTotali: 0, jolly: 0, usedLateSubmission: false, pointsByRace: {},
-      championshipPiloti: [], championshipCostruttori: [], championshipPts: 0,
-    })).rejects.toThrow();
+    // while the clear runs, players can't write their ranking nor create one
+    const frozen = [];
+    const probe = async (p) => {
+      if (p.step !== "clear" || frozen.length) return;
+      frozen.push(await updateDoc(doc(player, "ranking", "p2"), { name: "x" }).then(() => "allowed", () => "denied"));
+      frozen.push(await setDoc(doc(clientAs("p8"), "ranking", "p8"), {
+        name: "p8", puntiTotali: 0, jolly: 0, usedLateSubmission: false, pointsByRace: {},
+        championshipPiloti: [], championshipCostruttori: [], championshipPts: 0,
+      }).then(() => "allowed", () => "denied"));
+    };
+    const interrupt = stopAfter("clear", 2);
+    await expect(clearAndSwitch(admin, { chunk: 5, onProgress: async (p) => { await probe(p); interrupt(p); } }))
+      .rejects.toThrow("simulated");
+    expect(frozen).toEqual(["denied", "denied"]);
+    // a failed run releases the freeze; the season is not switched yet
+    expect((await getDoc(doc(admin, "config", "season"))).data()).toMatchObject({ currentSeason: 2026, switching: false });
     // copy is locked once clearing started
     await expect(copyAndVerify(admin)).rejects.toThrow(/clearing already started/);
     const res = await clearAndSwitch(admin, { chunk: 5 });
