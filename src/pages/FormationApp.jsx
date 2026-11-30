@@ -7,11 +7,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Container, Row, Col, Form, Button, Alert, Table, Modal } from "react-bootstrap";
 import {
-  collection,
-  query,
-  where,
-  orderBy,
-  getDocs,
   doc,
   getDoc,
   increment,
@@ -24,6 +19,7 @@ import Select from "react-select";
 import { db } from "../services/firebase";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { TIME_CONSTANTS } from "../constants/racing";
+import { loadRaces } from "../services/warmup";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
 import { useThemeColors } from "../hooks/useThemeColors";
@@ -158,17 +154,26 @@ export default function FormationApp() {
         unSub = subscribe("ranking", onRanking);
         if (peek("ranking")) onRanking(peek("ranking"));
 
-        const rsnap = await getDocs(
-          query(collection(db, "races"), where("raceUTC", ">", Timestamp.now()), orderBy("raceUTC", "asc"))
-        );
-        const future = rsnap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((r) => !r.cancelledMain); // exclude fully cancelled races
+        // Calendar from the shared cache at once, then the fresh copy (the
+        // refresh started by loadRaces(true) is still in flight): a changed
+        // deadline or a cancellation shows up without losing the form
+        const upcoming = (list) => {
+          const now = Date.now();
+          return list
+            .filter((r) => r.raceUTC.toMillis() > now)
+            .filter((r) => !r.cancelledMain); // exclude fully cancelled races
+        };
+        const future = upcoming(await loadRaces(true));
         setRaces(future);
         if (future.length) {
           setRace(future[0]);
           setForm((f) => ({ ...f, raceId: future[0].id }));
         }
+        loadRaces().then((fresh) => {
+          const list = upcoming(fresh);
+          setRaces(list);
+          setRace((cur) => (cur && list.find((r) => r.id === cur.id)) || cur);
+        }).catch(error);
       } catch (e) {
         error(e);
         if (e.code === "permission-denied") setPermError(true);

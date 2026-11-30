@@ -16,10 +16,10 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useWarm } from "../hooks/useWarm";
-import { watchRanking, loadStatistics, loadDeadlineMs } from "../services/warmup";
+import { watchRanking, loadStatistics, loadDeadlineMs, loadRaces, loadSubmission } from "../services/warmup";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
@@ -187,39 +187,35 @@ export default function Statistics() {
         setLoadingRaceHistory(true);
 
         // Usa la cache delle gare se già disponibile, altrimenti fetchale una volta sola
+        // Past races from the shared calendar cache, most recent first
         if (!racesCache.current) {
-          const now = Timestamp.now();
-          const racesSnap = await getDocs(
-            query(collection(db, "races"), where("raceUTC", "<", now), orderBy("raceUTC", "desc"))
-          );
+          const now = Date.now();
+          const past = (await loadRaces()).filter((r) => r.raceUTC.toMillis() < now).reverse();
           racesCache.current = {
-            docs: racesSnap.docs,
-            totalCompleted: racesSnap.docs.filter(d => d.data().officialResults).length,
+            docs: past,
+            totalCompleted: past.filter((r) => r.officialResults).length,
           };
         }
 
         const { docs: raceDocs, totalCompleted } = racesCache.current;
 
-        // Fetch solo le submission del giocatore selezionato (in parallelo)
-        const submissionsPromises = raceDocs.map(async (raceDoc) => {
-          const raceData = raceDoc.data();
+        // Fetch solo le submission del giocatore selezionato (in parallelo, cache condivisa)
+        const submissionsPromises = raceDocs.map(async (raceData) => {
           if (!raceData.officialResults) return null;
           try {
-            const submissionDoc = await getDoc(
-              doc(db, "races", raceDoc.id, "submissions", selectedPlayerId)
-            );
+            const submission = await loadSubmission(raceData.id, selectedPlayerId);
             return {
-              raceId: raceDoc.id,
+              raceId: raceData.id,
               raceName: raceData.name,
               round: raceData.round,
               raceUTC: raceData.raceUTC,
-              submission: submissionDoc.exists() ? submissionDoc.data() : null,
+              submission,
               officialResults: raceData.officialResults,
               cancelledSprint: raceData.cancelledSprint || false,
               cancelledMain: raceData.cancelledMain || false,
             };
           } catch (err) {
-            logError(`Error fetching submission for race ${raceDoc.id}:`, err);
+            logError(`Error fetching submission for race ${raceData.id}:`, err);
             return null;
           }
         });
