@@ -13,6 +13,25 @@
   --accent-red-hover: #c82333;
   --shadow: rgba(0, 0, 0, 0.1);
   --shadow-hover: rgba(0, 0, 0, 0.15);
+
+  /* Status tones (components/status): text and icon colour; pills tint them at 12% */
+  --tone-positive: #146c43;
+  --tone-negative: #b02a37;
+  --tone-warning: #9a4a06;
+  --tone-info: #0b63ce;
+  --tone-joker: #6741d9;
+  --tone-neutral: #5c636a;
+  --tone-live: #dc3545;
+  --tone-live-on: #ffffff;
+  --tone-joker-on: #ffffff;
+  --tone-tint: 12%;
+  /* Same tints as plain rgba, for browsers without color-mix() */
+  --tone-positive-bg: rgba(20, 108, 67, 0.12);
+  --tone-negative-bg: rgba(176, 42, 55, 0.12);
+  --tone-warning-bg: rgba(154, 74, 6, 0.12);
+  --tone-info-bg: rgba(11, 99, 206, 0.12);
+  --tone-joker-bg: rgba(103, 65, 217, 0.12);
+  --tone-neutral-bg: rgba(92, 99, 106, 0.12);
 }
 
 [data-theme="dark"] {
@@ -28,6 +47,23 @@
   --accent-red-hover: #ff6b77;
   --shadow: rgba(0, 0, 0, 0.3);
   --shadow-hover: rgba(0, 0, 0, 0.4);
+
+  --tone-positive: #6fd6a5;
+  --tone-negative: #ff8d96;
+  --tone-warning: #fbbf24;
+  --tone-info: #8fbcff;
+  --tone-joker: #c4b1ff;
+  --tone-neutral: #c1c8cf;
+  --tone-live: #ff4d5a;
+  --tone-live-on: #111111;
+  --tone-joker-on: #111111;
+  --tone-tint: 16%;
+  --tone-positive-bg: rgba(111, 214, 165, 0.16);
+  --tone-negative-bg: rgba(255, 141, 150, 0.16);
+  --tone-warning-bg: rgba(251, 191, 36, 0.16);
+  --tone-info-bg: rgba(143, 188, 255, 0.16);
+  --tone-joker-bg: rgba(196, 177, 255, 0.16);
+  --tone-neutral-bg: rgba(193, 200, 207, 0.16);
 }
 
 /* Applicazione globale dei colori */
@@ -785,14 +821,15 @@ body {
 /* Race history: main race / sprint / total scores */
 :root {
   --score-total-bg: rgba(220, 53, 69, 0.07);
-  --score-positive: #198754;
-  --score-negative: #dc3545;
+  /* Aliases of the status tones (kept for existing styles) */
+  --score-positive: var(--tone-positive);
+  --score-negative: var(--tone-negative);
 }
 
 [data-theme="dark"] {
   --score-total-bg: rgba(255, 77, 90, 0.14);
-  --score-positive: #4cc38a;
-  --score-negative: #ff6b77;
+  --score-positive: var(--tone-positive);
+  --score-negative: var(--tone-negative);
 }
 
 .race-history-card .score-value {
