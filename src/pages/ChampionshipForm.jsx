@@ -8,6 +8,7 @@ import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import Select from "react-select";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebase";
+import { getCurrentSeason } from "../services/seasonConfig";
 import { getEnforcedChampionshipDeadlineMs, getChampionshipDeadlineMs } from "../utils/championshipDeadline";
 import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
 import { useF1Data } from "../hooks/useF1Data";
@@ -90,7 +91,9 @@ export default function ChampionshipForm() {
   const [deadlineText, setDeadlineText] = useState("");
   const [loadingDeadline, setLoadingDeadline] = useState(true);
   // Unknown deadline (loading error, empty calendar) → closed, never open forever
-  const pastDeadline = deadlineMs ? Date.now() > deadlineMs : !loadingDeadline;
+  // Locked by the final standings (config/championship.picksLockedSeason, same check as the rules)
+  const [picksLocked, setPicksLocked] = useState(false);
+  const pastDeadline = picksLocked || (deadlineMs ? Date.now() > deadlineMs : !loadingDeadline);
 
   // Auto-set userId from authenticated user
   useEffect(() => {
@@ -111,6 +114,12 @@ export default function ChampionshipForm() {
           getChampionshipDeadlineMs(),
         ]);
         setRevealMs(displayMs);
+        const [cfgSnap, season] = await Promise.all([
+          getDoc(doc(db, "config", "championship")),
+          getCurrentSeason(),
+        ]);
+        const lockedSeason = cfgSnap.exists() ? cfgSnap.data().picksLockedSeason : null;
+        setPicksLocked(lockedSeason != null && String(lockedSeason) === String(season));
         if (ms) {
           setDeadlineMs(ms);
           setDeadlineText(
