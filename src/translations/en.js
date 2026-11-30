@@ -235,6 +235,9 @@ export const en = {
     hiddenSubmissions: "{{count}} lineups hidden",
     editMain: "Edit Race",
     editSprint: "Edit Sprint",
+    seasonOverTitle: "Season over",
+    seasonOverText: "No races are open or coming up. See you next season: standings and results stay on Home.",
+    seasonOverCta: "Go to Home",
   },
 
   // History
@@ -372,6 +375,7 @@ export const en = {
     selectPlayer: "Select Player",
     choosePlayer: "-- Select a player --",
     selectPlayerPrompt: "Select a participant to view their detailed statistics",
+    topPlusYou: "Top {{n}} + you",
   },
 
   // Admin Panel

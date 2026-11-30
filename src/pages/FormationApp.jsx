@@ -16,6 +16,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import Select from "react-select";
+import { Link } from "react-router-dom";
 import { db } from "../services/firebase";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { TIME_CONSTANTS } from "../constants/racing";
@@ -102,6 +103,7 @@ export default function FormationApp() {
 
   const [busy, setBusy] = useState(() => !peek("races"));
   const [permError, setPermError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false); // calendar not loaded: don't claim the season is over
   const [flash, setFlash] = useState(null);
   // "Lineup locked in" moment after a successful save: { picks, mode, isLate, raceName }
   const [lockedIn, setLockedIn] = useState(null);
@@ -178,6 +180,7 @@ export default function FormationApp() {
       } catch (e) {
         error(e);
         if (e.code === "permission-denied") setPermError(true);
+        else setLoadFailed(true);
       } finally {
         setBusy(false);
       }
@@ -565,6 +568,8 @@ export default function FormationApp() {
   /* ─────────────── UI stato busy / errori permessi ─────────────── */
   if (busy) return <SpinnerScreen />;
   if (permError) return <PermError />;
+  // No open or upcoming race (season over): a message instead of an empty form
+  if (!races.length && !loadFailed) return <SeasonOver />;
 
   /* ─────────────── helpers UI ─────────────── */
   const DeadlineBadgeLocal = ({ open }) => (
@@ -833,6 +838,17 @@ export default function FormationApp() {
       <Container className="py-5">
         <Alert variant="danger">{t("errors.permissionDenied")}</Alert>
       </Container>
+    );
+  }
+  function SeasonOver() {
+    return (
+      <div className="fx lineup-page">
+        <div className="fx-card lineup-card lineup-season-over">
+          <h2 className="lineup-season-over-title">{t("formations.seasonOverTitle")}</h2>
+          <p className="lineup-season-over-text">{t("formations.seasonOverText")}</p>
+          <Link to="/" className="btn btn-danger">{t("formations.seasonOverCta")}</Link>
+        </div>
+      </div>
     );
   }
 

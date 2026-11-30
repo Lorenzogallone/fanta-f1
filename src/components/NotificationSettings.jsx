@@ -58,25 +58,26 @@ export default function NotificationSettings({ style = {} }) {
     setEnabled(isNotificationsEnabled());
   }, []);
 
-  // Not supported on this device at all
-  if (!supported) {
-    return (
-      <div className="px-3 py-1">
-        <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
-          <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5 }}>{t("notifications.notSupported")}</span>
-        </div>
-      </div>
-    );
-  }
-
-  // Supported but NOT in PWA mode — show hint to install
+  // Not installed: show the install hint first. iOS Safari offers push only
+  // to the installed app, so checking support first showed 'not supported' there
   if (!isPwa) {
     return (
       <div className="px-3 py-1">
         <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
           <span style={{ opacity: 0.5, fontSize: "0.8rem" }}>{t("notifications.pwaRequired")}</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Installed but no push support on this device
+  if (!supported) {
+    return (
+      <div className="px-3 py-1">
+        <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
+          <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
+          <span style={{ opacity: 0.5 }}>{t("notifications.notSupported")}</span>
         </div>
       </div>
     );
@@ -154,7 +155,7 @@ export default function NotificationSettings({ style = {} }) {
     <div className="px-3 py-1">
       <div className="d-flex align-items-center gap-2">
         {enabled ? (
-          <NotificationsActiveIcon fontSize="small" style={{ color: "#28a745" }} />
+          <NotificationsActiveIcon fontSize="small" style={{ color: "var(--score-positive)" }} />
         ) : (
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.5, ...style }} />
         )}
@@ -192,7 +193,7 @@ export default function NotificationSettings({ style = {} }) {
         </div>
       )}
       {errorMsg && (
-        <div style={{ fontSize: "0.75rem", color: "#dc3545", marginTop: 2, paddingLeft: 28 }}>
+        <div style={{ fontSize: "0.75rem", color: "var(--score-negative)", marginTop: 2, paddingLeft: 28 }}>
           {errorMsg}
         </div>
       )}
