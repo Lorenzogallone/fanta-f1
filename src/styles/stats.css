@@ -151,8 +151,9 @@
 .stats-page .stats-player-picker {
   display: flex;
   gap: var(--sp-8);
-  margin: 0 -0.75rem 1rem;
-  padding: 0 var(--sp-12) var(--sp-4);
+  /* Full-bleed strip: out to the screen edge, chips start on the page gutter */
+  margin: 0 calc(-1 * var(--page-gutter)) var(--sp-16);
+  padding: 0 var(--page-gutter) var(--sp-4);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;

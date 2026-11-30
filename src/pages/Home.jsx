@@ -9,7 +9,7 @@ import PropTypes from "prop-types";
 import { Row, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
-import { HomeSkeleton } from "../components/PageSkeletons";
+import { SummarySkeleton } from "../components/PageSkeletons";
 import SeasonRecap from "../components/SeasonRecap";
 import LastRaceRecap from "../components/LastRaceRecap";
 import { useLanguage } from "../hooks/useLanguage";
@@ -317,9 +317,6 @@ export default function Home() {
     return null;
   }, [ranking, user?.uid]);
 
-  // First load (standings not there yet): placeholders shaped like the page
-  if (warmRanking == null) return <HomeSkeleton />;
-
   const links = [
     { to: "/history", title: t("nav.history"), text: t("home.fantaResultsHint") },
     { to: "/results", title: t("nav.raceResults"), text: t("home.f1Hint") },
@@ -357,12 +354,13 @@ export default function Home() {
               <NextRaceCard race={nextRace} submission={nextRace ? submission : null} now={now} />
             )}
 
-            <MySummary
+            {/* Standings not loaded yet: placeholder for the summary only (the leaderboard has its own) */}
+            {warmRanking == null ? <SummarySkeleton /> : <MySummary
               me={me}
               lastRace={lastScoredRace}
               playersCount={ranking.length}
               leaderPts={ranking[0]?.puntiTotali || 0}
-            />
+            />}
 
             <nav className="fx-card home-links d-none d-lg-block">
               {links.map((l) => (

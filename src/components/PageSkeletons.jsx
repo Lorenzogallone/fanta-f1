@@ -4,25 +4,14 @@
  * page (same columns and card heights) so nothing jumps when data arrives.
  */
 import React from "react";
-import { Row, Col } from "react-bootstrap";
 import Skeleton, { SkeletonBlock, SkeletonCard, SkeletonRows } from "./Skeleton";
 import "../styles/cards.css";
 
-/** Home: summary card, links (desktop) and the leaderboard */
-export function HomeSkeleton() {
+/** Home: the personal summary card (position, points, jolly, last race) */
+export function SummarySkeleton() {
   return (
-    <Skeleton className="fx home-page">
-      <Row className="g-3 g-lg-4 justify-content-center">
-        <Col xs={12} lg={6} xl={5}>
-          <div className="d-flex flex-column gap-3">
-            <SkeletonCard title={false} height={64} />
-            <SkeletonCard title={false} height={160} className="d-none d-lg-block" />
-          </div>
-        </Col>
-        <Col xs={12} lg={6} xl={5}>
-          <SkeletonCard rows={8} />
-        </Col>
-      </Row>
+    <Skeleton>
+      <SkeletonCard title={false} height={64} />
     </Skeleton>
   );
 }
