@@ -1012,3 +1012,8 @@ body {
   outline: 2px solid var(--accent-red);
   outline-offset: 2px;
 }
+
+/* Page gutter: 16px on every page container (Bootstrap's default is 12px) */
+.container {
+  --bs-gutter-x: calc(var(--page-gutter) * 2);
+}
