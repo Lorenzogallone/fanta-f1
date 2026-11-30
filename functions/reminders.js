@@ -24,6 +24,22 @@ async function tokensFromUserDoc(_uid, data) {
 }
 
 /**
+ * The user's timezone if valid, otherwise the default. users/{uid}.timezone is
+ * written by the client: a bad value must not break the run for everyone.
+ * @param {unknown} tz
+ * @returns {string}
+ */
+function safeTimezone(tz) {
+  if (typeof tz !== "string" || !tz) return DEFAULT_TIMEZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
+/**
  * Reads every user with at least one push token.
  * @param {FirebaseFirestore.Firestore} db
  * @param {(uid: string, data: Object) => Promise<string[]>} [loadTokens]
@@ -37,7 +53,7 @@ async function loadRecipients(db, loadTokens = tokensFromUserDoc) {
     const tokens = [...new Set(await loadTokens(doc.id, data))];
     return {
       uid: doc.id,
-      timezone: data.timezone || DEFAULT_TIMEZONE,
+      timezone: safeTimezone(data.timezone),
       // Missing language = Italian, missing pref = enabled
       language: data.language === "en" ? "en" : "it",
       prefs: data.notificationPrefs || {},
@@ -179,6 +195,7 @@ async function sendOnce(db, docId, metadata, send) {
 
 module.exports = {
   DEFAULT_TIMEZONE,
+  safeTimezone,
   loadRecipients,
   loadSubmittedUids,
   submittedUidsFrom,

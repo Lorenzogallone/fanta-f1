@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import reminders from "./reminders.js";
 
 const {
-  submittedUidsFrom, pendingRecipients, tokensOf, wants, lineupTargets, byLanguage,
+  submittedUidsFrom, pendingRecipients, tokensOf, safeTimezone, wants, lineupTargets, byLanguage,
   loadRecipients, loadSubmittedUids, claimNotification, sendOnce,
 } = reminders;
 
@@ -49,6 +49,11 @@ describe("who still needs a reminder", () => {
     const groups = byLanguage([user("a", { language: "it" }), user("b", { language: "en" }), user("c", { language: "it" })]);
     expect([...groups.keys()]).toEqual(["it", "en"]);
     expect(groups.get("it").map((r) => r.uid)).toEqual(["a", "c"]);
+  });
+
+  it("falls back to Europe/Rome for an invalid timezone", () => {
+    expect(safeTimezone("Asia/Tokyo")).toBe("Asia/Tokyo");
+    for (const bad of [undefined, "", "Bad/Zone", 5, {}]) expect(safeTimezone(bad)).toBe("Europe/Rome");
   });
 
   it("dedupes tokens shared between users", () => {
