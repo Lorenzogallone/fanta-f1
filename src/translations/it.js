@@ -75,7 +75,7 @@ export const it = {
     settingsTitle: "Impostazioni",
     settingsText: "L'ingranaggio in alto: profilo e foto, tema, lingua, fuso orario e notifiche.",
     doneTitle: "Buon campionato!",
-    doneText: "Puoi rivedere questa guida quando vuoi da Impostazioni (l'ingranaggio in alto)."
+    doneText: "Puoi rivedere questa guida quando vuoi da Impostazioni (l'ingranaggio in alto).",
   },
 
   // Race weekend page
@@ -831,7 +831,7 @@ export const it = {
     prompt1h: "1 ora prima",
     prompt5m: "5 minuti prima",
     promptBeforeStart: "della partenza",
-    promptHint: "Puoi cambiare idea quando vuoi da Io → Profilo.",
+    promptHint: "Puoi cambiare idea quando vuoi da Impostazioni (l'ingranaggio in alto).",
     promptNo: "No, grazie",
     promptYes: "Attiva",
     title: "Notifiche",

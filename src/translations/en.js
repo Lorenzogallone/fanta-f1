@@ -831,7 +831,7 @@ export const en = {
     prompt1h: "1 hour before",
     prompt5m: "5 minutes before",
     promptBeforeStart: "the start",
-    promptHint: "You can change this any time from Me → Profile.",
+    promptHint: "You can change this any time from Settings (the gear at the top).",
     promptNo: "No, thanks",
     promptYes: "Enable",
     title: "Notifications",
