@@ -717,6 +717,19 @@ export const it = {
     raceCancelled: "Gara cancellata: non è possibile inserire formazioni",
   },
 
+  // Motion: transitions, ranking reveal, lineup and podium moments
+  motion: {
+    rankingUpdated: "Classifica aggiornata",
+    movedUp: "salito di {{n}}",
+    movedDown: "sceso di {{n}}",
+    lockedIn: "Formazione bloccata!",
+    sprintLockedIn: "Formazione sprint bloccata!",
+    lateNote: "Consegna in ritardo",
+    tapToClose: "Tocca per chiudere",
+    perfectPodium: "Podio perfetto!",
+    jollyEarned: "+1 jolly guadagnato",
+  },
+
   // Success Messages
   success: {
     saved: "Salvato con successo",
@@ -818,6 +831,11 @@ export const it = {
     qualiReminder5min: "inizia tra 5 minuti!",
     qualifying: "Qualifiche",
     sprintQualifying: "Qualifica Sprint",
+    typesTitle: "Ricevi notifiche per",
+    typeLineupReminders: "Promemoria formazione",
+    typeRaceCalculated: "Punti gara calcolati",
+    typeFinalStandings: "Classifica finale",
+    typeSaveError: "Preferenza non salvata, riprova",
   },
 
   // Profile
@@ -848,6 +866,17 @@ export const it = {
     viewDetails: "Vedi dettagli",
   },
 
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1, pagina iniziale",
+    selectRaceResults: "Scegli la gara di cui vedere i risultati",
+    goToLineup: "Vai alla pagina formazioni per schierare",
+    standingsFilter: "Filtro classifica",
+    selectRaceLineup: "Scegli la gara per cui schierare la formazione",
+    cancelLate: "Annulla l'invio in ritardo",
+    confirmLate: "Conferma l'invio in ritardo con penalità",
+  },
+
   // Language names
   languages: {
     it: "Italiano",
@@ -864,5 +893,63 @@ export const it = {
     privacy: "Privacy Policy",
     terms: "Termini di Servizio",
     copyright: "Fanta F1 - Tutti i diritti riservati",
+  },
+
+  // Phase 1: definitive standings (admin) and season recap (Home)
+  finalStandings: {
+    title: "Classifica finale {{year}}",
+    intro: "Inserisci la classifica definitiva piloti e costruttori e salva la bozza (non visibile ai giocatori). \"Pubblica\" calcola i punti campionato dai primi 3, congela la classifica fanta e chiude la stagione. Ripubblicare è sicuro: i punti non vengono contati due volte.",
+    status: { none: "Non iniziata", draft: "Bozza", published: "Pubblicata" },
+    prefill: "Precompila da Jolpica",
+    prefillDone: "Classifiche caricate: controlla e correggi se serve.",
+    prefillEmpty: "Classifiche non disponibili: inseriscile a mano.",
+    prefillUnknown: "Nomi non presenti nell'app (correggili): {{names}}",
+    addRow: "Aggiungi posizione",
+    removeRow: "Rimuovi posizione",
+    moveUp: "Sposta su",
+    moveDown: "Sposta giù",
+    prizes: "Premi",
+    prizesHint: "Facoltativi: si possono inserire o cambiare anche dopo la pubblicazione.",
+    savePrizes: "Salva solo i premi",
+    prizesSaved: "Premi salvati.",
+    saveDraft: "Salva bozza",
+    saved: "Classifica salvata.",
+    saveError: "Errore nel salvataggio.",
+    publish: "Pubblica classifica finale",
+    republish: "Ripubblica",
+    confirmPublish: "Conferma pubblicazione",
+    publishHint: "Calcola i punti campionato, congela la classifica fanta e notifica i giocatori (una sola volta).",
+    published: "Classifica finale pubblicata.",
+    publishError: "Errore nella pubblicazione.",
+    pendingChanges: "Ci sono modifiche salvate dopo la pubblicazione: ripubblica per applicarle ai punti.",
+    frozenRanking: "Classifica fanta congelata",
+    errBlank: "Completa o rimuovi le posizioni vuote.",
+    errTooShort: "Servono almeno 3 posizioni per piloti e costruttori.",
+    errDuplicate: "Lo stesso nome compare due volte.",
+    errUnknown: "I primi 3 devono essere piloti/team presenti nell'app.",
+  },
+  seasonRecap: {
+    eyebrow: "Stagione {{year}} · classifica definitiva",
+    title: "La stagione è finita",
+    champion: "Campione: {{name}}",
+    podium: "Podio finale",
+    pts: "pt",
+    youFinished: "Hai chiuso {{pos}} su {{total}}",
+    youPoints: "{{points}} punti totali",
+    youPrize: "Premio: {{prize}}",
+    bestRace: "Gara migliore",
+    worstRace: "Gara peggiore",
+    biggestClimb: "Rimonta più grande",
+    noClimb: "Nessuna rimonta",
+    perfectPodiums: "Podi perfetti",
+    perfectHint: "tutti e 3 esatti",
+    inTheLead: "Gare in testa",
+    inTheLeadHint: "su {{races}} gare",
+    toStats: "Vedi statistiche",
+    hide: "Nascondi",
+    close: "Chiudi riepilogo",
+    miniTitle: "Riepilogo stagione {{year}}",
+    miniYou: "Hai chiuso {{pos}} con {{points}} punti · Apri",
+    miniOpen: "Apri il riepilogo",
   },
 };

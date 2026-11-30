@@ -28,7 +28,7 @@ import { bilingual } from "../../utils/bilingualMessages";
 import "../../styles/customSelect.css";
 import LogoLoader from "../../components/LogoLoader";
 
-export default function FormationsManager({ participants, races, loading, onDataChange }) {
+export default function FormationsManager({ participants, races, loading }) {
   const { t } = useLanguage();
   const { isDark } = useTheme();
   // Admin can pick any active driver (reserves included)

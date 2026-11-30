@@ -8,7 +8,8 @@ import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import Select from "react-select";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../services/firebase";
-import { getChampionshipDeadlineMs } from "../utils/championshipDeadline";
+import { getCurrentSeason } from "../services/seasonConfig";
+import { getEnforcedChampionshipDeadlineMs, getChampionshipDeadlineMs } from "../utils/championshipDeadline";
 import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, buildTeamOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
@@ -85,10 +86,14 @@ export default function ChampionshipForm() {
 
   // Dynamically calculated deadline
   const [deadlineMs, setDeadlineMs] = useState(null);
+  // Display deadline (with calendar fallback): hides others' picks until then
+  const [revealMs, setRevealMs] = useState(null);
   const [deadlineText, setDeadlineText] = useState("");
   const [loadingDeadline, setLoadingDeadline] = useState(true);
   // Unknown deadline (loading error, empty calendar) → closed, never open forever
-  const pastDeadline = deadlineMs ? Date.now() > deadlineMs : !loadingDeadline;
+  // Locked by the final standings (config/championship.picksLockedSeason, same check as the rules)
+  const [picksLocked, setPicksLocked] = useState(false);
+  const pastDeadline = picksLocked || (deadlineMs ? Date.now() > deadlineMs : !loadingDeadline);
 
   // Auto-set userId from authenticated user
   useEffect(() => {
@@ -103,7 +108,18 @@ export default function ChampionshipForm() {
   useEffect(() => {
     (async () => {
       try {
-        const ms = await getChampionshipDeadlineMs();
+        // Same deadline the Firestore rules enforce (none stored = closed)
+        const [ms, displayMs] = await Promise.all([
+          getEnforcedChampionshipDeadlineMs(),
+          getChampionshipDeadlineMs(),
+        ]);
+        setRevealMs(displayMs);
+        const [cfgSnap, season] = await Promise.all([
+          getDoc(doc(db, "config", "championship")),
+          getCurrentSeason(),
+        ]);
+        const lockedSeason = cfgSnap.exists() ? cfgSnap.data().picksLockedSeason : null;
+        setPicksLocked(lockedSeason != null && String(lockedSeason) === String(season));
         if (ms) {
           setDeadlineMs(ms);
           setDeadlineText(
@@ -328,7 +344,7 @@ export default function ChampionshipForm() {
 
         {/* LISTA ------------------------------------------------------ */}
         <Col xs={12} lg={6}>
-          <ChampionshipSubmissions refresh={refreshKey} currentUserId={user?.uid} deadlineMs={deadlineMs} />
+          <ChampionshipSubmissions refresh={refreshKey} currentUserId={user?.uid} deadlineMs={revealMs ?? deadlineMs} />
         </Col>
       </Row>
     </div>

@@ -717,6 +717,19 @@ export const en = {
     raceCancelled: "Race cancelled: cannot submit lineups",
   },
 
+  // Motion: transitions, ranking reveal, lineup and podium moments
+  motion: {
+    rankingUpdated: "Standings updated",
+    movedUp: "up {{n}}",
+    movedDown: "down {{n}}",
+    lockedIn: "Lineup locked in!",
+    sprintLockedIn: "Sprint lineup locked in!",
+    lateNote: "Late submission",
+    tapToClose: "Tap to close",
+    perfectPodium: "Perfect podium!",
+    jollyEarned: "+1 joker earned",
+  },
+
   // Success Messages
   success: {
     saved: "Saved successfully",
@@ -818,6 +831,11 @@ export const en = {
     qualiReminder5min: "starts in 5 minutes!",
     qualifying: "Qualifying",
     sprintQualifying: "Sprint Qualifying",
+    typesTitle: "Notify me about",
+    typeLineupReminders: "Lineup reminders",
+    typeRaceCalculated: "Race points calculated",
+    typeFinalStandings: "Final standings",
+    typeSaveError: "Preference not saved, try again",
   },
 
   // Profile
@@ -848,6 +866,17 @@ export const en = {
     viewDetails: "View details",
   },
 
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1 home page",
+    selectRaceResults: "Select race to view session results",
+    goToLineup: "Go to the lineup page to submit your lineup",
+    standingsFilter: "Standings filter",
+    selectRaceLineup: "Select the race to submit your lineup for",
+    cancelLate: "Cancel late submission",
+    confirmLate: "Confirm late submission with penalty",
+  },
+
   // Language names
   languages: {
     it: "Italiano",
@@ -864,5 +893,63 @@ export const en = {
     privacy: "Privacy Policy",
     terms: "Terms of Service",
     copyright: "Fanta F1 - All rights reserved",
+  },
+
+  // Phase 1: definitive standings (admin) and season recap (Home)
+  finalStandings: {
+    title: "Final standings {{year}}",
+    intro: "Enter the definitive drivers' and constructors' standings and save a draft (hidden from players). \"Publish\" calculates the championship points from the top 3, freezes the fanta ranking and closes the season. Publishing again is safe: points are never counted twice.",
+    status: { none: "Not started", draft: "Draft", published: "Published" },
+    prefill: "Prefill from Jolpica",
+    prefillDone: "Standings loaded: check and fix them if needed.",
+    prefillEmpty: "Standings not available: enter them by hand.",
+    prefillUnknown: "Names not in the app (fix them): {{names}}",
+    addRow: "Add position",
+    removeRow: "Remove position",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    prizes: "Prizes",
+    prizesHint: "Optional: they can be entered or changed after publishing too.",
+    savePrizes: "Save prizes only",
+    prizesSaved: "Prizes saved.",
+    saveDraft: "Save draft",
+    saved: "Standings saved.",
+    saveError: "Error while saving.",
+    publish: "Publish final standings",
+    republish: "Publish again",
+    confirmPublish: "Confirm publish",
+    publishHint: "Calculates the championship points, freezes the fanta ranking and notifies the players (once).",
+    published: "Final standings published.",
+    publishError: "Error while publishing.",
+    pendingChanges: "Changes were saved after publishing: publish again to apply them to the points.",
+    frozenRanking: "Frozen fanta ranking",
+    errBlank: "Fill in or remove the empty positions.",
+    errTooShort: "At least 3 positions are needed for drivers and constructors.",
+    errDuplicate: "The same name appears twice.",
+    errUnknown: "The top 3 must be drivers/teams known to the app.",
+  },
+  seasonRecap: {
+    eyebrow: "Season {{year}} · final standings",
+    title: "The season is over",
+    champion: "Champion: {{name}}",
+    podium: "Final podium",
+    pts: "pts",
+    youFinished: "You finished {{pos}} of {{total}}",
+    youPoints: "{{points}} total points",
+    youPrize: "Prize: {{prize}}",
+    bestRace: "Best race",
+    worstRace: "Worst race",
+    biggestClimb: "Biggest climb",
+    noClimb: "No climb",
+    perfectPodiums: "Perfect podiums",
+    perfectHint: "all 3 right",
+    inTheLead: "Races in the lead",
+    inTheLeadHint: "of {{races}} races",
+    toStats: "See statistics",
+    hide: "Hide",
+    close: "Close recap",
+    miniTitle: "Season {{year}} recap",
+    miniYou: "You finished {{pos}} with {{points}} points · Open",
+    miniOpen: "Open the recap",
   },
 };

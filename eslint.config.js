@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'functions/node_modules'] },
+  { ignores: ['dist', 'functions/node_modules', '.claude/worktrees'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
@@ -43,6 +43,13 @@ export default [
     files: ['src/sw.js'],
     languageOptions: {
       globals: { ...globals.serviceworker },
+    },
+  },
+  {
+    // Vitest tests run in Node
+    files: ['**/*.test.{js,jsx,mjs}'],
+    languageOptions: {
+      globals: { ...globals.node },
     },
   },
   {

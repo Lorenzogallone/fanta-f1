@@ -17,6 +17,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { getCurrentSeason } from "./seasonConfig";
 import {
   fetchJolpicaSnapshot,
   computeF1Sync,
@@ -32,11 +33,13 @@ const BATCH_LIMIT = 450;
  * @param {Array<Object>} input.races - Races (with `id`)
  * @param {Array<Object>} input.drivers - Drivers from Firestore ([] to skip the driver part)
  * @param {Array<Object>} input.teams - Teams from Firestore ([] to skip the driver part)
- * @param {number} [input.season] - Season (default: current UTC year)
+ * @param {number} [input.season] - Season (default: config/season.currentSeason)
  * @returns {Promise<Object>} computeF1Sync result plus `snapshot`
  */
 export async function previewF1Sync({ races, drivers, teams, season }) {
-  const year = season || new Date().getUTCFullYear();
+  // Never the calendar year: in January it would sync next season's calendar
+  // into this season's races (see functions/shared/seasonConfig.mjs)
+  const year = season || (await getCurrentSeason({ strict: true }));
   const snapshot = await fetchJolpicaSnapshot(year);
   return { snapshot, ...computeF1Sync({ snapshot, races, drivers, teams }) };
 }
@@ -69,6 +72,14 @@ export async function applyF1Sync(preview) {
     source: "manual",
     summary: preview.summary,
   }, { merge: true });
+  // Keep the rule-enforced championship deadline aligned with the new calendar
+  // (after a season reset config/championship is empty and picks stay closed until this runs)
+  try {
+    const { syncChampionshipDeadlineAuto } = await import("../utils/championshipDeadline");
+    await syncChampionshipDeadlineAuto();
+  } catch (err) {
+    console.error("Error syncing championship deadline:", err);
+  }
 }
 
 /**

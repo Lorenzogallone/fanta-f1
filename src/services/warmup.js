@@ -216,13 +216,15 @@ export const loadParticipant = (userId, viewerUid, refresh) =>
         pastRaces.map(async (r) => {
           if (!r.officialResults) return null;
           try {
-            const sub = await getDoc(doc(db, "races", r.id, "submissions", userId));
+            // Past lineups don't change: read once per session (shared cache
+            // key), not again on every refresh of the player page
+            const submission = await loadSubmission(r.id, userId);
             return {
               raceId: r.id,
               raceName: r.name,
               round: r.round,
               raceUTC: r.raceUTC,
-              submission: sub.exists() ? sub.data() : null,
+              submission,
               officialResults: r.officialResults,
               cancelledSprint: r.cancelledSprint || false,
               cancelledMain: r.cancelledMain || false,
@@ -324,11 +326,9 @@ export function warmUp(uid) {
       import("../pages/Formations"),
       import("../pages/History"),
       import("../pages/RaceResults"),
-      import("../pages/ParticipantDetail"),
-      import("../pages/Statistics"),
       import("../pages/RaceDetail"),
     ];
-    // Chunks are awaited at most briefly: the charts bundle shouldn't hold the splash
+    // Chunks are awaited at most briefly
     chunks.forEach((c) => c.catch(() => {}));
     const chunksOrTimeout = Promise.race([Promise.all(chunks), new Promise((r) => setTimeout(r, 2500))]);
     const [races] = await Promise.all([
@@ -359,6 +359,14 @@ export function warmUp(uid) {
       if (nextRace !== closest) loadSessions(nextRace).catch(error);
     }
     loadStandings().catch(error);
+
+    // Pages with charts (recharts, ~400 kB) load when the browser is idle,
+    // so they don't compete with the first screen
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
+    idle(() => {
+      import("../pages/ParticipantDetail").catch(() => {});
+      import("../pages/Statistics").catch(() => {});
+    }, { timeout: 5000 });
   })().catch((err) => {
     error("[warmup]", err);
   });

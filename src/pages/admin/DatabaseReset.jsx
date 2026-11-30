@@ -26,7 +26,7 @@ import {
 } from "../../services/backupService";
 import LogoLoader from "../../components/LogoLoader";
 
-export default function DatabaseReset({ participants, races, onDataChange }) {
+export default function DatabaseReset({ onDataChange }) {
   const { t } = useLanguage();
   const { timezone } = useTimezone();
   const [showResetModal, setShowResetModal] = useState(false);

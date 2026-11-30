@@ -1,0 +1,248 @@
+/* Moments: lineup locked in, perfect podium celebration (components/Celebration.jsx).
+   Transform and opacity only; reduced motion shows the final state with a fade. */
+
+.fx-moment {
+  position: fixed;
+  inset: 0;
+  z-index: 1900; /* above the tab bar and modals' backdrop, below the tour */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  animation: fx-fade 0.25s ease both, fx-moment-out 0.35s ease forwards;
+  animation-delay: 0s, var(--fx-moment-out, 3.25s);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fx-celebration {
+  --fx-moment-out: 3.85s;
+}
+
+@keyframes fx-moment-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.fx-moment-card {
+  position: relative;
+  width: min(340px, 100%);
+  padding: 1.4rem 1.25rem 1.1rem;
+  border-radius: 22px;
+  text-align: center;
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 18px 48px rgba(0, 0, 0, 0.3);
+  color: var(--text-primary);
+  animation: fx-moment-pop 0.45s var(--ease-spring) both;
+}
+
+@keyframes fx-moment-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+}
+
+.fx-moment-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.fx-moment-sub {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.fx-moment-hint {
+  margin-top: 0.9rem;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+/* ---------- Lineup locked in: start lights ---------- */
+.fx-lights {
+  display: flex;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  margin: 0 auto 1rem;
+  width: max-content;
+  border-radius: 999px;
+  background: #15151a;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.fx-light {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2b2b33;
+}
+
+/* The lit lamp is a layer that only changes opacity */
+.fx-light::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff3b30 0 46%, rgba(255, 59, 48, 0.45) 52%, rgba(255, 59, 48, 0) 72%);
+  opacity: 0;
+  /* On one after another, all out together at 1.15s */
+  animation: fx-light-on calc(0.9s - var(--i) * 0.14s) linear calc(0.25s + var(--i) * 0.14s);
+}
+
+@keyframes fx-light-on {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+.fx-locked-title,
+.fx-locked-sub {
+  animation: fx-moment-pop 0.5s var(--ease-spring) 1.18s both;
+}
+
+/* ---------- Podium ---------- */
+.fx-podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fx-podium-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  animation: fx-podium-land 0.6s var(--ease-spring) both;
+}
+
+.fx-podium-step.is-p1 { animation-delay: 1.3s; }
+.fx-podium-step.is-p2 { animation-delay: 1.45s; }
+.fx-podium-step.is-p3 { animation-delay: 1.6s; }
+
+@keyframes fx-podium-land {
+  from {
+    opacity: 0;
+    transform: translateY(-36px) scale(0.9);
+  }
+}
+
+.fx-podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.fx-podium-block {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.3rem;
+  border-radius: 10px 10px 4px 4px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #fff;
+  background: linear-gradient(180deg, #e10600, #a30400);
+}
+
+.fx-podium-step.is-p1 .fx-podium-block { height: 70px; }
+.fx-podium-step.is-p2 .fx-podium-block { height: 52px; opacity: 0.88; }
+.fx-podium-step.is-p3 .fx-podium-block { height: 40px; opacity: 0.76; }
+
+/* ---------- Celebration: confetti ---------- */
+.fx-celebration-badge {
+  font-size: 2.6rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+  animation: fx-badge-bounce 0.9s var(--ease-spring) 0.15s both;
+}
+
+@keyframes fx-badge-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18) rotate(6deg);
+  }
+}
+
+.fx-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fx-confetti i {
+  position: absolute;
+  top: -16px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  will-change: transform;
+  animation: fx-confetti-fall var(--dur) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay) forwards;
+}
+
+.fx-confetti i.is-wide {
+  width: 11px;
+  height: 6px;
+}
+
+@keyframes fx-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin));
+  }
+}
+
+/* ---------- Reduced motion: final state, fade only ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fx-moment {
+    animation: fx-fade 0.2s ease both, fx-moment-out 0.2s ease forwards;
+    animation-delay: 0s, var(--fx-moment-out, 3.25s);
+  }
+
+  .fx-moment-card,
+  .fx-locked-title,
+  .fx-locked-sub,
+  .fx-podium-step,
+  .fx-celebration-badge {
+    animation: none;
+  }
+
+  .fx-lights,
+  .fx-confetti {
+    display: none;
+  }
+}
