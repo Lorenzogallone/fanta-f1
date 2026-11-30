@@ -28,6 +28,14 @@
   line-height: 1;
 }
 
+/* 44px hit area around the 32px button */
+.season-recap .season-recap-close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
 .season-recap .season-recap-close:hover,
 .season-recap .season-recap-close:focus-visible {
   background-color: var(--score-total-bg);

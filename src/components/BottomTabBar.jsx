@@ -80,14 +80,14 @@ export default function BottomTabBar() {
     // The main action: centered, red and raised above the bar
     { to: "/lineup", icon: "lineup", label: t("nav.formations"), match: ["/lineup", "/schiera", "/formations"], primary: true },
     { to: "/results", icon: "f1", label: t("nav.tabResults"), match: ["/results", "/risultati"] },
-    { to: myPage, icon: "me", label: t("nav.me"), match: [myPage, `/partecipante/${user.uid}`, "/profile", "/profilo"] },
+    { to: myPage, icon: "me", label: t("nav.me"), match: [myPage, `/partecipante/${user.uid}`] },
   ];
 
   const isActive = (match) =>
     match.some((m) => (m === "/" ? pathname === "/" : pathname === m || pathname.startsWith(`${m}/`)));
 
   const bar = (
-    <nav className="bottom-tabbar d-lg-none" aria-label={t("nav.home")}>
+    <nav className="bottom-tabbar d-lg-none" aria-label={t("settings.mainNav")}>
       {tabs.map((tab) => {
         const active = isActive(tab.match);
         return (

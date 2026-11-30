@@ -1,0 +1,145 @@
+/* Mobile and PWA base (UI/UX R1). Loaded last from main.jsx, after Bootstrap
+   and the app styles, so these rules win without touching page styles.
+   Note: src/styles/index.css is not imported anywhere; this file is the one in use. */
+
+/* ---------- Typography base ---------- */
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Touch ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No double-tap zoom delay on controls. Not on body: pinch zoom stays available. */
+a,
+button,
+label,
+input,
+select,
+textarea,
+summary,
+.btn,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+/* ---------- Form controls: 16px on phones ----------
+   iOS Safari zooms the page when a focused field is under 16px (the admin
+   pages use size="sm" inputs). Text size only; padding is left as it is.
+   Large (-lg) controls keep their bigger size. */
+@media (max-width: 991.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.form-control-lg),
+  select:not(.form-select-lg),
+  textarea:not(.form-control-lg) {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- Safe area on full-screen layers ---------- */
+
+/* Moments overlay (Celebration.jsx). Doubled classes: moments.css may load later with a lazy page. */
+.fx-moment.fx-moment {
+  padding:
+    calc(1.5rem + env(safe-area-inset-top))
+    calc(1.5rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom))
+    calc(1.5rem + env(safe-area-inset-left));
+  overscroll-behavior: contain;
+}
+
+/* Guided tour (Tour.jsx): the centred card stays clear of the notch and home bar */
+.tour.tour {
+  overscroll-behavior: contain;
+}
+
+.tour.tour.is-centered .tour-card {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+/* Full-screen loader while points are calculated (CalculatePoints.jsx) */
+.calc-saving-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-color: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  overscroll-behavior: contain;
+}
+
+/* Bootstrap modals: keep the dialog off the notch and the home bar, and the
+   scroll inside the modal instead of chaining to the page */
+.modal {
+  overscroll-behavior: contain;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.modal-body,
+.offcanvas-body {
+  overscroll-behavior: contain;
+}
+
+/* react-hot-toast container: its inline 16px inset ignores the notch */
+[data-rht-toaster] {
+  top: calc(16px + env(safe-area-inset-top)) !important;
+  right: calc(16px + env(safe-area-inset-right)) !important;
+  bottom: calc(16px + env(safe-area-inset-bottom)) !important;
+  left: calc(16px + env(safe-area-inset-left)) !important;
+}
+
+/* ---------- Install banner (InstallPwaBanner.jsx): app tokens, both themes ---------- */
+.pwa-banner.toast {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.pwa-banner .toast-header {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-bottom-color: var(--border-color);
+}
+
+.pwa-banner .toast-body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.pwa-banner .pwa-banner-step {
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .pwa-banner .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---------- Season-end empty state on the lineup page (FormationApp.jsx) ---------- */
+.lineup-season-over {
+  text-align: center;
+  padding: 2rem 1.25rem;
+}
+
+.lineup-season-over-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lineup-season-over-text {
+  margin: 0 auto 1.25rem;
+  max-width: 32ch;
+  color: var(--text-secondary);
+}

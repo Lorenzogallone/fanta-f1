@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { Toast, Button } from 'react-bootstrap';
 import { LanguageContext } from './../contexts/LanguageContext';
+import { PWA_DISMISS_KEY, canShowIosInstallHint, readDismissal } from '../utils/pwaInstall';
 
 const GetAppIcon = ({ className }) => (
   <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -25,11 +26,14 @@ export const InstallPwaBanner = () => {
   const { t } = useContext(LanguageContext);
 
   useEffect(() => {
-    // Controlla se l'utente ha già chiuso il banner in passato
-    const bannerDismissed = localStorage.getItem('fanta-f1-pwa-dismissed');
-    if (bannerDismissed === 'true') {
-      return;
+    // Closed less than 30 days ago: stay hidden
+    let stored = null;
+    try { stored = localStorage.getItem(PWA_DISMISS_KEY); } catch { /* storage blocked */ }
+    const { hidden, migrate } = readDismissal(stored, Date.now());
+    if (migrate) {
+      try { localStorage.setItem(PWA_DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
     }
+    if (hidden) return;
 
     // 1. Logica Android (Chrome, Edge, ecc.)
     const handleBeforeInstallPrompt = (e) => {
@@ -43,15 +47,10 @@ export const InstallPwaBanner = () => {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-    // 2. Logica iOS (Safari)
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIphoneOrIpad = /iphone|ipad|ipod/.test(userAgent);
-    const isSafari = /safari/.test(userAgent) && !/chrome|crios/.test(userAgent);
-    
-    // Controlla se è già in modalità standalone (PWA installata)
+    // 2. iOS and iPadOS (Safari, Chrome, Firefox): manual steps from the share menu
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone || document.referrer.includes('android-app://');
 
-    if (isIphoneOrIpad && isSafari && !isStandalone) {
+    if (canShowIosInstallHint(window.navigator) && !isStandalone) {
       setIsIOS(true);
       setShow(true);
     }
@@ -83,8 +82,8 @@ export const InstallPwaBanner = () => {
   };
 
   const handleDismiss = () => {
-    // Salva nel localStorage che l'utente non vuole più vedere il banner
-    localStorage.setItem('fanta-f1-pwa-dismissed', 'true');
+    // Offered again after 30 days (utils/pwaInstall.js)
+    try { localStorage.setItem(PWA_DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
     setShow(false);
   };
 
@@ -93,23 +92,23 @@ export const InstallPwaBanner = () => {
 
   return (
     <div className="position-fixed bottom-0 start-50 translate-middle-x p-3 above-tabbar" style={{ zIndex: 1100, width: '100%', maxWidth: '400px' }}>
-      <Toast show={show} onClose={handleDismiss} delay={15000} className="w-100 shadow-lg border-danger">
+      <Toast show={show} onClose={handleDismiss} delay={15000} className="pwa-banner w-100 shadow-lg border-danger">
         <Toast.Header closeButton={true}>
           <GetAppIcon className="text-danger me-2" />
           <strong className="me-auto">{t('pwa.installTitle')}</strong>
         </Toast.Header>
-        <Toast.Body className="bg-body">
+        <Toast.Body>
           {isIOS ? (
             <div>
               <p className="mb-3 fw-medium">{t('pwa.installIosMessage')}</p>
               
-              <div className="d-flex align-items-center mb-2 small bg-body-tertiary p-2 rounded border">
+              <div className="pwa-banner-step d-flex align-items-center mb-2 small p-2 rounded">
                 <span className="fw-bold me-2">1.</span>
                 <span>{t('pwa.installIosStep1')}</span> 
                 <IosShareIcon fontSize="small" className="ms-auto text-primary" />
               </div>
               
-              <div className="d-flex align-items-center small bg-body-tertiary p-2 rounded border">
+              <div className="pwa-banner-step d-flex align-items-center small p-2 rounded">
                 <span className="fw-bold me-2">2.</span>
                 <span>{t('pwa.installIosStep2')}</span>
                 <AddBoxIcon fontSize="small" className="ms-auto text-secondary" />

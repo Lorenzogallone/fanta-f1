@@ -12,7 +12,6 @@ import { useWarm } from "../hooks/useWarm";
 import { loadParticipant, loadStatistics, participantKey } from "../services/warmup";
 import { error as logError } from "../utils/logger";
 import PlayerStatsView from "../components/PlayerStatsView";
-import AccountPanel from "../components/AccountPanel";
 import LogoLoader from "../components/LogoLoader";
 
 /**
@@ -106,7 +105,7 @@ export default function ParticipantDetail() {
       loadingHistory={loadingHistory}
       showCharts={!loadingHistory}
       showBackButton={!isOwnPage}
-      accountPanel={isOwnPage ? <AccountPanel /> : null}
+      showCompareLink={isOwnPage}
       positionData={positionData}
       pointsByRace={participant?.pointsByRace}
     />

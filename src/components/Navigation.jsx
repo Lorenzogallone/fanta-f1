@@ -1,11 +1,12 @@
 /**
  * @file Navigation.jsx
  * Top bar: logo, plus the section links on desktop. On mobile the sections are in the
- * bottom tab bar (BottomTabBar.jsx); profile, settings, admin pages and logout live in
- * the "Io" tab (AccountPanel.jsx).
+ * bottom tab bar (BottomTabBar.jsx). The gear on the right opens Settings (/profile)
+ * for everyone; admin pages are a row inside Settings. Inside /admin the bar shows a
+ * back arrow and the title instead.
  */
 import React from "react";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { Navbar, Container, Nav } from "react-bootstrap";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
@@ -17,9 +18,10 @@ import { useAuth } from "../hooks/useAuth";
  */
 export default function Navigation() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isDark } = useTheme();
   const { t } = useLanguage();
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
 
   const accentColor = isDark ? "#ff4d5a" : "#dc3545";
 
@@ -32,14 +34,16 @@ export default function Navigation() {
   const desktopLinks = [
     { to: "/", label: t("nav.home"), paths: ["/", "/leaderboard", "/classifica"] },
     { to: "/lineup", label: t("nav.formations"), paths: ["/lineup", "/schiera"] },
-    { to: "/history", label: t("nav.history"), paths: ["/history", "/storico"] },
-    { to: "/results", label: t("nav.raceResults"), paths: ["/results", "/risultati"] },
+    { to: "/history", label: t("nav.tabHistory"), paths: ["/history", "/storico"] },
+    { to: "/results", label: t("nav.tabResults"), paths: ["/results", "/risultati"] },
     { to: "/statistics", label: t("nav.statistics"), paths: ["/statistics", "/statistiche"] },
-    ...(isAdmin ? [{ to: "/admin", label: t("nav.admin"), paths: ["/admin"] }] : []),
-    ...(myPage
-      ? [{ to: myPage, label: t("nav.me"), paths: [myPage, `/partecipante/${user.uid}`, "/profile", "/profilo"] }]
-      : []),
+    ...(myPage ? [{ to: myPage, label: t("nav.me"), paths: [myPage, `/partecipante/${user.uid}`] }] : []),
   ];
+
+  const inAdmin = location.pathname === "/admin";
+  const inSettings = isActive(["/profile", "/profilo"]);
+  // Back out of the admin pages (sections replace the history entry, so one step is enough)
+  const leaveAdmin = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/profile"));
 
   return (
     <Navbar
@@ -50,7 +54,7 @@ export default function Navigation() {
         {/* Logo: centered on mobile, left on desktop */}
         <Link
           to="/"
-          className="navbar-brand logo-wrapper d-flex align-items-center mx-auto ms-lg-0 me-lg-0"
+          className={`navbar-brand logo-wrapper ${inAdmin ? "d-none d-lg-flex" : "d-flex"} align-items-center mx-auto ms-lg-0 me-lg-0`}
           style={{ textDecoration: "none" }}
           aria-label={t("a11y.homePage")}
         >
@@ -76,12 +80,24 @@ export default function Navigation() {
           ))}
         </Nav>
 
-        {/* Admins only: one tap to the admin hub (mobile; desktop has the link) */}
-        {isAdmin && (
+        {inAdmin && (
+          <div className="navbar-section-title d-lg-none">
+            <button type="button" className="navbar-icon-btn" onClick={leaveAdmin} aria-label={t("settings.back")}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <span>{t("settings.admin")}</span>
+          </div>
+        )}
+
+        {/* Settings, same for every role (admin pages are a row inside) */}
+        {user && (
           <Link
-            to="/admin"
-            className={`navbar-admin-btn d-lg-none${isActive(["/admin"]) ? " is-active" : ""}`}
-            aria-label={t("nav.admin")}
+            to="/profile"
+            className={`navbar-icon-btn navbar-settings-btn${inAdmin ? " d-none d-lg-flex" : ""}${inSettings ? " is-active" : ""}`}
+            aria-label={t("settings.open")}
+            aria-current={inSettings ? "page" : undefined}
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />

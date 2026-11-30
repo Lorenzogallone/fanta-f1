@@ -2,7 +2,7 @@
  * @file Tour.jsx
  * @description One-time guided tour: a spotlight moves over the real UI (next
  * race card, tab bar, settings) with a short card per step. Skippable at any
- * point, shown once per device (localStorage), replayable from Io › Impostazioni
+ * point, shown once per device (localStorage), replayable from Impostazioni (gear)
  * through the "fantaf1:tour-start" event.
  */
 
@@ -32,6 +32,7 @@ const STEPS = [
   { key: "fanta", target: ['.bottom-tabbar a[href="/history"]', '.navbar-modern a[href="/history"]'] },
   { key: "f1", target: ['.bottom-tabbar a[href="/results"]', '.navbar-modern a[href="/results"]'] },
   { key: "me", target: ['.bottom-tabbar a[href^="/participant/"]', '.navbar-modern a[href^="/participant/"]'] },
+  { key: "settings", target: [".navbar-modern .navbar-settings-btn"], pad: 6, round: 999 },
   { key: "done" },
 ];
 
