@@ -147,6 +147,24 @@ function build(deps) {
     }
   }
 
+  /**
+   * Runs the work after a successful claim. If it fails before any message
+   * was handed to FCM, the claim is released so a recalculation/re-publish can
+   * send it; once sending has started it stays (no double sends).
+   */
+  async function afterClaim(docId, work) {
+    const state = { sending: false };
+    try {
+      await work(state);
+    } catch (err) {
+      if (!state.sending) {
+        await db.collection("notificationsSent").doc(docId).delete().catch(() => {});
+        console.log(`Claim ${docId} rilasciato dopo un errore prima dell'invio`);
+      }
+      throw err;
+    }
+  }
+
   async function currentSeason() {
     const snap = await db.collection("config").doc("season").get();
     return Number(snap.exists ? snap.data().currentSeason : null) || DEFAULT_SEASON;
@@ -158,8 +176,11 @@ function build(deps) {
    */
   async function send(items) {
     const messages = [];
+    const seen = new Set(); // a token listed by two users gets one message
     for (const it of items) {
       for (const token of it.tokens) {
+        if (seen.has(token)) continue;
+        seen.add(token);
         messages.push({
           token,
           notification: { title: it.title, body: it.body },
@@ -210,7 +231,10 @@ function build(deps) {
     const year = raceYear || await currentSeason();
     const docId = `${year}_${data.raceId}_calculated`;
     if (!(await claim(docId, { type: "race_calculated", raceId: data.raceId, snapshotId }))) return;
+    await afterClaim(docId, (state) => sendRace(data, race, docId, state));
+  }
 
+  async function sendRace(data, race, docId, state) {
     // Previous snapshot (immediately before this one) for the position change
     let prevPositions = null;
     if (data.createdAt) {
@@ -219,7 +243,9 @@ function build(deps) {
         .orderBy("createdAt", "desc")
         .limit(1)
         .get();
-      if (!prev.empty) prevPositions = positionsOf(prev.docs[0].data().snapshot);
+      // A championship snapshot closes a season: no "change" against it
+      const prevData = prev.empty ? null : prev.docs[0].data();
+      if (prevData && prevData.type !== "championship") prevPositions = positionsOf(prevData.snapshot);
     }
 
     const [rankingSnap, usersSnap] = await Promise.all([
@@ -247,6 +273,7 @@ function build(deps) {
       });
       items.push({ tokens, title, body, url: `/race/${data.raceId}`, tag: docId });
     }
+    state.sending = true;
     await send(items);
   }
 
@@ -261,8 +288,10 @@ function build(deps) {
     }
     const docId = `${year}_championship_final`;
     if (!(await claim(docId, { type: "championship_final", season: year, snapshotId }))) return;
+    await afterClaim(docId, (state) => sendFinal(seasonSnap.data(), year, docId, state));
+  }
 
-    const season = seasonSnap.data();
+  async function sendFinal(season, year, docId, state) {
     const prizes = season.prizes || {};
     const prizeFor = (pos) => ({ 1: prizes.first, 2: prizes.second, 3: prizes.third }[pos] ?? null);
     const byUser = new Map((season.fantaRanking || []).map((r) => [r.userId, r]));
@@ -283,6 +312,7 @@ function build(deps) {
       });
       items.push({ tokens, title, body, url: "/?recap=1", tag: docId });
     }
+    state.sending = true;
     await send(items);
   }
 

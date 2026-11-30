@@ -40,8 +40,8 @@ export async function readSeasonConfig() {
 }
 
 /**
- * Reads `seasons/{year}`. Players get permission-denied on a draft or a
- * missing doc: both mean "not published" and return null.
+ * Reads `seasons/{year}`. A missing doc returns null; players get
+ * permission-denied on a draft, which also means "not published" (null).
  * @param {number} year
  * @returns {Promise<Object|null>}
  */
@@ -93,6 +93,8 @@ export async function saveSeasonDraft(year, { drivers, constructors, prizes }) {
   const ref = doc(db, "seasons", String(year));
   const snap = await getDoc(ref);
   const published = snap.exists() && snap.data().status === "published";
+  // Lock the players' championship picks (enforced by firestore.rules)
+  await lockChampionshipPicks(year);
   await setDoc(ref, {
     year,
     status: published ? "published" : "draft",
@@ -107,6 +109,15 @@ export async function saveSeasonDraft(year, { drivers, constructors, prizes }) {
     pendingChanges: published,
     updatedAt: serverTimestamp(),
   }, { merge: true });
+}
+
+/**
+ * Freezes the players' championship picks for this season: from now on
+ * firestore.rules rejects changes to championshipPiloti/Costruttori.
+ * @param {number} year
+ */
+export async function lockChampionshipPicks(year) {
+  await setDoc(doc(db, "config", "championship"), { picksLockedSeason: year }, { merge: true });
 }
 
 /**
@@ -160,6 +171,8 @@ export async function publishSeason(year) {
   if (validateStandings(drivers) || validateStandings(constructors)) {
     throw new Error("Incomplete standings");
   }
+
+  await lockChampionshipPicks(year);
 
   // 1. Existing championship scoring, unchanged (also saves championship/results)
   await calculateChampionshipPoints({

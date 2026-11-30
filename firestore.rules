@@ -111,7 +111,27 @@ service cloud.firestore {
         && (!changed.hasAny(['usedLateSubmission'])
             || request.resource.data.usedLateSubmission == true)
         // jolly: only through the double joker ledger (see validJollyChange)
-        && (!changed.hasAny(['jolly', 'jolly2Races']) || validJollyChange());
+        && (!changed.hasAny(['jolly', 'jolly2Races']) || validJollyChange())
+        // Fase 1: championship picks are frozen once the final standings exist
+        && (!changed.hasAny(['championshipPiloti', 'championshipCostruttori'])
+            || !championshipPicksLocked());
+    }
+
+    /* Fase 1: championship picks lock.
+     * - config/championship.picksLockedSeason == config/season.currentSeason
+     *   (fallback 2026): set by the admin when saving or publishing the final
+     *   standings, so picks can't be changed to the known F1 top 3 before the
+     *   publish scores them. A new season (currentSeason + 1) unlocks them.
+     * - config/championship.deadlineOverride, when set, is enforced too.
+     */
+    function championshipPicksLocked() {
+      let cfgPath = /databases/$(database)/documents/config/championship;
+      let seasonPath = /databases/$(database)/documents/config/season;
+      let current = exists(seasonPath) ? get(seasonPath).data.get('currentSeason', 2026) : 2026;
+      let cfg = exists(cfgPath) ? get(cfgPath).data : {};
+      return cfg.get('picksLockedSeason', 0) == current
+        || (cfg.get('deadlineOverride', null) != null
+            && request.time > cfg.get('deadlineOverride', null));
     }
 
     /* Double joker ledger: ranking.jolly2Races = { raceId: true } for every

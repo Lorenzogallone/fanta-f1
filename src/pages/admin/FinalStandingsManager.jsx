@@ -291,7 +291,7 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
             </Button>
           ) : (
             <div className="flex-fill d-flex gap-2">
-              <Button variant="danger" className="flex-fill" onClick={publish}>{t("finalStandings.confirmPublish")}</Button>
+              <Button variant="danger" className="flex-fill" disabled={!!busy} onClick={publish}>{t("finalStandings.confirmPublish")}</Button>
               <Button variant="secondary" onClick={() => setConfirmPublish(false)}>{t("common.cancel")}</Button>
             </div>
           )}
