@@ -12,6 +12,7 @@ import { useLocation } from "react-router-dom";
 import { Row, Col, Alert, Badge, Form } from "react-bootstrap";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { POINTS } from "../constants/racing";
+import { scoreChampionship } from "../services/scoring";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
@@ -217,26 +218,7 @@ export default function History() {
    */
   const calculateChampionshipPoints = (submission, official) => {
     if (!official) return { pilotiPts: 0, costruttoriPts: 0, total: 0 };
-
-    let pilotiPts = 0;
-    if (submission.piloti[0] === official.P1) pilotiPts += POINTS.MAIN[1];
-    if (submission.piloti[1] === official.P2) pilotiPts += POINTS.MAIN[2];
-    if (submission.piloti[2] === official.P3) pilotiPts += POINTS.MAIN[3];
-
-    let costruttoriPts = 0;
-    if (submission.costruttori[0] === official.C1) costruttoriPts += POINTS.MAIN[1];
-    if (submission.costruttori[1] === official.C2) costruttoriPts += POINTS.MAIN[2];
-    if (submission.costruttori[2] === official.C3) costruttoriPts += POINTS.MAIN[3];
-
-    // Special rule: 29 points rounds up to 30
-    if (pilotiPts === 29) pilotiPts = 30;
-    if (costruttoriPts === 29) costruttoriPts = 30;
-
-    return {
-      pilotiPts,
-      costruttoriPts,
-      total: pilotiPts + costruttoriPts,
-    };
+    return scoreChampionship(submission.piloti, submission.costruttori, official);
   };
 
   const hasChampionship = !loadingChampionship && championshipResults;

@@ -20,6 +20,11 @@ jobs:
 
       - run: cd functions && npm ci
 
+      # Quality gate: nothing is deployed if lint or tests fail
+      - run: npm run lint
+
+      - run: npm test
+
       - run: npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
