@@ -58,6 +58,7 @@ export const it = {
     you: "Tu",
     unchanged: "Posizione invariata",
     offline: "Offline",
+    offlineHint: "Sei offline: potrai inviare quando torna la connessione.",
     calculatedSuffix: "calcolata",
     cancelledSuffix: "annullata",
   },

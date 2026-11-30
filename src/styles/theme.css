@@ -982,3 +982,26 @@ body {
 [data-theme="dark"] img[src$="/williams.png"] {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* Offline pill (Navigation.jsx): left on phones (the logo is centred),
+   next to the gear on desktop */
+.navbar-modern .navbar-offline {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-16);
+  transform: translateY(-50%);
+  display: flex;
+}
+
+.navbar-modern .navbar-offline.is-admin {
+  left: auto;
+  right: var(--sp-16);
+}
+
+@media (min-width: 992px) {
+  .navbar-modern .navbar-offline,
+  .navbar-modern .navbar-offline.is-admin {
+    left: auto;
+    right: calc(var(--sp-16) + 44px + var(--sp-12));
+  }
+}
