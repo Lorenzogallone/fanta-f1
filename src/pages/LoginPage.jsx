@@ -22,11 +22,6 @@ export default function LoginPage() {
   const from = location.state?.from?.pathname || "/";
 
   // Redirect authenticated users who have a complete profile
-  useEffect(() => {
-    if (user && !needsProfile) {
-      navigate(from, { replace: true });
-    }
-  }, [user, needsProfile, navigate, from]);
 
   // Always hide the splash screen when login page is mounted
   useEffect(() => {
@@ -36,6 +31,15 @@ export default function LoginPage() {
   const [activeTab, setActiveTab] = useState("login");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // Already signed in: leave the page. Not while a form is submitting: a
+  // sign-up whose nickname is taken signs in for a moment before the account
+  // is removed, and leaving would hide the error.
+  useEffect(() => {
+    if (user && !needsProfile && !loading) {
+      navigate(from, { replace: true });
+    }
+  }, [user, needsProfile, loading, navigate, from]);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);

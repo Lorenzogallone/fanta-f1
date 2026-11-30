@@ -188,17 +188,19 @@ export function AuthProvider({ children }) {
    * Register with email/password and create user profile
    */
   const register = async (email, password, { nickname, firstName, lastName }) => {
-    const available = await checkNicknameAvailable(nickname);
-    if (!available) {
-      const err = new Error("Nickname already taken");
-      err.code = "auth/nickname-taken";
-      throw err;
-    }
-
     // Prevent onAuthStateChanged from fetching a non-existent profile
     isRegistering.current = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
+      // users/ is readable only when signed in, so the nickname is checked
+      // right after the account exists; if it is taken the account is removed
+      const available = await checkNicknameAvailable(nickname, cred.user.uid);
+      if (!available) {
+        await cred.user.delete().catch(() => signOut(auth));
+        const err = new Error("Nickname already taken");
+        err.code = "auth/nickname-taken";
+        throw err;
+      }
       const profile = {
         email,
         nickname,
