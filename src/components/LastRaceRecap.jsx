@@ -117,6 +117,8 @@ export default function LastRaceRecap({ race, ranking, seasonClosed }) {
     return {
       podium,
       hits: podium.map((d, i) => Boolean(d && picks[i] === d)),
+      // Joker (and joker 2): bonus when the driver is anywhere on the podium
+      jokers: podium.map((d) => Boolean(d && submission && (submission.mainJolly === d || submission.mainJolly2 === d))),
       points: racePts(ranking.find((r) => r.id === uid), race.id),
       pos,
       moved: prev && pos ? prev - pos : 0,
@@ -131,6 +133,7 @@ export default function LastRaceRecap({ race, ranking, seasonClosed }) {
       title={race.name}
       podium={data.podium}
       hits={data.hits}
+      jokers={data.jokers}
       points={data.points}
       standing={data.pos ? t("motion.inStandings", { pos: data.pos }) : ""}
       moved={data.moved}

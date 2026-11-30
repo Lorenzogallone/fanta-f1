@@ -123,6 +123,7 @@ export function transitionTo(navigate, toPath, source) {
     return;
   }
   current = vt;
+  vt.ready.catch(() => {}); // rejects when skipped (a replayed tap): nothing to do
   vt.finished.finally(() => {
     if (current === vt) current = null;
     running = false;

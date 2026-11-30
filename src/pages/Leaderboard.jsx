@@ -254,7 +254,7 @@ function Leaderboard() {
     user?.uid && lastRaceId && rows.find((r) => r.userId === user.uid)?.pointsByRace?.[lastRaceId]?.perfectPodium === true
   );
   useEffect(() => {
-    if (!myPerfect || !visible || holding) return undefined;
+    if (!myPerfect || !visible || holding || !momentsIdle) return undefined;
     let done = [];
     try { done = JSON.parse(readLS(CELEBRATED_KEY) || "[]"); } catch { done = []; }
     if (!Array.isArray(done) || done.includes(lastRaceId)) return undefined;
@@ -264,7 +264,7 @@ function Leaderboard() {
       setCelebrate(races?.find((r) => r.id === lastRaceId)?.name || "");
     }, justRevealed ? 1500 : 400);
     return () => clearTimeout(timer);
-  }, [myPerfect, visible, holding, lastRaceId, justRevealed, races]);
+  }, [myPerfect, visible, holding, momentsIdle, lastRaceId, justRevealed, races]);
   const closeCelebration = useCallback(() => setCelebrate(null), []);
 
   const leaderPts = display[0]?.pts ?? 0;

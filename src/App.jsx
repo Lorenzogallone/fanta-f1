@@ -131,7 +131,12 @@ function PageTransition({ children }) {
     el.classList.add("is-entering", dir === "forward" ? "from-right" : dir === "back" ? "from-left" : "from-below");
   }, [pathname]);
 
-  return <div ref={ref} className="fx-page">{children}</div>;
+  // Drop the enter classes once played (they also turn on the overflow clip, motion.css)
+  const onAnimationEnd = (e) => {
+    if (e.target === ref.current) e.target.classList.remove("is-entering", "from-right", "from-left", "from-below");
+  };
+
+  return <div ref={ref} className="fx-page" onAnimationEnd={onAnimationEnd}>{children}</div>;
 }
 
 /**

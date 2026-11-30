@@ -217,6 +217,13 @@
   color: #111;
 }
 
+.fx-board-hit.is-joker {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: #111;
+  background: #ffc107;
+}
+
 .fx-board-hit {
   display: inline-grid;
   place-items: center;

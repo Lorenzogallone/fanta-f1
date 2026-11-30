@@ -94,7 +94,8 @@ export default function MotionLab() {
             <b>Momenti</b>
             <button type="button" style={btn} onClick={() => { setOpen(false); replayLaunch(1600); }}>▶ Apertura app</button>
             <button type="button" style={btn} onClick={() => { setOpen(false); navigate("/?raceRecap=1"); }}>▶ Recap ultima gara</button>
-            <button type="button" style={btn} onClick={() => { setOpen(false); setShow(true); }}>▶ Formazione schierata</button>
+            <button type="button" style={btn} onClick={() => { setOpen(false); set({ late: false }); setShow(true); }}>▶ Formazione schierata</button>
+            <button type="button" style={btn} onClick={() => { setOpen(false); set({ late: true }); setShow(true); }}>▶ Formazione in ritardo</button>
           </div>
         )}
       </div>
@@ -103,7 +104,7 @@ export default function MotionLab() {
         open={show}
         picks={["Andrea Kimi Antonelli", "Carlos Sainz Jr.", "Oscar Piastri"]}
         title="Formazione schierata!"
-        subtitle="Abu Dhabi GP"
+        subtitle={cfg.late ? "Abu Dhabi GP · Consegna in ritardo · Penalità: -3 punti" : "Abu Dhabi GP"}
         hint="Tocca per chiudere"
         onClose={() => setShow(false)}
       />

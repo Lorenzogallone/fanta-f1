@@ -111,17 +111,19 @@ export function Celebration({ open, title, subtitle, badge = "🏆", hint, onClo
  * with a tick on the picks you got right). Full names, ellipsis when too long.
  * @param {Object} props
  * @param {Array<string>} props.names - [P1, P2, P3]
- * @param {Array<boolean>} [props.hits] - row ticks
+ * @param {Array<boolean>} [props.hits] - rows you picked in that exact position (tick)
+ * @param {Array<boolean>} [props.jokers] - rows that are your joker on the podium ("J")
  * @param {number} props.start - ms before the first row
  * @param {string} props.label - accessible summary
  */
-function TimingBoard({ names = [], hits = [], start, label }) {
+function TimingBoard({ names = [], hits = [], jokers = [], start, label }) {
   return (
     <ol className="fx-board" aria-label={label}>
       {[0, 1, 2].map((i) => (
         <li key={i} className={`fx-board-row is-p${i + 1}`} style={{ "--d": `${start + i * 120}ms` }} aria-hidden="true">
           <span className="fx-board-pos">P{i + 1}</span>
           <span className="fx-board-name">{names[i] || "—"}</span>
+          {jokers[i] && <span className="fx-board-hit is-joker">J</span>}
           {hits[i] && <span className="fx-board-hit">✓</span>}
         </li>
       ))}
@@ -180,6 +182,7 @@ export function LineupLockedIn({ open, picks = [], title, subtitle, hint, onClos
  * @param {string} props.title - race name
  * @param {Array<string>} props.podium - [P1, P2, P3]
  * @param {Array<boolean>} [props.hits]
+ * @param {Array<boolean>} [props.jokers]
  * @param {number} props.points - your points for that race
  * @param {string} props.standing - e.g. "6° in classifica"
  * @param {number} [props.moved] - places gained (+) or lost (-)
@@ -187,7 +190,7 @@ export function LineupLockedIn({ open, picks = [], title, subtitle, hint, onClos
  * @param {string} [props.hint]
  * @param {Function} props.onClose
  */
-export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], points = 0, standing, moved = 0, note, hint, onClose }) {
+export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], jokers = [], points = 0, standing, moved = 0, note, hint, onClose }) {
   useAutoClose(open, 5200, onClose);
   useMomentRegistration(open);
   // The points count from 0 once the board has landed
@@ -197,7 +200,8 @@ export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], 
       setShown(0);
       return undefined;
     }
-    const timer = setTimeout(() => setShown(points), 950);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => setShown(points), reduced ? 0 : 950);
     return () => clearTimeout(timer);
   }, [open, points]);
   if (!open) return null;
@@ -211,7 +215,7 @@ export function RaceRecapMoment({ open, eyebrow, title, podium = [], hits = [], 
           <div className="fx-board-eyebrow">{eyebrow}</div>
           <div className="fx-moment-title">{title}</div>
         </div>
-        <TimingBoard names={podium} hits={hits} start={450} label={boardLabel(podium)} />
+        <TimingBoard names={podium} hits={hits} jokers={jokers} start={450} label={boardLabel(podium)} />
         <div className="fx-recap-me">
           <span className={`fx-recap-pts ${tone}`}>
             {points > 0 ? "+" : ""}

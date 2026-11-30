@@ -582,8 +582,9 @@ html[data-nav-dir="back"] .fx-page {
 }
 
 @keyframes fx-push-out-left {
-  60% {
-    opacity: 0.25;
+  /* gone early: a short new page must not leave the old one showing below it */
+  45% {
+    opacity: 0;
   }
   to {
     opacity: 0;
@@ -592,8 +593,9 @@ html[data-nav-dir="back"] .fx-page {
 }
 
 @keyframes fx-push-out-right {
-  60% {
-    opacity: 0.25;
+  /* gone early: a short new page must not leave the old one showing below it */
+  45% {
+    opacity: 0;
   }
   to {
     opacity: 0;
