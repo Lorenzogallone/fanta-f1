@@ -354,32 +354,6 @@ async function checkManifest(arch, manifest) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* JSON export                                                              */
-/* ------------------------------------------------------------------------ */
-
-/**
- * Everything that will be archived, as a JSON-serialisable object (from live,
- * or from the archive once clearing has started).
- * @param {Firestore} db
- * @param {number} year
- * @param {"live"|"archive"} source
- * @returns {Promise<Object>}
- */
-export async function exportSeasonJson(db, year, source = "live") {
-  const tree = await readTree(db, source === "live" ? "" : `${archiveRoot(year)}/`);
-  const docs = {};
-  tree.forEach((e) => { docs[e.rel] = toPlain(e.data); });
-  return {
-    kind: "fanta-f1-season-export",
-    season: year,
-    source,
-    exportedAt: new Date().toISOString(),
-    counts: Object.fromEntries(GROUPS.map((g) => [g, tree.filter((e) => e.group === g).length])),
-    docs,
-  };
-}
-
-/* ------------------------------------------------------------------------ */
 /* Step 1: copy + verify                                                    */
 /* ------------------------------------------------------------------------ */
 

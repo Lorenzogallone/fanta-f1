@@ -1,38 +1,26 @@
 /**
  * @file NewSeason.jsx
- * @description Admin "start new season" flow: preconditions → backup →
- * copy + verify into seasons/{year} → clear live data and switch
- * config/season to the next year → next steps (calendar, drivers).
+ * @description Admin "start new season" flow: checks → archive + verify into
+ * seasons/{year} → clear live data and switch config/season to the next
+ * year → next steps (calendar, drivers). No download or manual backup: the
+ * verified archive is the save (nothing live is deleted without an
+ * identical archived copy).
  * All the data-safety logic lives in services/seasonArchive.js.
  */
 
 import React, { useState, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
-import { Button, Form, Alert, Badge, ProgressBar, Table } from "react-bootstrap";
+import { Button, Form, Alert, Badge, ProgressBar } from "react-bootstrap";
 import { db } from "../../services/firebase";
 import { useLanguage } from "../../hooks/useLanguage";
 import { error } from "../../utils/logger";
 import LogoLoader from "../../components/LogoLoader";
 import {
   checkPreconditions,
-  exportSeasonJson,
   copyAndVerify,
   clearAndSwitch,
   GROUPS,
 } from "../../services/seasonArchive";
-
-/** Saves an object as a JSON file */
-function downloadJson(data, filename) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** Step header with number and state */
 function StepTitle({ n, title, state }) {
@@ -46,41 +34,19 @@ function StepTitle({ n, title, state }) {
 }
 StepTitle.propTypes = { n: PropTypes.number.isRequired, title: PropTypes.string.isRequired, state: PropTypes.string.isRequired };
 
-/** Live vs archive comparison table */
-function VerifyTable({ report }) {
+/** Plain "season saved" confirmation with the archived document counts */
+function SavedSummary({ counts }) {
   const { t } = useLanguage();
-  if (!report) return null;
+  if (!counts) return null;
+  const parts = GROUPS.filter((g) => counts[g] != null)
+    .map((g) => `${counts[g]} ${t(`seasons.group_${g}`)}`);
   return (
-    <Table size="sm" responsive className="small mb-2">
-      <thead>
-        <tr>
-          <th>{t("seasons.colCollection")}</th>
-          <th className="text-end">{t("seasons.colLive")}</th>
-          <th className="text-end">{t("seasons.colArchive")}</th>
-          <th className="text-center">{t("seasons.colChecksum")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {GROUPS.map((g) => {
-          const r = report[g];
-          if (!r) return null;
-          const same = r.liveChecksum === r.archiveChecksum;
-          return (
-            <tr key={g}>
-              <td>{g}</td>
-              <td className="text-end">{r.live}</td>
-              <td className="text-end">{r.archive}</td>
-              <td className="text-center" title={r.archiveChecksum}>
-                {same ? "✓" : "≠"} <code style={{ fontSize: "0.65rem" }}>{r.archiveChecksum.slice(0, 8)}</code>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
+    <Alert variant="success" className="py-2 small">
+      ✓ {t("seasons.savedSummary")} {parts.join(" · ")}
+    </Alert>
   );
 }
-VerifyTable.propTypes = { report: PropTypes.object };
+SavedSummary.propTypes = { counts: PropTypes.object };
 
 /** List of documents that blocked a step */
 function Problems({ problems }) {
@@ -104,12 +70,10 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   const { t } = useLanguage();
   const [pre, setPre] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(null); // "export" | "copy" | "clear"
+  const [busy, setBusy] = useState(null); // "copy" | "clear"
   const [progress, setProgress] = useState(null);
   const [message, setMessage] = useState(null);
   const [override, setOverride] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
-  const [scriptBackup, setScriptBackup] = useState(false);
   const [copyResult, setCopyResult] = useState(null);
   const [clearResult, setClearResult] = useState(null);
   const [confirmText, setConfirmText] = useState("");
@@ -138,22 +102,12 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   const verified = phase === "verified" || clearing;
   const preOk = pre.pending.length === 0 && pre.standingsPublished;
   const step1Done = preOk || override || verified || phase === "done";
-  const step2Done = downloaded && scriptBackup;
+  // archived counts: from this run, or from the saved manifest after a reload
+  const savedCounts = copyResult?.ok
+    ? Object.fromEntries(Object.entries(copyResult.report).map(([g, r]) => [g, r.archive]))
+    : pre.meta?.manifest ? Object.fromEntries(Object.entries(pre.meta.manifest).map(([g, m]) => [g, m.count])) : null;
   const confirmWord = `${t("seasons.confirmWord")} ${next}`;
   const onProgress = (p) => setProgress(p);
-
-  const handleExport = async () => {
-    setBusy("export"); setMessage(null);
-    try {
-      // Once clearing has started the live data is partial: export the archive
-      const data = await exportSeasonJson(db, year, clearing ? "archive" : "live");
-      downloadJson(data, `fanta-f1-season-${year}-${data.source}-${Date.now()}.json`);
-      setDownloaded(true);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setBusy(null); }
-  };
 
   const handleCopy = async () => {
     setBusy("copy"); setMessage(null); setProgress(null);
@@ -161,7 +115,7 @@ export default function NewSeason({ onDataChange, onNavigate }) {
       const res = await copyAndVerify(db, { onProgress });
       setCopyResult(res);
       setMessage(res.ok
-        ? { type: "success", text: t("seasons.copyOk", { written: String(res.written) }) }
+        ? { type: "success", text: t("seasons.copyOk") }
         : { type: "danger", text: t("seasons.copyMismatch") });
     } catch (err) {
       error(err);
@@ -211,9 +165,9 @@ export default function NewSeason({ onDataChange, onNavigate }) {
       )}
 
       {phase === "done" ? (
-        /* ── 5. Next steps ── */
+        /* ── 4. Next steps ── */
         <div className="mb-4">
-          <StepTitle n={5} title={t("seasons.nextStepsTitle")} state="active" />
+          <StepTitle n={4} title={t("seasons.nextStepsTitle")} state="active" />
           <div className="admin-box">
             <p className="small mb-2">{t("seasons.nextStepsText", { year: String(next) })}</p>
             <div className="d-flex flex-wrap gap-2">
@@ -263,36 +217,14 @@ export default function NewSeason({ onDataChange, onNavigate }) {
             </div>
           </div>
 
-          {/* ── 2. Backup ── */}
+          {/* ── 2. Archive + verify ── */}
           <div className="mb-4">
-            <StepTitle n={2} title={t("seasons.step2")} state={step2Done ? "done" : step1Done ? "active" : "pending"} />
-            <div className="admin-box small">
-              <p className="mb-2">{t("seasons.backupText")}</p>
-              <pre className="admin-inset mb-2" style={{ whiteSpace: "pre-wrap" }}>node scripts/backup.js</pre>
-              <Form.Check
-                id="season-script-backup"
-                type="checkbox"
-                className="mb-2"
-                label={t("seasons.scriptBackupDone")}
-                checked={scriptBackup}
-                disabled={!step1Done}
-                onChange={(e) => setScriptBackup(e.target.checked)}
-              />
-              <Button size="sm" variant={downloaded ? "outline-success" : "primary"} className="w-100"
-                onClick={handleExport} disabled={!step1Done || !!busy}>
-                {busy === "export" ? <LogoLoader size="sm" /> : downloaded ? `✓ ${t("seasons.downloadAgain")}` : t("seasons.downloadJson")}
-              </Button>
-            </div>
-          </div>
-
-          {/* ── 3. Copy + verify ── */}
-          <div className="mb-4">
-            <StepTitle n={3} title={t("seasons.step3", { year: String(year) })} state={verified ? "done" : step2Done ? "active" : "pending"} />
+            <StepTitle n={2} title={t("seasons.step3", { year: String(year) })} state={verified ? "done" : step1Done ? "active" : "pending"} />
             <div className="admin-box small">
               <p className="mb-2">{t("seasons.copyText", { year: String(year) })}</p>
               {phase === "copying" && !busy && <Alert variant="info" className="py-2 small">{t("seasons.resumeHint")}</Alert>}
               {busy === "copy" && progressBar}
-              <VerifyTable report={copyResult?.report} />
+              {verified && <SavedSummary counts={savedCounts} />}
               <Problems problems={copyResult && !copyResult.ok ? copyResult.problems : null} />
               {copyResult?.warnings?.length > 0 && (
                 <Alert variant="info" className="py-2 small">
@@ -300,7 +232,7 @@ export default function NewSeason({ onDataChange, onNavigate }) {
                 </Alert>
               )}
               {!clearing && (
-                <Button size="sm" variant="primary" className="w-100" onClick={handleCopy} disabled={!step2Done || !!busy}>
+                <Button size="sm" variant="primary" className="w-100" onClick={handleCopy} disabled={!step1Done || !!busy}>
                   {busy === "copy" ? <LogoLoader size="sm" /> : phase ? t("seasons.copyAgain") : t("seasons.copyStart")}
                 </Button>
               )}
@@ -308,9 +240,9 @@ export default function NewSeason({ onDataChange, onNavigate }) {
             </div>
           </div>
 
-          {/* ── 4. Clear + switch ── */}
+          {/* ── 3. Clear + switch ── */}
           <div className="mb-4">
-            <StepTitle n={4} title={t("seasons.step4", { next: String(next) })} state={verified && step2Done ? "active" : "pending"} />
+            <StepTitle n={3} title={t("seasons.step4", { next: String(next) })} state={verified ? "active" : "pending"} />
             <div className="admin-box small">
               <p className="mb-1">{t("seasons.clearText")}</p>
               <ul className="ps-3 mb-2 text-muted">
@@ -326,10 +258,10 @@ export default function NewSeason({ onDataChange, onNavigate }) {
                 {t("seasons.typeToConfirm", { word: confirmWord })}
               </Form.Label>
               <Form.Control id="season-confirm" size="sm" className="mb-2" value={confirmText} autoComplete="off"
-                placeholder={confirmWord} disabled={!verified || !step2Done || !!busy}
+                placeholder={confirmWord} disabled={!verified || !!busy}
                 onChange={(e) => setConfirmText(e.target.value)} />
               <Button size="sm" variant="danger" className="w-100" onClick={handleClear}
-                disabled={!verified || !step2Done || !!busy || confirmText !== confirmWord}>
+                disabled={!verified || !!busy || confirmText !== confirmWord}>
                 {busy === "clear" ? <LogoLoader size="sm" /> : clearing ? t("seasons.clearResume") : t("seasons.clearStart", { next: String(next) })}
               </Button>
             </div>
