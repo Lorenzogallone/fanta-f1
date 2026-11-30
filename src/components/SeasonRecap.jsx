@@ -16,9 +16,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useWarm } from "../hooks/useWarm";
-import { load, loadStatistics } from "../services/warmup";
+import { load, loadRaces, watchRanking } from "../services/warmup";
 import { readSeasonConfig, readSeason } from "../services/seasonFinalService";
-import { CHAMPIONSHIP_STEP_ID } from "../services/statisticsService";
+import { CHAMPIONSHIP_STEP_ID, computeChampionshipStatistics } from "../services/statisticsService";
 import { error } from "../utils/logger";
 import "../styles/recap.css";
 
@@ -82,7 +82,9 @@ export default function SeasonRecap() {
   const published = cfg?.status === "finalPublished";
   const seasonKey = published ? `season:${year}` : "";
   const season = useWarm(seasonKey);
-  const stats = useWarm("statistics");
+  // Computed here from the live ranking and the cached calendar (no extra
+  // reads), so the numbers always match the full, current ranking
+  const races = useWarm("races");
   const ranking = useWarm("ranking");
 
   useEffect(() => {
@@ -91,7 +93,8 @@ export default function SeasonRecap() {
   useEffect(() => {
     if (!published || !year) return;
     load(`season:${year}`, () => readSeason(year), true).catch(error);
-    loadStatistics().catch(error);
+    loadRaces().catch(error);
+    watchRanking();
   }, [published, year]);
 
   const [open, setOpen] = useState(true);
@@ -105,7 +108,10 @@ export default function SeasonRecap() {
     }
   }, [year, forceOpen]);
 
-  const myStats = useMemo(() => computeRecapStats(stats, ranking, user?.uid), [stats, ranking, user?.uid]);
+  const myStats = useMemo(() => {
+    if (!published || !races || !ranking || !user?.uid) return null;
+    return computeRecapStats(computeChampionshipStatistics(races, ranking), ranking, user.uid);
+  }, [published, races, ranking, user?.uid]);
 
   if (!published || !season || season.status !== "published") return null;
 

@@ -175,6 +175,11 @@ function build(deps) {
       console.log("Nessun token FCM, invio saltato");
       return { successCount: 0, failureCount: 0 };
     }
+    // Local emulator: no real push, log what would be sent
+    if (process.env.FUNCTIONS_EMULATOR === "true") {
+      messages.forEach((m) => console.log(`[emulator] push ${m.token} → ${m.data.url} | ${m.notification.title} | ${m.notification.body}`));
+      return { successCount: messages.length, failureCount: 0 };
+    }
     const invalid = [];
     let successCount = 0;
     let failureCount = 0;
