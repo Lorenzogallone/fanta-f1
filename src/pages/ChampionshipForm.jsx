@@ -277,7 +277,9 @@ export default function ChampionshipForm() {
                     </span>
                   </div>
                   <div className="lineup-section-deadline">
-                    {t("formations.submitBy")} {deadlineText}
+                    {deadlineText
+                      ? `${t("formations.submitBy")} ${deadlineText}`
+                      : t("championshipForm.noDeadlineYet")}
                   </div>
                 </section>
 

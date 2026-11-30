@@ -597,6 +597,7 @@ export const it = {
 
   // Championship Form
   championshipForm: {
+    noDeadlineYet: "Si apre quando il calendario della nuova stagione è caricato",
     title: "Formazione Campionato",
     subtitle: "Pronostica i Top 3 del campionato",
     selectUser: "Seleziona il tuo nome",

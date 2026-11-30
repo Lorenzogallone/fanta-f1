@@ -597,6 +597,7 @@ export const en = {
 
   // Championship Form
   championshipForm: {
+    noDeadlineYet: "Opens once the new season calendar is loaded",
     title: "Championship Lineup",
     subtitle: "Predict the Top 3 of the championship",
     selectUser: "Select your name",
