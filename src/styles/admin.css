@@ -25,6 +25,15 @@
   color: var(--accent-red);
 }
 
+/* Phones: the top bar already shows ← «Amministrazione» (Navigation.jsx) and its
+   back goes to the list from a section (sections push a history entry) */
+@media (max-width: 991.98px) {
+  .admin-page .admin-title-main,
+  .admin-page .admin-back {
+    display: none;
+  }
+}
+
 .admin-page .admin-group,
 .admin-page .admin-current {
   margin-bottom: 1.5rem;
@@ -526,8 +535,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.75rem 0.5rem 0.75rem 1rem;
-  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding: 0.75rem 0.5rem 0.75rem 1rem; /* safe areas: .modal padding in mobile.css */
 }
 
 .admin-sheet .admin-sheet-titles {
@@ -550,7 +558,6 @@
 
 .admin-sheet .admin-sheet-footer {
   padding: 0.75rem 1rem;
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 .admin-sheet .admin-sheet-footer > * {

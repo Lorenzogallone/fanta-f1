@@ -149,6 +149,7 @@ export default function AdminPanel() {
     const Section = section.component;
     return (
       <div className="fx admin-page">
+        {/* Desktop only: on phones the top bar's back arrow returns to the list */}
         <button type="button" className="admin-back" onClick={() => navigate(null)}>
           <Icon name="chevron-left" size={18} />
           <span>{t("adminHub.backToList")}</span>
@@ -168,7 +169,7 @@ export default function AdminPanel() {
   // ── List ──
   return (
     <div className="fx admin-page">
-      {/* PR #84 shows «Amministrazione» in the top bar: this heading can be hidden there */}
+      {/* Desktop only: on phones the top bar shows «Amministrazione» (admin.css) */}
       <h1 className="admin-title admin-title-main">{t("admin.title")}</h1>
 
       <CalculatePoints participants={sharedParticipants} onCalculated={loadSharedData} onNavigate={navigate} />

@@ -42,7 +42,7 @@ export default function Navigation() {
 
   const inAdmin = location.pathname === "/admin";
   const inSettings = isActive(["/profile", "/profilo"]);
-  // Back out of the admin pages (sections replace the history entry, so one step is enough)
+  // Back out of the admin pages: from a section to the list (sections push a history entry), from the list to where the admin came from
   const leaveAdmin = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/profile"));
 
   return (
