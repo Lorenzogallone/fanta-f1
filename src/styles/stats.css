@@ -189,7 +189,7 @@
 
 .stats-page .stats-chip.is-active {
   border-color: var(--accent-red);
-  background-color: var(--accent-red);
+  background-color: var(--accent-fill);
   color: #ffffff;
 }
 

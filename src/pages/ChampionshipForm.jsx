@@ -30,7 +30,7 @@ import { useOnlineStatus } from "../hooks/useOnlineStatus";
  */
 function PickRow({ label, children }) {
   return (
-    <div className="lineup-pick">
+    <div className="lineup-pick is-rank">
       <div className="lineup-pick-row">
         <span className="lineup-pick-label">{label}</span>
         <div className="lineup-pick-field">{children}</div>

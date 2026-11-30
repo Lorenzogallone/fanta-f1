@@ -23,6 +23,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
 import { useCssVars } from "../hooks/useCssVars";
+import { positionTicks } from "../utils/chartAxis";
 import { useLanguage } from "../hooks/useLanguage";
 import { ordinal } from "../utils/ordinal";
 import { computeScores } from "../utils/raceScores";
@@ -457,6 +458,9 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
   const textColor = c["--text-secondary"];
   const gridColor = c["--chart-grid"];
 
+  // Lowest position reached: the last tick of the positions axis
+  const lowestPos = Math.max(1, ...positionData.map((d) => d.position || 1));
+
   const pointsData = [...raceHistory]
     .sort((a, b) => a.round - b.round)
     .map((race) => {
@@ -496,7 +500,7 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
             >
               <CartesianGrid vertical={false} stroke={gridColor} />
               <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "var(--fs-12)" }} />
-              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "var(--fs-12)" }} />
+              <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, lowestPos]} ticks={positionTicks(lowestPos)} interval={0} style={{ fontSize: "var(--fs-12)" }} />
               <Tooltip content={<CustomTooltip />} />
               <Line
                 type="linear"

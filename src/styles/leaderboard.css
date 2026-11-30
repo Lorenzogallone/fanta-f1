@@ -144,7 +144,7 @@
   font-size: var(--fs-12);
   font-weight: 700;
   color: #fff;
-  background-color: var(--accent-red);
+  background-color: var(--accent-fill);
   /* fx-moment-pop: moments.css */
   animation: fx-moment-pop 0.45s var(--ease-spring) both, fx-lb-chip-out 0.4s ease 2.2s forwards;
 }

@@ -177,7 +177,7 @@
   gap: var(--sp-12);
   padding: var(--sp-12) var(--sp-16);
   border-radius: var(--radius-card);
-  background-color: var(--accent-red);
+  background-color: var(--accent-fill);
   color: #ffffff;
   text-decoration: none;
   box-shadow: 0 6px 16px rgba(220, 53, 69, 0.25);

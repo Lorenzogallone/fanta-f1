@@ -92,7 +92,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background-color: var(--accent-red);
+  background-color: var(--accent-fill);
   color: #ffffff;
   /* ring in the bar color, so it looks cut out of the bar */
   box-shadow: 0 0 0 4px var(--bg-primary), 0 6px 16px rgba(220, 53, 69, 0.35);

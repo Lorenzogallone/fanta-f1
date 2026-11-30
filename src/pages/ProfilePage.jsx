@@ -72,7 +72,6 @@ export default function ProfilePage() {
   const fileInputRef = useRef(null);
   const debounceRef = useRef(null);
 
-  const accentColor = "var(--accent-red)";
   const textColor = "var(--text-primary)";
   const mutedColor = "var(--text-secondary)";
 
@@ -267,7 +266,7 @@ export default function ProfilePage() {
                   position: "absolute",
                   bottom: 0,
                   right: 0,
-                  backgroundColor: accentColor,
+                  backgroundColor: "var(--accent-fill)",
                   color: "#fff",
                   borderRadius: "50%",
                   width: 32,
@@ -407,8 +406,8 @@ export default function ProfilePage() {
               className="w-100"
               disabled={saving || !hasChanges || !!nicknameError || nicknameChecking}
               style={{
-                backgroundColor: accentColor,
-                borderColor: accentColor,
+                backgroundColor: "var(--accent-fill)",
+                borderColor: "var(--accent-fill)",
               }}
             >
               {saving ? (

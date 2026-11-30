@@ -11,6 +11,11 @@
   --border-color: #dee2e6;
   --accent-red: #dc3545;
   --accent-red-hover: #c82333;
+  /* Red backgrounds under white text (buttons, avatars, chips): same red as the
+     accent in light; in dark a deeper red than the text accent, so white text
+     stays readable (4.77:1) */
+  --accent-fill: #dc3545;
+  --accent-fill-hover: #c82333;
   --shadow: rgba(0, 0, 0, 0.1);
   --shadow-hover: rgba(0, 0, 0, 0.15);
 
@@ -43,8 +48,11 @@
   --text-secondary: #adb5bd;
   --text-muted: #6c757d;
   --border-color: #404040;
-  --accent-red: #ff4d5a;
-  --accent-red-hover: #ff6b77;
+  /* Red text and lines: 5.0:1 on cards (#2d2d2d), 6.3:1 on the page */
+  --accent-red: #ff6b77;
+  --accent-red-hover: #ff8a93;
+  --accent-fill: #d63340;
+  --accent-fill-hover: #c82333;
   --shadow: rgba(0, 0, 0, 0.3);
   --shadow-hover: rgba(0, 0, 0, 0.4);
 
@@ -121,9 +129,9 @@
   --bs-secondary-bg-rgb: 64, 64, 64;
   --bs-tertiary-bg-rgb: 45, 45, 45;
   --bs-link-color: var(--accent-red);
-  --bs-link-color-rgb: 255, 77, 90;
+  --bs-link-color-rgb: 255, 107, 119;
   --bs-link-hover-color: var(--accent-red-hover);
-  --bs-link-hover-color-rgb: 255, 107, 119;
+  --bs-link-hover-color-rgb: 255, 138, 147;
 }
 
 /* Component variables (Bootstrap declares them on the component class) */
@@ -301,7 +309,7 @@ body {
 }
 
 [data-theme="dark"] .btn-outline-danger:hover {
-  background-color: var(--accent-red);
+  background-color: var(--accent-fill);
   color: #ffffff;
 }
 
@@ -330,13 +338,13 @@ body {
 }
 
 [data-theme="dark"] .btn-danger {
-  background-color: var(--accent-red) !important;
+  background-color: var(--accent-fill) !important;
   border-color: var(--accent-red) !important;
   color: #ffffff !important;
 }
 
 [data-theme="dark"] .btn-danger:hover {
-  background-color: var(--accent-red-hover) !important;
+  background-color: var(--accent-fill-hover) !important;
   border-color: var(--accent-red-hover) !important;
   color: #ffffff !important;
 }
@@ -395,7 +403,7 @@ body {
 }
 
 [data-theme="dark"] .react-select__option--is-selected {
-  background-color: var(--accent-red) !important;
+  background-color: var(--accent-fill) !important;
   color: #ffffff !important;
 }
 
@@ -966,6 +974,7 @@ body {
   --chart-grid: #3a3a3a;
   --chart-other: #5c5c5c;
   --chart-cursor: rgba(255, 255, 255, 0.05);
+  --chart-legend-text: var(--text-primary);
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
@@ -981,6 +990,20 @@ body {
 [data-theme="dark"] img[src$="/williams.webp"],
 [data-theme="dark"] img[src$="/williams.png"] {
   filter: invert(1) hue-rotate(180deg);
+}
+
+/* Cadillac: a black mark, white on dark */
+[data-theme="dark"] img[src$="/cadillac.webp"],
+[data-theme="dark"] img[src$="/cadillac.png"] {
+  filter: invert(1);
+}
+
+/* Audi: a thin red mark that turns muddy at 16–20px on dark: a light chip behind it */
+[data-theme="dark"] img[src$="/audi.webp"],
+[data-theme="dark"] img[src$="/audi.png"] {
+  background-color: #ffffff;
+  border-radius: 3px;
+  padding: 1px;
 }
 
 /* Offline pill (Navigation.jsx): left on phones (the logo is centred),

@@ -21,7 +21,7 @@ import { db } from "../services/firebase";
 import { useWarm } from "../hooks/useWarm";
 import { watchRanking, loadStatistics, loadDeadlineMs, loadRaces, loadSubmission } from "../services/warmup";
 import { useCssVars } from "../hooks/useCssVars";
-import { niceAxis } from "../utils/chartAxis";
+import { niceAxis, positionTicks } from "../utils/chartAxis";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { error as logError } from "../utils/logger";
@@ -338,7 +338,14 @@ export default function Statistics() {
   );
 
   const axisProps = { stroke: textColor, tickLine: false, axisLine: false, style: { fontSize: "var(--fs-12)" } };
-  const legendProps = { wrapperStyle: { fontSize: "var(--fs-12)", paddingTop: 8 }, iconType: "plainline", iconSize: 14 };
+  // Dark: legend names in the text colour (series colours are under 4.5:1 as text on dark cards);
+  // light keeps the series colour (--chart-legend-text unset → inherit). The line swatch keeps the colour.
+  const legendProps = {
+    wrapperStyle: { fontSize: "var(--fs-12)", paddingTop: 8 },
+    iconType: "plainline",
+    iconSize: 14,
+    formatter: (value) => <span style={{ color: "var(--chart-legend-text, inherit)" }}>{value}</span>,
+  };
 
   return (
     <div className="fx stats-page">
@@ -448,6 +455,8 @@ export default function Statistics() {
                         reversed
                         allowDecimals={false}
                         domain={[1, Math.max(1, currentRanking.length)]}
+                        ticks={positionTicks(currentRanking.length)}
+                        interval={0}
                       />
                       <Tooltip content={<CustomTooltip reversed />} />
                       <Legend {...legendProps} />

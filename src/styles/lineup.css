@@ -83,6 +83,17 @@
   color: var(--accent-red);
 }
 
+/* Championship picks: the labels are only «1°» «2°» «3°», so the select gets the
+   width the race form keeps for «Jolly SP» (full driver names fit at 375px) */
+.lineup-page .lineup-pick.is-rank .lineup-pick-label {
+  width: 1.75rem;
+}
+
+.lineup-page .lineup-pick.is-rank .lineup-pick-error,
+.lineup-page .lineup-pick.is-rank .lineup-pick-help {
+  margin-left: calc(1.75rem + var(--sp-8));
+}
+
 .lineup-page .lineup-pick-field {
   flex: 1 1 auto;
   min-width: 0;
@@ -232,11 +243,23 @@
 
 .champ-sub-name {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-4);
   min-width: 0;
   font-size: var(--fs-14);
   color: var(--text-primary);
+}
+
+/* Up to two lines («Aston Martin», «Hülkenberg»), then ellipsis */
+.champ-sub-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .champ-sub-name img {

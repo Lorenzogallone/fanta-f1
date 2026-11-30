@@ -16,7 +16,6 @@ import PropTypes from "prop-types";
  * @param {Object} [props.style] - Additional inline styles
  */
 export default function UserAvatar({ photoURL, name, size = 34, className = "", style = {} }) {
-  const accentColor = "var(--accent-red)";
   const initial = name?.charAt(0)?.toUpperCase() || "?";
 
   const baseStyle = {
@@ -52,7 +51,7 @@ export default function UserAvatar({ photoURL, name, size = 34, className = "", 
       className={className}
       style={{
         ...baseStyle,
-        backgroundColor: accentColor,
+        backgroundColor: "var(--accent-fill)",
         color: "#fff",
         fontWeight: 700,
         fontSize: `${Math.max(size * 0.4, 12)}px`,

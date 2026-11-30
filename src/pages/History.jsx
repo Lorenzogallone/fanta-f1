@@ -23,7 +23,7 @@ import { error } from "../utils/logger";
 import "../styles/cards.css";
 import "../styles/results.css";
 import { HistorySkeleton } from "../components/PageSkeletons";
-import { Delta, Icon } from "../components/status";
+import { Delta, Icon, StatusPill } from "../components/status";
 
 /**
  * Component to display driver name with team logo
@@ -344,7 +344,10 @@ export default function History() {
                           onClick={() => setOpenChampId(open ? null : sub.userId)}
                         >
                           <span className="res-list-main">
-                            <span className="res-list-name">{sub.name}</span>
+                            <span className="res-list-name">
+                              {sub.name}
+                              {sub.userId === user?.uid && <StatusPill tone="neutral" icon="user" compact label={t("status.you")} className="ms-2" />}
+                            </span>
                             <span className="res-list-sub">
                               {t("history.drivers")} {pts.pilotiPts} · {t("history.constructors")} {pts.costruttoriPts}
                             </span>
