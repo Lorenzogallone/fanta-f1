@@ -63,7 +63,7 @@ At the end of the season, the same points as races are awarded:
 - Guess 3rd driver/constructor: 7 points
 - The 29→30 rule also applies here!
 
-**Definitive standings.** At the end of the season the admin enters the full final drivers' and constructors' standings (prefilled from Jolpica, editable by hand) and the optional prizes for the top 3, saves them as a draft (hidden from players) and then publishes them. Publishing scores the championship formations against the **top 3** of those standings with the rules above, freezes the final fanta ranking and closes the season; players get a push notification and a season recap on Home. Publishing again is safe: only the difference is applied, so points and jokers are never counted twice, and the notification is sent once. From the first saved draft the players' championship formations are locked (enforced by the security rules).
+**Definitive standings.** When every race is calculated, admins see a banner on Home that opens the championship tab of the admin panel. There the top 3 drivers and constructors are prefilled from the F1 standings (editable), the admin adds the optional prizes for the top 3 and presses publish. Publishing scores the championship formations with the rules above, freezes the final fanta ranking and closes the season; players get a push notification and a season recap on Home (the next-race card is hidden). An automatic backup is taken just before publishing. Publishing locks the players' championship formations (enforced by the security rules). Prizes can still be changed afterwards.
 
 ### 🏁 Last Race - Double Points
 For the last race of the season, **all points are doubled**:
