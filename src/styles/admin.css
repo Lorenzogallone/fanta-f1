@@ -361,10 +361,9 @@
 }
 
 .admin-page .admin-row-switch-label {
-  font-size: 10px;
+  font-size: var(--fs-12); /* the type scale's floor */
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  white-space: nowrap;
   color: var(--text-secondary);
 }
 
@@ -567,7 +566,9 @@
 
 /* ── Confirmation step (L2 / L3) ── */
 .admin-confirm {
-  scroll-margin-top: 112px; /* clear of the fixed top bar when it scrolls into view */
+  /* Clear of the sticky top bar and of the section title above it when it
+     scrolls into view (top bar about 60px + notch, title and gap about 100px) */
+  scroll-margin-top: calc(160px + env(safe-area-inset-top));
 }
 
 .admin-sheet .admin-confirm {
