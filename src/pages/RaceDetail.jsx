@@ -24,6 +24,7 @@ import { CIRCUIT_FACTS, COUNTRY_FLAGS } from "../data/circuits";
 import { error } from "../utils/logger";
 import { StatusDot, StatusPill } from "../components/status";
 import { RaceDetailSkeleton } from "../components/PageSkeletons";
+import { SkeletonBlock } from "../components/Skeleton";
 import "../styles/cards.css";
 import "../styles/racedetail.css";
 
@@ -106,7 +107,9 @@ export default function RaceDetail() {
   const photo = useRacePhoto(race);
   const info = useWarm(race ? raceInfoKey(race) : "");
   const sessionData = useWarm(race ? sessionsKey(race) : "");
-  const submission = useWarm(race && user?.uid ? submissionKey(race.id, user.uid) : "") ?? null;
+  // undefined while still loading (not "no lineup"), null when there is none
+  const submission = useWarm(race && user?.uid ? submissionKey(race.id, user.uid) : "");
+  const submissionKnown = submission !== undefined;
   const season = race ? race.raceUTC.toDate().getFullYear() : null;
   const prevWinner = useWarm(info?.circuitId ? `prevWinner:${info.circuitId}:${season - 1}` : "");
 
@@ -164,7 +167,7 @@ export default function RaceDetail() {
     { label: t("calculate.mainRace"), at: mainMs, done: Boolean(submission?.mainP1) },
     ...(hasSprint ? [{ label: "Sprint", at: sprintMs, done: Boolean(submission?.sprintP1) }] : []),
   ].map((l) => ({ ...l, open: l.at !== null && now < l.at }));
-  const anyOpen = lineups.some((l) => l.open && !l.done);
+  const anyOpen = submissionKnown && lineups.some((l) => l.open && !l.done);
 
   return (
     <div className="fx race-page">
@@ -241,11 +244,15 @@ export default function RaceDetail() {
                     ? `${t("raceDetail.deadline")} ${countdown(l.at - now, t("home.dayUnit"))}`
                     : t("raceDetail.closed")}
                 </span>
-                <StatusDot
-                  className="race-lineup-state"
-                  tone={l.done ? "positive" : l.open ? "warning" : "negative"}
-                  label={l.done ? t("status.submitted") : l.open ? t("status.toSubmit") : t("status.missed")}
-                />
+                {submissionKnown ? (
+                  <StatusDot
+                    className="race-lineup-state"
+                    tone={l.done ? "positive" : l.open ? "warning" : "negative"}
+                    label={l.done ? t("status.submitted") : l.open ? t("status.toSubmit") : t("status.missed")}
+                  />
+                ) : (
+                  <SkeletonBlock width={72} height={14} className="race-lineup-state" />
+                )}
               </li>
             );
           })}

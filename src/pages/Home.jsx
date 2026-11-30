@@ -10,6 +10,7 @@ import { Row, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
 import { SummarySkeleton } from "../components/PageSkeletons";
+import { SkeletonBlock } from "../components/Skeleton";
 import SeasonRecap from "../components/SeasonRecap";
 import LastRaceRecap from "../components/LastRaceRecap";
 import { useLanguage } from "../hooks/useLanguage";
@@ -66,10 +67,15 @@ function LineupStatus({ label, submitted, open }) {
   return (
     <div className="home-lineup-row">
       <span className="home-lineup-label">{label}</span>
-      <StatusDot
-        tone={submitted ? "positive" : open ? "warning" : "negative"}
-        label={submitted ? t("status.submitted") : open ? t("status.toSubmit") : t("status.missed")}
-      />
+      {submitted === undefined ? (
+        // Lineup still loading: not "to submit" or "missed" yet
+        <SkeletonBlock width={72} height={14} />
+      ) : (
+        <StatusDot
+          tone={submitted ? "positive" : open ? "warning" : "negative"}
+          label={submitted ? t("status.submitted") : open ? t("status.toSubmit") : t("status.missed")}
+        />
+      )}
     </div>
   );
 }
@@ -107,6 +113,7 @@ function NextRaceCard({ race, submission, now }) {
   const hasSprint = Boolean(race.qualiSprintUTC) && !race.cancelledSprint;
   const mainOpen = mainMs !== null && now < mainMs;
   const sprintOpen = hasSprint && sprintMs !== null && now < sprintMs;
+  const known = submission !== undefined; // undefined: still loading; null: none
   const mainDone = Boolean(submission?.mainP1);
   const sprintDone = Boolean(submission?.sprintP1);
 
@@ -159,8 +166,8 @@ function NextRaceCard({ race, submission, now }) {
       </div>
 
       <div className="home-lineup">
-        <LineupStatus label={t("calculate.mainRace")} submitted={mainDone} open={mainOpen} />
-        {hasSprint && <LineupStatus label="Sprint" submitted={sprintDone} open={sprintOpen} />}
+        <LineupStatus label={t("calculate.mainRace")} submitted={known ? mainDone : undefined} open={mainOpen} />
+        {hasSprint && <LineupStatus label="Sprint" submitted={known ? sprintDone : undefined} open={sprintOpen} />}
       </div>
 
       <Link
@@ -301,7 +308,7 @@ export default function Home() {
 
   // The user's lineup for the next race
   const nextRaceId = nextRace?.id;
-  const submission = useWarm(nextRaceId && user?.uid ? submissionKey(nextRaceId, user.uid) : "") ?? null;
+  const submission = useWarm(nextRaceId && user?.uid ? submissionKey(nextRaceId, user.uid) : "");
   useEffect(() => {
     if (!nextRaceId || !user?.uid) return;
     loadSubmission(nextRaceId, user.uid, true).catch(error);
