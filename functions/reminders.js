@@ -10,6 +10,12 @@ const DEFAULT_TIMEZONE = "Europe/Rome";
 /** Dedupe collection */
 const SENT_COLLECTION = "notificationsSent";
 
+/**
+ * Last season whose dedupe ids could still exist without the "YYYY_" prefix.
+ * From the next season on a legacy doc never counts as "already sent".
+ */
+const LEGACY_CLAIM_SEASON = 2026;
+
 /** gRPC ALREADY_EXISTS, returned by create() when the doc exists */
 const ALREADY_EXISTS = 6;
 
@@ -140,8 +146,11 @@ function tokensOf(recipients) {
 /**
  * Claims a dedupe id before sending. create() fails if the doc exists, so two
  * runs (overlapping schedules, retries) can never both send.
- * A claim stored with the legacy id (without the year prefix) is migrated and
- * counts as already sent.
+ * A claim stored with the legacy id (without the year prefix) counts as
+ * already sent only for LEGACY_CLAIM_SEASON, the season in which the ids got
+ * their prefix: race ids repeat every season (rNN-slug), so in a later season
+ * a leftover legacy doc would silently suppress the new notification. There
+ * it is deleted instead and the claim goes on.
  * @param {FirebaseFirestore.Firestore} db
  * @param {string} docId - e.g. "2026_raceId_quali_1h"
  * @param {Object} metadata
@@ -153,7 +162,11 @@ async function claimNotification(db, docId, metadata) {
   const legacyId = docId.replace(/^\d{4}_/, "");
   if (legacyId !== docId) {
     const legacyDoc = await col.doc(legacyId).get();
-    if (legacyDoc.exists) {
+    if (legacyDoc.exists && Number(docId.slice(0, 4)) !== LEGACY_CLAIM_SEASON) {
+      // Previous season's claim for a reused race id: not this notification
+      await col.doc(legacyId).delete();
+      console.log(`Rimosso ${SENT_COLLECTION}/${legacyId} (stagione precedente)`);
+    } else if (legacyDoc.exists) {
       // Migrate: copy to new format and delete old document
       const batch = db.batch();
       batch.set(col.doc(docId), { ...legacyDoc.data(), migratedFrom: legacyId });

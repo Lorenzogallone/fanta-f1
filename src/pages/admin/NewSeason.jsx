@@ -1,15 +1,20 @@
 /**
  * @file NewSeason.jsx
- * @description Admin "start new season" flow: checks → archive + verify into
- * seasons/{year} → clear live data and switch config/season to the next
- * year → next steps (calendar, drivers). No download or manual backup: the
- * verified archive is the save (nothing live is deleted without an
- * identical archived copy).
- * All the data-safety logic lives in services/seasonArchive.js.
+ * @description Admin "new season" page, as simple as the final standings:
+ * 1. checks (every race calculated, final standings published) — no override;
+ * 2. "Archive and verify" into seasons/{year};
+ * 3. one typed confirmation, then "Clear and start {year+1}";
+ * 4. next steps with live status: calendar, drivers/teams, participants,
+ *    championship picks deadline.
+ * No download and no manual backup: the verified archive is the save
+ * (nothing live is deleted without an identical archived copy). Every step
+ * resumes where it stopped. All the data-safety logic lives in
+ * services/seasonArchive.js.
  */
 
 import React, { useState, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
 import { Button, Form, Alert, Badge, ProgressBar } from "react-bootstrap";
 import { db } from "../../services/firebase";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -17,10 +22,21 @@ import { error } from "../../utils/logger";
 import LogoLoader from "../../components/LogoLoader";
 import {
   checkPreconditions,
+  checkSeasonSetup,
   copyAndVerify,
   clearAndSwitch,
   GROUPS,
 } from "../../services/seasonArchive";
+
+/**
+ * Emulator only: smaller batches (`?chunk=20`) so an interruption and resume
+ * can be tested on a small dataset. Ignored in production.
+ */
+const testChunk = () => {
+  if (import.meta.env.VITE_USE_EMULATORS !== "true") return undefined;
+  const n = Number(new URLSearchParams(window.location.search).get("chunk"));
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
 
 /** Step header with number and state */
 function StepTitle({ n, title, state }) {
@@ -66,6 +82,68 @@ function Problems({ problems }) {
 }
 Problems.propTypes = { problems: PropTypes.array };
 
+/** One line of a checklist: ✅/⚠️, text, optional action button */
+function CheckRow({ ok, text, action, onAction }) {
+  return (
+    <div className="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom">
+      <span>{ok ? "✅" : "⚠️"} {text}</span>
+      {action && (
+        <Button size="sm" variant={ok ? "outline-secondary" : "primary"} className="flex-shrink-0" onClick={onAction}>
+          {action}
+        </Button>
+      )}
+    </div>
+  );
+}
+CheckRow.propTypes = { ok: PropTypes.bool, text: PropTypes.node.isRequired, action: PropTypes.string, onAction: PropTypes.func };
+
+/** After the switch: what the admin still has to set up, with live status */
+function NextSteps({ year, onNavigate }) {
+  const { t } = useLanguage();
+  const [setup, setSetup] = useState(null);
+  const [checking, setChecking] = useState(false);
+
+  const refresh = useCallback(async () => {
+    setChecking(true);
+    try { setSetup(await checkSeasonSetup(db)); } catch (err) { error(err); } finally { setChecking(false); }
+  }, []);
+  useEffect(() => { refresh(); }, [refresh]);
+
+  if (!setup) return <div className="text-center py-3"><LogoLoader /></div>;
+  const deadline = setup.picksDeadline
+    ? new Date(setup.picksDeadline).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : null;
+  return (
+    <div className="mb-4">
+      <StepTitle n={4} title={t("seasons.nextStepsTitle", { year: String(year) })} state="active" />
+      <div className="admin-box small">
+        <p className="mb-1">{t("seasons.nextStepsText", { year: String(year) })}</p>
+        <CheckRow ok={setup.races > 0}
+          text={setup.races > 0 ? t("seasons.setupRaces", { n: String(setup.races) }) : t("seasons.setupNoRaces", { year: String(year) })}
+          action={t("seasons.goCalendar")} onAction={() => onNavigate?.("calendar")} />
+        <CheckRow ok={setup.drivers > 0 && setup.teams > 0}
+          text={t("seasons.setupDrivers", { drivers: String(setup.drivers), teams: String(setup.teams) })}
+          action={t("seasons.goDrivers")} onAction={() => onNavigate?.("drivers")} />
+        <CheckRow ok={setup.participants > 0}
+          text={<>
+            {t("seasons.setupParticipants", { n: String(setup.participants) })}
+            {setup.usersWithoutRanking > 0 && (
+              <span className="text-muted"> · {t("seasons.setupRejoin", { n: String(setup.usersWithoutRanking) })}</span>
+            )}
+          </>}
+          action={t("seasons.goUsers")} onAction={() => onNavigate?.("users")} />
+        <CheckRow ok={!!deadline}
+          text={deadline ? t("seasons.setupPicksOpen", { date: deadline }) : t("seasons.setupPicksClosed")} />
+        <div className="d-flex justify-content-between align-items-center mt-2">
+          <span className="text-muted">{t("seasons.jollyHint")}</span>
+          <Button size="sm" variant="link" onClick={refresh} disabled={checking}>{t("seasons.recheck")}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+NextSteps.propTypes = { year: PropTypes.number.isRequired, onNavigate: PropTypes.func };
+
 export default function NewSeason({ onDataChange, onNavigate }) {
   const { t } = useLanguage();
   const [pre, setPre] = useState(null);
@@ -73,7 +151,6 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   const [busy, setBusy] = useState(null); // "copy" | "clear"
   const [progress, setProgress] = useState(null);
   const [message, setMessage] = useState(null);
-  const [override, setOverride] = useState(false);
   const [copyResult, setCopyResult] = useState(null);
   const [clearResult, setClearResult] = useState(null);
   const [confirmText, setConfirmText] = useState("");
@@ -95,13 +172,17 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   if (loading && !pre) return <div className="text-center py-4"><LogoLoader /></div>;
   if (!pre) return message ? <Alert variant={message.type}>{message.text}</Alert> : null;
 
-  const year = clearResult?.ok ? clearResult.year : pre.year;
+  // Season just switched (this run), or switched earlier and not started yet
+  // (previous season archived, no race of this one calculated)
+  const switched = clearResult?.ok
+    || (!pre.meta && pre.previousMeta?.phase === "done" && !pre.anyCalculated);
+  const year = pre.year;
   const next = year + 1;
-  const phase = clearResult?.ok ? "done" : pre.meta?.phase || null;
+  const phase = pre.meta?.phase || null;
   const clearing = phase === "clearing";
   const verified = phase === "verified" || clearing;
-  const preOk = pre.pending.length === 0 && pre.standingsPublished;
-  const step1Done = preOk || override || verified || phase === "done";
+  const racesOk = pre.totalRaces > 0 && pre.pending.length === 0;
+  const checksOk = (racesOk && pre.standingsPublished) || !!phase; // once started, the checks were passed
   // archived counts: from this run, or from the saved manifest after a reload
   const savedCounts = copyResult?.ok
     ? Object.fromEntries(Object.entries(copyResult.report).map(([g, r]) => [g, r.archive]))
@@ -110,9 +191,9 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   const onProgress = (p) => setProgress(p);
 
   const handleCopy = async () => {
-    setBusy("copy"); setMessage(null); setProgress(null);
+    setBusy("copy"); setMessage(null); setProgress(null); setCopyResult(null);
     try {
-      const res = await copyAndVerify(db, { onProgress });
+      const res = await copyAndVerify(db, { onProgress, chunk: testChunk() });
       setCopyResult(res);
       setMessage(res.ok
         ? { type: "success", text: t("seasons.copyOk") }
@@ -124,10 +205,10 @@ export default function NewSeason({ onDataChange, onNavigate }) {
   };
 
   const handleClear = async () => {
-    if (confirmText !== confirmWord) return;
-    setBusy("clear"); setMessage(null); setProgress(null);
+    if (confirmText.trim().toUpperCase() !== confirmWord.toUpperCase()) return;
+    setBusy("clear"); setMessage(null); setProgress(null); setClearResult(null);
     try {
-      const res = await clearAndSwitch(db, { onProgress });
+      const res = await clearAndSwitch(db, { onProgress, chunk: testChunk() });
       setClearResult(res);
       if (res.ok) {
         setMessage({ type: "success", text: t("seasons.switchOk", { year: String(res.nextSeason) }) });
@@ -149,6 +230,29 @@ export default function NewSeason({ onDataChange, onNavigate }) {
     </div>
   ) : progress ? <div className="small text-muted mb-2"><LogoLoader size="sm" className="me-2" />{t(`seasons.progress_${progress.step}`)}</div> : null;
 
+  const alert = message && (
+    <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2 mb-3 small">
+      {message.text}
+    </Alert>
+  );
+
+  if (switched) {
+    return (
+      <>
+        <h5 className="fw-bold mb-3" style={{ color: "var(--text-primary)" }}>
+          {t("seasons.adminTitleSwitched", { year: String(year) })}
+        </h5>
+        {alert}
+        <NextSteps year={year} onNavigate={onNavigate} />
+      </>
+    );
+  }
+
+  if (pre.totalRaces === 0 && !phase) {
+    // Nothing live to archive and no previous archive (e.g. a fresh install)
+    return <Alert variant="info" className="small">{t("seasons.nothingToArchive", { year: String(year) })}</Alert>;
+  }
+
   return (
     <>
       <div className="mb-3">
@@ -158,116 +262,95 @@ export default function NewSeason({ onDataChange, onNavigate }) {
         <p className="small text-muted mb-0">{t("seasons.adminIntro")}</p>
       </div>
 
-      {message && (
-        <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2 mb-3 small">
-          {message.text}
-        </Alert>
-      )}
+      {alert}
 
-      {phase === "done" ? (
-        /* ── 4. Next steps ── */
-        <div className="mb-4">
-          <StepTitle n={4} title={t("seasons.nextStepsTitle")} state="active" />
-          <div className="admin-box">
-            <p className="small mb-2">{t("seasons.nextStepsText", { year: String(next) })}</p>
-            <div className="d-flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" onClick={() => onNavigate?.("calendar")}>{t("seasons.goCalendar")}</Button>
-              <Button size="sm" variant="outline-primary" onClick={() => onNavigate?.("drivers")}>{t("seasons.goDrivers")}</Button>
-              <Button size="sm" variant="outline-secondary" onClick={() => onNavigate?.("users")}>{t("seasons.goUsers")}</Button>
-            </div>
-            <p className="small text-muted mt-2 mb-0">{t("seasons.jollyHint")}</p>
+      {/* ── 1. Checks ── */}
+      <div className="mb-4">
+        <StepTitle n={1} title={t("seasons.step1")} state={checksOk ? "done" : "active"} />
+        <div className="admin-box small">
+          <CheckRow ok={racesOk}
+            text={t("seasons.racesCalculated", { done: String(pre.totalRaces - pre.pending.length), total: String(pre.totalRaces) })}
+            action={racesOk || phase ? null : t("seasons.goCalculate")} onAction={() => onNavigate?.("calculate")} />
+          {pre.pending.length > 0 && !phase && (
+            <ul className="mb-2 mt-2 ps-3 text-muted">
+              {pre.pending.map((r) => (
+                <li key={r.id}>{r.round}. {r.name}{r.future ? ` (${t("seasons.notRunYet")})` : ""}</li>
+              ))}
+            </ul>
+          )}
+          <div className="d-flex align-items-center justify-content-between gap-2 py-2">
+            <span>
+              {pre.standingsPublished ? "✅ " : "⚠️ "}
+              {pre.standingsPublished ? t("seasons.standingsPublished")
+                : pre.pendingChanges ? t("seasons.standingsPending")
+                  : t("seasons.standingsMissing")}
+            </span>
+            {!pre.standingsPublished && !phase && (
+              <Link to="/admin?tab=champ" className="btn btn-primary btn-sm flex-shrink-0">{t("seasons.goFinalStandings")}</Link>
+            )}
           </div>
+          {!checksOk && <div className="text-muted mt-1">{t("seasons.checksBlock")}</div>}
         </div>
-      ) : pre.totalRaces === 0 && !phase ? (
-        /* Nothing live to archive (e.g. right after a switch) */
-        <Alert variant="info" className="small">{t("seasons.nothingToArchive", { year: String(year) })}</Alert>
-      ) : (
-        <>
-          {/* ── 1. Preconditions ── */}
-          <div className="mb-4">
-            <StepTitle n={1} title={t("seasons.step1")} state={step1Done ? "done" : "active"} />
-            <div className="admin-box small">
-              <div className="mb-1">
-                {pre.pending.length === 0 ? "✅ " : "⚠️ "}
-                {t("seasons.racesCalculated", { done: String(pre.totalRaces - pre.pending.length), total: String(pre.totalRaces) })}
-              </div>
-              {pre.pending.length > 0 && (
-                <ul className="mb-2 ps-3 text-muted">
-                  {pre.pending.map((r) => (
-                    <li key={r.id}>{r.round}. {r.name}{r.future ? ` (${t("seasons.notRunYet")})` : ""}</li>
-                  ))}
-                </ul>
-              )}
-              <div className="mb-2">
-                {pre.standingsPublished ? "✅ " : "⚠️ "}
-                {pre.standingsPublished ? t("seasons.standingsPublished") : t("seasons.standingsMissing", { status: pre.seasonStatus || "—" })}
-              </div>
-              {!preOk && !verified && (
-                <>
-                  <Alert variant="warning" className="py-2 small mb-2">{t("seasons.overrideWarning")}</Alert>
-                  <Form.Check
-                    id="season-override"
-                    type="checkbox"
-                    label={t("seasons.overrideLabel")}
-                    checked={override}
-                    onChange={(e) => setOverride(e.target.checked)}
-                  />
-                </>
-              )}
-            </div>
-          </div>
+      </div>
 
-          {/* ── 2. Archive + verify ── */}
-          <div className="mb-4">
-            <StepTitle n={2} title={t("seasons.step3", { year: String(year) })} state={verified ? "done" : step1Done ? "active" : "pending"} />
-            <div className="admin-box small">
-              <p className="mb-2">{t("seasons.copyText", { year: String(year) })}</p>
-              {phase === "copying" && !busy && <Alert variant="info" className="py-2 small">{t("seasons.resumeHint")}</Alert>}
-              {busy === "copy" && progressBar}
-              {verified && <SavedSummary counts={savedCounts} />}
-              <Problems problems={copyResult && !copyResult.ok ? copyResult.problems : null} />
-              {copyResult?.warnings?.length > 0 && (
-                <Alert variant="info" className="py-2 small">
-                  {t("seasons.onlyInArchive", { n: String(copyResult.warnings.length) })}
-                </Alert>
-              )}
-              {!clearing && (
-                <Button size="sm" variant="primary" className="w-100" onClick={handleCopy} disabled={!step1Done || !!busy}>
-                  {busy === "copy" ? <LogoLoader size="sm" /> : phase ? t("seasons.copyAgain") : t("seasons.copyStart")}
-                </Button>
-              )}
-              {clearing && <div className="text-muted">{t("seasons.copyLocked")}</div>}
-            </div>
-          </div>
+      {/* ── 2. Archive + verify ── */}
+      <div className="mb-4">
+        <StepTitle n={2} title={t("seasons.step2", { year: String(year) })} state={verified ? "done" : checksOk ? "active" : "pending"} />
+        <div className="admin-box small">
+          <p className="mb-2">{t("seasons.copyText", { year: String(year) })}</p>
+          {phase === "copying" && !busy && <Alert variant="info" className="py-2 small">{t("seasons.resumeHint")}</Alert>}
+          {busy === "copy" && progressBar}
+          {verified && <SavedSummary counts={savedCounts} />}
+          <Problems problems={copyResult && !copyResult.ok ? copyResult.problems : null} />
+          {copyResult?.warnings?.length > 0 && (
+            <Alert variant="info" className="py-2 small">
+              {t("seasons.onlyInArchive", { n: String(copyResult.warnings.length) })}
+            </Alert>
+          )}
+          {!clearing && !verified && (
+            <Button variant="primary" className="w-100" onClick={handleCopy} disabled={!checksOk || !!busy}>
+              {busy === "copy" ? <LogoLoader size="sm" /> : phase === "copying" ? t("seasons.copyResume") : t("seasons.copyStart")}
+            </Button>
+          )}
+          {verified && !clearing && (
+            <Button size="sm" variant="link" className="p-0" onClick={handleCopy} disabled={!!busy}>
+              {t("seasons.copyAgain")}
+            </Button>
+          )}
+          {clearing && <div className="text-muted">{t("seasons.copyLocked")}</div>}
+        </div>
+      </div>
 
-          {/* ── 3. Clear + switch ── */}
-          <div className="mb-4">
-            <StepTitle n={3} title={t("seasons.step4", { next: String(next) })} state={verified ? "active" : "pending"} />
-            <div className="admin-box small">
-              <p className="mb-1">{t("seasons.clearText")}</p>
-              <ul className="ps-3 mb-2 text-muted">
-                <li>{t("seasons.clearItem1")}</li>
-                <li>{t("seasons.clearItem2")}</li>
-                <li>{t("seasons.clearItem3", { next: String(next) })}</li>
-                <li>{t("seasons.clearItem4")}</li>
-              </ul>
-              {clearing && !busy && <Alert variant="warning" className="py-2 small">{t("seasons.clearResumeHint")}</Alert>}
-              {busy === "clear" && progressBar}
-              <Problems problems={clearResult && !clearResult.ok ? clearResult.problems : null} />
+      {/* ── 3. Clear + switch ── */}
+      <div className="mb-4">
+        <StepTitle n={3} title={t("seasons.step3", { next: String(next) })} state={verified ? "active" : "pending"} />
+        <div className="admin-box small">
+          <p className="mb-1">{t("seasons.clearText")}</p>
+          <ul className="ps-3 mb-2 text-muted">
+            <li>{t("seasons.clearItem1")}</li>
+            <li>{t("seasons.clearItem2")}</li>
+            <li>{t("seasons.clearItem3", { next: String(next) })}</li>
+            <li>{t("seasons.clearItem4")}</li>
+          </ul>
+          {clearing && !busy && <Alert variant="warning" className="py-2 small">{t("seasons.clearResumeHint")}</Alert>}
+          {busy === "clear" && progressBar}
+          <Problems problems={clearResult && !clearResult.ok ? clearResult.problems : null} />
+          {verified && (
+            <>
               <Form.Label className="small fw-semibold" htmlFor="season-confirm">
                 {t("seasons.typeToConfirm", { word: confirmWord })}
               </Form.Label>
-              <Form.Control id="season-confirm" size="sm" className="mb-2" value={confirmText} autoComplete="off"
-                placeholder={confirmWord} disabled={!verified || !!busy}
+              <Form.Control id="season-confirm" className="mb-2" value={confirmText} autoComplete="off"
+                autoCapitalize="characters" placeholder={confirmWord} disabled={!!busy}
                 onChange={(e) => setConfirmText(e.target.value)} />
-              <Button size="sm" variant="danger" className="w-100" onClick={handleClear}
-                disabled={!verified || !!busy || confirmText !== confirmWord}>
-                {busy === "clear" ? <LogoLoader size="sm" /> : clearing ? t("seasons.clearResume") : t("seasons.clearStart", { next: String(next) })}
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
+            </>
+          )}
+          <Button variant="danger" className="w-100" onClick={handleClear}
+            disabled={!verified || !!busy || confirmText.trim().toUpperCase() !== confirmWord.toUpperCase()}>
+            {busy === "clear" ? <LogoLoader size="sm" /> : clearing ? t("seasons.clearResume") : t("seasons.clearStart", { next: String(next) })}
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

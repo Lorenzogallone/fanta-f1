@@ -121,4 +121,14 @@ describe.skipIf(!EMULATOR)("Firestore (emulator)", () => {
     expect((await db.doc("notificationsSent/r1_quali_1h").get()).exists).toBe(false);
     expect((await db.doc("notificationsSent/2026_r1_quali_1h").get()).data().migratedFrom).toBe("r1_quali_1h");
   });
+
+  it("a legacy id from an earlier season does not block next season's notification", async () => {
+    await db.doc("notificationsSent/r2_quali_1h").set({ raceId: "r2" });
+    await db.doc("notificationsSent/championship_evening_UTC+01:00").set({});
+    expect(await claimNotification(db, "2027_r2_quali_1h", {})).toBe(true);
+    expect(await claimNotification(db, "2027_championship_evening_UTC+01:00", {})).toBe(true);
+    expect((await db.doc("notificationsSent/r2_quali_1h").get()).exists).toBe(false);
+    expect((await db.doc("notificationsSent/2027_r2_quali_1h").get()).exists).toBe(true);
+    expect(await claimNotification(db, "2027_r2_quali_1h", {})).toBe(false);
+  });
 });

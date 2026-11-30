@@ -21,15 +21,8 @@ import LogoLoader from "../components/LogoLoader";
 import "../styles/cards.css";
 import "../styles/results.css";
 
-/** First array found among the given keys */
-const pickList = (obj, keys) => {
-  for (const k of keys) if (Array.isArray(obj?.[k])) return obj[k];
-  return null;
-};
-
-/** Text of a standings/prize entry whatever its exact shape */
-const entryName = (e) =>
-  typeof e === "string" ? e : e?.name || e?.driver || e?.team || e?.label || e?.title || e?.description || "—";
+/** Prize amount in euro */
+const money = (v) => new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(v);
 
 /** Compact list: position · name · points */
 function RankList({ title, rows }) {
@@ -98,10 +91,11 @@ export default function PastSeasons() {
     return () => { alive = false; };
   }, [year, years]);
 
-  // Final fanta ranking: the published one, otherwise derived from the archived ranking
+  // Final fanta ranking: the one frozen at publish (seasons/{year}.fantaRanking),
+  // otherwise derived from the archived ranking
   const fantaRows = useMemo(() => {
     if (!data) return [];
-    const published = pickList(data.season, ["fantaRanking"]);
+    const published = Array.isArray(data.season?.fantaRanking) ? data.season.fantaRanking : null;
     if (published?.length) {
       return [...published]
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
@@ -115,33 +109,30 @@ export default function PastSeasons() {
     });
   }, [data]);
 
+  // F1 top 3 (seasons/{year}.driverStandings / constructorStandings, names);
+  // fallback: the archived championship/results (P1..P3, C1..C3)
   const standings = useMemo(() => {
     const s = data?.season;
-    const toRows = (list) => (list || []).map((e, i) => ({ key: i, position: e?.position ?? i + 1, name: entryName(e), points: e?.points ?? null }));
-    const drivers = toRows(pickList(s, ["driversStandings", "driverStandings", "drivers"]));
-    const constructors = toRows(pickList(s, ["constructorsStandings", "constructorStandings", "constructors"]));
     const c = data?.champ;
+    const rows = (list, fallback) => {
+      const names = Array.isArray(list) && list.length ? list.slice(0, 3) : c ? fallback : [];
+      return names.map((n, i) => ({ key: i, position: i + 1, name: n || "—", points: null }));
+    };
     return {
-      drivers: drivers.length ? drivers : c ? [c.P1, c.P2, c.P3].map((n, i) => ({ key: i, position: i + 1, name: n || "—", points: null })) : [],
-      constructors: constructors.length ? constructors : c ? [c.C1, c.C2, c.C3].map((n, i) => ({ key: i, position: i + 1, name: n || "—", points: null })) : [],
+      drivers: rows(s?.driverStandings, [c?.P1, c?.P2, c?.P3]),
+      constructors: rows(s?.constructorStandings, [c?.C1, c?.C2, c?.C3]),
     };
   }, [data]);
 
-  // Phase 1 shape: { first, second, third } amounts (EUR); arrays tolerated
+  // Prizes: seasons/{year}.prizes = { first, second, third } in euro (null = none)
   const prizes = useMemo(() => {
     const p = data?.season?.prizes;
     if (!p) return [];
-    const money = (v) => (typeof v === "number"
-      ? new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(v)
-      : String(v));
-    const list = Array.isArray(p)
-      ? p.map((e, i) => ({ position: e?.position ?? i + 1, value: typeof e === "object" ? entryName(e) : e }))
-      : [["first", 1], ["second", 2], ["third", 3]].map(([k, pos]) => ({ position: pos, value: p[k] }));
-    return list
-      .filter((e) => e.value != null && e.value !== "" && e.value !== 0)
-      .map((e, i) => {
-        const winners = fantaRows.filter((r) => r.position === e.position).map((r) => r.name).join(", ");
-        return { key: i, position: e.position, name: [money(e.value), winners].filter(Boolean).join(" · "), points: null };
+    return [["first", 1], ["second", 2], ["third", 3]]
+      .filter(([k]) => typeof p[k] === "number" && p[k] > 0)
+      .map(([k, pos]) => {
+        const winners = fantaRows.filter((r) => r.position === pos).map((r) => r.name).join(", ");
+        return { key: k, position: pos, name: [money(p[k]), winners].filter(Boolean).join(" · "), points: null };
       });
   }, [data, fantaRows]);
 
@@ -161,7 +152,6 @@ export default function PastSeasons() {
   const tabs = [
     { key: "ranking", label: t("seasons.tabRanking") },
     { key: "standings", label: t("seasons.tabStandings") },
-    ...(prizes.length ? [{ key: "prizes", label: t("seasons.tabPrizes") }] : []),
     { key: "races", label: t("seasons.tabRaces") },
   ];
   const race = data?.races.find((r) => r.id === raceId);
@@ -195,6 +185,7 @@ export default function PastSeasons() {
         <>
           {tab === "ranking" && (
             <div className="res-narrow">
+              <RankList title={t("seasons.tabPrizes")} rows={prizes} />
               <RankList title={t("seasons.finalRanking", { year: String(data.year) })} rows={fantaRows} />
             </div>
           )}
@@ -206,9 +197,6 @@ export default function PastSeasons() {
                 <div className="fx-card res-empty">{t("seasons.noStandings")}</div>
               )}
             </div>
-          )}
-          {tab === "prizes" && (
-            <div className="res-narrow"><RankList title={t("seasons.tabPrizes")} rows={prizes} /></div>
           )}
           {tab === "races" && (
             <div className="res-wide">

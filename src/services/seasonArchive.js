@@ -35,9 +35,8 @@ import {
   Bytes,
   serverTimestamp,
 } from "firebase/firestore";
-
-/** Season used when config/season is missing (contract with Phase 0) */
-export const FALLBACK_SEASON = 2026;
+import { normalizeSeasonConfig } from "../../functions/shared/seasonConfig.mjs";
+import { effectiveDeadline } from "../../functions/shared/championshipDeadline.mjs";
 
 /** Default chunk size (Firestore batches allow 500 writes) */
 export const DEFAULT_CHUNK = 400;
@@ -134,20 +133,21 @@ async function groupChecksum(entries) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * Reads config/season (fallback: FALLBACK_SEASON / "active")
+ * Reads config/season from the server (missing doc → 2026 / "active", see
+ * functions/shared/seasonConfig.mjs).
  * @param {Firestore} db
+ * @param {Object} [opts]
+ * @param {boolean} [opts.strict=false] - throw on read errors instead of
+ *   falling back: archive and clear must never run on a guessed season
  * @returns {Promise<{currentSeason: number, status: string}>}
  */
-export async function readSeasonConfig(db) {
+export async function readSeasonConfig(db, { strict = false } = {}) {
   try {
     const snap = await getDocFromServer(doc(db, "config", "season"));
-    const d = snap.exists() ? snap.data() : {};
-    return {
-      currentSeason: Number.isInteger(d.currentSeason) ? d.currentSeason : FALLBACK_SEASON,
-      status: d.status || "active",
-    };
-  } catch {
-    return { currentSeason: FALLBACK_SEASON, status: "active" };
+    return normalizeSeasonConfig(snap.exists() ? snap.data() : null);
+  } catch (err) {
+    if (strict) throw err;
+    return normalizeSeasonConfig(null);
   }
 }
 
@@ -219,7 +219,7 @@ export async function readArchiveMeta(db, year) {
  * @returns {Promise<Object>}
  */
 export async function checkPreconditions(db) {
-  const { currentSeason: year } = await readSeasonConfig(db);
+  const { currentSeason: year } = await readSeasonConfig(db, { strict: true });
   const racesSnap = await getDocsFromServer(collection(db, "races"));
   const now = Date.now();
   const races = racesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -228,21 +228,54 @@ export async function checkPreconditions(db) {
     .map((r) => ({ id: r.id, name: r.name, round: r.round, future: (r.raceUTC?.toMillis?.() ?? 0) > now }))
     .sort((a, b) => (a.round ?? 0) - (b.round ?? 0));
 
-  let seasonStatus = null; // "draft" | "published" | null (missing or unreadable)
-  try {
-    const s = await getDocFromServer(doc(db, "seasons", String(year)));
-    seasonStatus = s.exists() ? s.data().status || null : null;
-  } catch {
-    seasonStatus = null;
-  }
-  const meta = await readArchiveMeta(db, year).catch(() => null);
+  // Final standings (FinalStandingsManager): published and with no saved
+  // change still waiting for "Publish"
+  const s = await getDocFromServer(doc(db, "seasons", String(year)));
+  const season = s.exists() ? s.data() : null;
+  const seasonStatus = season?.status || null; // "draft" | "published" | null
+  const [meta, previousMeta] = await Promise.all([
+    readArchiveMeta(db, year),
+    readArchiveMeta(db, year - 1),
+  ]);
   return {
     year,
     totalRaces: races.length,
     pending,
+    // at least one race of this season calculated (the season has started)
+    anyCalculated: races.some((r) => r.pointsCalculated),
     seasonStatus,
-    standingsPublished: seasonStatus === "published",
+    pendingChanges: season?.pendingChanges === true,
+    standingsPublished: seasonStatus === "published" && season?.pendingChanges !== true,
     meta,
+    previousMeta,
+  };
+}
+
+/**
+ * State of the new season after the switch, for the admin's "next steps":
+ * calendar loaded, drivers/teams, participants, championship picks deadline.
+ * @param {Firestore} db
+ * @returns {Promise<Object>}
+ */
+export async function checkSeasonSetup(db) {
+  const [races, drivers, teams, ranking, users, champ] = await Promise.all([
+    getDocsFromServer(collection(db, "races")),
+    getDocsFromServer(collection(db, "drivers")),
+    getDocsFromServer(collection(db, "teams")),
+    getDocsFromServer(collection(db, "ranking")),
+    getDocsFromServer(collection(db, "users")),
+    getDocFromServer(doc(db, "config", "championship")),
+  ]);
+  const deadline = effectiveDeadline(champ.exists() ? champ.data() : null);
+  const rankingIds = new Set(ranking.docs.map((d) => d.id));
+  return {
+    races: races.size,
+    drivers: drivers.size,
+    teams: teams.size,
+    participants: ranking.size,
+    // registered accounts without a ranking doc: re-added at their next login
+    usersWithoutRanking: users.docs.filter((d) => !rankingIds.has(d.id)).length,
+    picksDeadline: deadline ? deadline.getTime() : null,
   };
 }
 
@@ -368,10 +401,17 @@ async function checkManifest(arch, manifest) {
  * @returns {Promise<Object>} { ok, year, written, report, problems }
  */
 export async function copyAndVerify(db, { chunk = DEFAULT_CHUNK, onProgress } = {}) {
-  const { currentSeason: year } = await readSeasonConfig(db);
+  const { currentSeason: year } = await readSeasonConfig(db, { strict: true });
   const meta = await readArchiveMeta(db, year);
   if (meta && ["clearing", "done"].includes(meta.phase)) {
     throw new Error(`Season ${year}: clearing already started, the copy can't run again`);
+  }
+  if (!meta) {
+    // First run: the season must be over (same checks the admin page shows)
+    const pre = await checkPreconditions(db);
+    if (pre.year !== year || pre.pending.length || !pre.standingsPublished) {
+      throw new Error(`Season ${year}: not every race is calculated or the final standings are not published`);
+    }
   }
   const root = `${archiveRoot(year)}/`;
   const mRef = metaRef(db, year);
@@ -450,7 +490,7 @@ async function saveConflicts(db, root, live, drift, chunk) {
  * @returns {Promise<Object>} { ok, year, nextSeason, deleted, reset, problems }
  */
 export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } = {}) {
-  const { currentSeason: year } = await readSeasonConfig(db);
+  const { currentSeason: year } = await readSeasonConfig(db, { strict: true });
   const meta = await readArchiveMeta(db, year);
   if (!meta || !["verified", "clearing"].includes(meta.phase)) {
     throw new Error(`Season ${year}: the archive is not verified yet`);
