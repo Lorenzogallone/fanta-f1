@@ -21,6 +21,7 @@ import { db } from "../services/firebase";
 import { useWarm } from "../hooks/useWarm";
 import { watchRanking, loadStatistics, loadDeadlineMs, loadRaces, loadSubmission } from "../services/warmup";
 import { useCssVars } from "../hooks/useCssVars";
+import { niceAxis } from "../utils/chartAxis";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { error as logError } from "../utils/logger";
@@ -270,6 +271,7 @@ export default function Statistics() {
     : t("statistics.allPlayers");
 
   const orderedPlayers = [...topPlayers].sort((a, b) => a.position - b.position);
+  const pointsAxis = niceAxis(pointsChartData.flatMap((d) => orderedPlayers.map((p) => d[p.name])));
 
   /**
    * Tooltip: full race name, then players sorted by value
@@ -421,12 +423,12 @@ export default function Statistics() {
                     <LineChart data={pointsChartData} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke={gridColor} />
                       <XAxis dataKey="name" {...axisProps} />
-                      {/* Cumulative points: start near the lowest value shown, not at 0 */}
+                      {/* Cumulative points: round bounds around the values shown, not from 0 */}
                       <YAxis
                         {...axisProps}
                         width={44}
                         allowDecimals={false}
-                        domain={[(min) => Math.max(0, Math.floor(min / 10) * 10), (max) => Math.ceil(max / 10) * 10]}
+                        {...(pointsAxis ? { domain: pointsAxis.domain, ticks: pointsAxis.ticks } : {})}
                       />
                       <Tooltip content={<CustomTooltip />} />
                       <Legend {...legendProps} />
