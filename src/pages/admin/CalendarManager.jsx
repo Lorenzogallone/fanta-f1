@@ -184,6 +184,9 @@ export default function CalendarManager({ races, loading, onDataChange }) {
   const now = Date.now();
   const hasResults = Boolean(editingRace?.officialResults);
   const sprintShown = Boolean(editingRace?.qualiSprintUTC || showSprintFields);
+  // Same rule as the save below: the sprint stays only with its quali date filled
+  const hadSprint = Boolean(editingRace?.qualiSprintUTC);
+  const willHaveSprint = showSprintFields && Boolean(editFormData.sprintQualiDateTimeUTC);
   const field = (key, label, { required, disabled, hint } = {}) => (
     <Form.Group className="mb-3" controlId={`admin-race-${key}`}>
       <Form.Label className="admin-label">{label}{required && <span aria-hidden="true"> *</span>}</Form.Label>
@@ -288,14 +291,15 @@ export default function CalendarManager({ races, loading, onDataChange }) {
             {field("qualiDateTimeUTC", t("admin.qualiDateTimeUTC"), { required: true, disabled: hasResults, hint: t("admin.qualiDeadlineHint") })}
 
             {!showSprintFields ? (
-              <BusyButton variant="outline-secondary" className="w-100 mb-3" onClick={() => setShowSprintFields(true)}>
+              <BusyButton variant="outline-secondary" className="w-100 mb-3" disabled={hasResults} onClick={() => setShowSprintFields(true)}>
                 {t("admin.addSprint")}
               </BusyButton>
             ) : (
               <>
                 <div className="admin-group-head">
                   <span className="admin-label mb-0">{t("status.sprint")}</span>
-                  <BusyButton danger onClick={() => {
+                  {/* Like the dates: a calculated race keeps its weekend format */}
+                  <BusyButton danger disabled={hasResults} onClick={() => {
                     setShowSprintFields(false);
                     setEditFormData({ ...editFormData, sprintQualiDateTimeUTC: "", sprintDateTimeUTC: "" });
                   }}>{t("admin.removeSprint")}</BusyButton>
@@ -328,6 +332,17 @@ export default function CalendarManager({ races, loading, onDataChange }) {
                     <dt>{t("admin.qualiDateTimeUTC")}</dt>
                     <dd>{dateTime(editingRace.qualiUTC)} → {dateTime(new Date(editFormData.qualiDateTimeUTC))}</dd>
                   </div>
+                  {(hadSprint || willHaveSprint) && (
+                    <div className="admin-summary-row">
+                      <dt>{t("status.sprint")}</dt>
+                      <dd>
+                        {!hadSprint ? <StatusPill compact tone="info" label={t("adminHub.sprintAdded")} />
+                          : !willHaveSprint ? <StatusPill compact tone="negative" label={t("adminHub.sprintRemoved")} />
+                            : null}
+                        {willHaveSprint && <> {dateTime(new Date(editFormData.sprintDateTimeUTC || editFormData.sprintQualiDateTimeUTC))}</>}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 {previewData && previewData.some((r) => r.changed && !r.isEdited) ? (
                   <>

@@ -11,6 +11,7 @@ import PropTypes from "prop-types";
 import { Form } from "react-bootstrap";
 import {
   doc,
+  getDoc,
   setDoc,
   deleteDoc,
   updateDoc,
@@ -22,7 +23,7 @@ import { StatusPill } from "../../components/status";
 import {
   AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList,
 } from "./ui/AdminUi";
-import { useAdminAction } from "./ui/feedback";
+import { notifyError, useAdminAction } from "./ui/feedback";
 import { buildParticipantUpdate } from "./ui/participantUpdate";
 import LogoLoader from "../../components/LogoLoader";
 
@@ -77,8 +78,14 @@ export default function ParticipantsManager({ participants, loading, onDataChang
       setFormError(t("errors.incompleteForm"));
       return;
     }
+    const id = formData.id.trim();
+    // setDoc would silently replace an existing player's ranking (points, picks…)
+    const taken = () => notifyError(t("adminHub.idTaken", { id }));
+    if (participants.some((p) => p.id === id)) { taken(); return; }
     const result = await run("add", async () => {
-      await setDoc(doc(db, "ranking", formData.id), {
+      // Not in the loaded list but already in Firestore (e.g. added meanwhile)
+      if ((await getDoc(doc(db, "ranking", id))).exists()) throw new Error(t("adminHub.idTaken", { id }));
+      await setDoc(doc(db, "ranking", id), {
         name: formData.name,
         puntiTotali: parseInt(formData.puntiTotali) || 0,
         jolly: parseInt(formData.jolly) || 0,

@@ -75,7 +75,7 @@ export default function ChampionshipManager({ participants, loading, onDataChang
         championshipPiloti: editForm.pilots.map((p) => p.value),
         championshipCostruttori: editForm.constructors.map((c) => c.value),
       });
-    }, { success: t("admin.formationUpdated") });
+    }, { success: t("adminHub.picksSaved") });
     if (!result.ok) return;
     closeSheet();
     onDataChange();
@@ -87,7 +87,7 @@ export default function ChampionshipManager({ participants, loading, onDataChang
         championshipPiloti: deleteField(),
         championshipCostruttori: deleteField(),
       });
-    }, { success: t("admin.formationDeleted") });
+    }, { success: t("adminHub.picksDeleted") });
     if (!result.ok) return;
     closeSheet();
     onDataChange();
