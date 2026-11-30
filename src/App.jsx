@@ -34,6 +34,12 @@ import { hideSplash } from "./utils/splash";
 import { useScrollReveal } from "./hooks/useScrollReveal";
 import { useAuth } from "./hooks/useAuth";
 import { warmUp } from "./services/warmup";
+import {
+  installViewTransitions,
+  isViewTransitionRunning,
+  navDirection,
+  settlePageTransition,
+} from "./utils/viewTransition";
 import "./styles/theme.css";
 import "./styles/motion.css";
 
@@ -90,40 +96,35 @@ function ThemedToaster() {
   );
 }
 
-/** Bottom tab order: decides which way a page slides in */
-const TAB_ORDER = [
-  ["/", "/leaderboard", "/classifica"],
-  ["/history", "/storico"],
-  ["/lineup", "/schiera", "/formations"],
-  ["/results", "/risultati"],
-  ["/participant", "/partecipante", "/profile", "/profilo"],
-];
-const tabIndex = (pathname) =>
-  TAB_ORDER.findIndex((paths) => paths.some((p) => (p === "/" ? pathname === "/" : pathname.startsWith(p))));
-
 /**
- * Animates the page in on every route change, without remounting it
+ * Animates the page on every route change, without remounting it
  * (pages keep their state, e.g. Home on "/" and "/leaderboard").
- * Between tabs the page slides from the side it sits on; other pages rise in.
+ * Link clicks run as a view transition (utils/viewTransition.js): the old page
+ * leaves and the new one enters, sideways between tabs, rising into a detail.
+ * Elsewhere (no API, back/forward, programmatic navigation) the new page only
+ * enters, from the same direction.
  */
 function PageTransition({ children }) {
   const { pathname } = useLocation();
   const ref = useRef(null);
   const prev = useRef(pathname);
 
+  useEffect(() => installViewTransitions(), []);
+
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const from = tabIndex(prev.current);
-    const to = tabIndex(pathname);
-    const dir =
-      from === -1 || to === -1 || from === to ? "from-below" : to > from ? "from-right" : "from-left";
+    const dir = navDirection(prev.current, pathname);
     prev.current = pathname;
+    window.scrollTo({ top: 0, behavior: "instant" });
 
     el.classList.remove("is-entering", "from-right", "from-left", "from-below");
+    if (isViewTransitionRunning()) {
+      settlePageTransition(); // the new page is in the DOM: the transition can run
+      return;
+    }
     void el.offsetWidth; // restart the CSS animation
-    el.classList.add("is-entering", dir);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    el.classList.add("is-entering", dir === "forward" ? "from-right" : dir === "back" ? "from-left" : "from-below");
   }, [pathname]);
 
   return <div ref={ref} className="fx-page">{children}</div>;
