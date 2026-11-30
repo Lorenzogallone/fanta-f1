@@ -98,6 +98,7 @@ Check past race results with comprehensive cards showing:
 - **Points Earned**: Individual points per participant
 - **Race Status**: Calculated, cancelled, or pending
 - **Sprint Support**: Separate view for sprint races
+- **Past seasons** (`/history/seasons`, linked from History once a season is archived): final fanta ranking with prizes, F1 top 3 drivers and constructors, every archived race with lineups and points
 
 ### 🎯 Submit Formation
 Enter your formation for the next race:
@@ -155,6 +156,16 @@ Administrators have full access to all features through a comprehensive admin da
 - **Double points** automatic detection for final race
 - **29→30 rule** automatic joker assignment
 - **Ranking snapshots** saved after each calculation
+
+#### **🔄 New Season**
+- **Checks**: every race calculated and the final standings published (no override)
+- **Archive and verify**: copies races + lineups, ranking, ranking history, championship results/config, drivers and teams into `seasons/{year}/...` and checks every document (counts + SHA-256); resumable, writes only what is missing
+- **Clear and start {year+1}**: one typed confirmation; deletes only live documents identical to their archived copy, resets every participant's points, jolly and picks (name and photo stay), sets `config/season.currentSeason` to the next year; resumable
+- **Next steps**: live checklist for the new season (calendar loaded, drivers/teams, participants, championship picks deadline)
+- No download and no manual backup: the verified archive is the season's save
+
+#### **👤 Users**
+- Accounts joined with participants: rename (nickname kept unique), add to / remove from the current season (only participants with nothing scored)
 
 #### **💾 Backup Management**
 - **Create manual backups**: Full database snapshot (JSON + Firestore)
@@ -437,8 +448,11 @@ One document per season (`seasons/2026`), written by the admin's "Final standing
 ```
 Publishing also sets `config/season.status = "finalPublished"`.
 
+Archived seasons live under the same document, readable by every signed-in player, written by admins only:
+`seasons/{year}/races/{raceId}` (+ `submissions/{uid}`), `ranking/{uid}`, `rankingHistory/{id}`, `championship/results`, `config/championship`, `drivers/{id}`, `teams/{id}`, plus `meta/archive` (progress: `copying` → `verified` → `clearing` → `done`, manifest with counts and checksums) and `conflicts/{path}` (live documents changed during an interrupted clear, saved as they were).
+
 ### Push notifications after a calculation
-The every-minute scheduled function checks for new `rankingHistory` snapshots (`functions/rankingNotifications.js`, within about a minute of the calculation): after a race calculation each player gets their points, new position and change (link to the race); after the final standings are published each player gets their final position and prize (link to the recap on Home). Each is sent once (`notificationsSent/{year}_{raceId}_calculated`, `{year}_championship_final`) and respects `users.notificationPrefs` and `users.language`.
+The every-minute scheduled function checks for new `rankingHistory` snapshots (`functions/rankingNotifications.js`, within about a minute of the calculation): after a race calculation each player gets their points, new position and change (link to the race); after the final standings are published each player gets their final position and prize (link to the recap on Home). Each is sent once (`notificationsSent/{year}_{raceId}_calculated`, `{year}_championship_final`) and respects `users.notificationPrefs` and `users.language`. Lineup reminders use `notificationsSent/{year}_{raceId}_{session}_...`; an old id without the year prefix counts as "already sent" only in 2026 and is deleted in later seasons, because race ids repeat every year.
 
 ## 🎯 Game Rules
 
