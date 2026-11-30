@@ -110,15 +110,28 @@ describe.skipIf(!EMULATOR)("new season: archive, verify, clear, switch", () => {
     expect(res.report.submissions.archive).toBe(RACES * PLAYERS.length);
   });
 
-  it("clear: interrupted, copy locked, resume completes and switches to 2027", async () => {
+  it("after the deadline a player can't touch a lineup, nor plant one under a missing race", async () => {
+    const mine = doc(player, "races", "r06-gp", "submissions", "p2");
+    await expect(updateDoc(mine, { user: "renamed", submittedAt: Timestamp.now() })).rejects.toThrow();
+    await expect(setDoc(doc(player, "races", "r99-gone", "submissions", "p2"), { userId: "p2", user: "x" })).rejects.toThrow();
+  });
+
+  it("clear: interrupted (players frozen meanwhile), copy locked, resume completes and switches to 2027", async () => {
     await expect(clearAndSwitch(admin, { chunk: 5, onProgress: stopAfter("clear", 2) })).rejects.toThrow("simulated");
-    expect((await getDoc(doc(admin, "config", "season"))).data().currentSeason).toBe(2026);
+    expect((await getDoc(doc(admin, "config", "season"))).data()).toMatchObject({ currentSeason: 2026, switching: true });
+    // while switching, players can't write their ranking nor create one
+    await expect(updateDoc(doc(player, "ranking", "p2"), { name: "x" })).rejects.toThrow();
+    await expect(setDoc(doc(clientAs("p8"), "ranking", "p8"), {
+      name: "p8", puntiTotali: 0, jolly: 0, usedLateSubmission: false, pointsByRace: {},
+      championshipPiloti: [], championshipCostruttori: [], championshipPts: 0,
+    })).rejects.toThrow();
     // copy is locked once clearing started
     await expect(copyAndVerify(admin)).rejects.toThrow(/clearing already started/);
     const res = await clearAndSwitch(admin, { chunk: 5 });
     expect(res.ok).toBe(true);
     expect(res.nextSeason).toBe(2027);
-    expect((await getDoc(doc(admin, "config", "season"))).data()).toMatchObject({ currentSeason: 2027, status: "active" });
+    expect((await getDoc(doc(admin, "config", "season"))).data()).toMatchObject({ currentSeason: 2027, status: "active", switching: false });
+    await updateDoc(doc(player, "ranking", "p2"), { name: "p2" }); // unfrozen
   });
 
   it("live data is empty for 2027, the archive keeps 2026", async () => {

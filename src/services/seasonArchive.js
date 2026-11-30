@@ -529,6 +529,8 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
 
   // Point of no return: from here copy can't run again
   const b0 = writeBatch(db);
+  // Freeze player writes to lineups and rankings until the switch (rules)
+  b0.set(doc(db, "config", "season"), { switching: true }, { merge: true });
   b0.set(mRef, {
     phase: "clearing",
     clearingStartedAt: meta.clearingStartedAt || serverTimestamp(),
@@ -574,7 +576,7 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
   const next = year + 1;
   const bEnd = writeBatch(db);
   bEnd.set(mRef, { phase: "done", doneAt: serverTimestamp(), updatedAt: serverTimestamp(), nextSeason: next }, { merge: true });
-  bEnd.set(doc(db, "config", "season"), { currentSeason: next, status: "active" }, { merge: true });
+  bEnd.set(doc(db, "config", "season"), { currentSeason: next, status: "active", switching: false }, { merge: true });
   await bEnd.commit();
   onProgress?.({ step: "done", done: 1, total: 1 });
   return { ok: true, year, nextSeason: next, deleted, reset: resetOps.length, conflicts: conflicts.length, problems: [] };
