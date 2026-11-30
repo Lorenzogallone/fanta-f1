@@ -734,6 +734,10 @@ exports.sendQualiReminder1h = onSchedule(
  * Runs every minute.
  * Sends a "5 minuti prima" reminder for ALL sessions, regardless of time of day.
  */
+const rankingNotifications = require("./rankingNotifications").build({
+  db, getMessaging, cleanupInvalidTokens, loadTokensByUser: loadTokenMap,
+});
+
 exports.sendQualiReminder5min = onSchedule(
   {
     schedule: "every 1 minutes",
@@ -747,6 +751,12 @@ exports.sendQualiReminder5min = onSchedule(
       await checkAndNotifySession("sprint", 5, CHECK_INTERVAL_5MIN_MS, "5min", false);
     } catch (err) {
       console.error("Errore sendQualiReminder5min:", err);
+    }
+    // Race calculated / final standings published (see rankingNotifications.js)
+    try {
+      await rankingNotifications.checkRecentSnapshots();
+    } catch (err) {
+      console.error("Errore notifiche classifica:", err);
     }
   }
 );
@@ -801,9 +811,3 @@ exports.sendQualiReminderEvening = onSchedule(
     }
   }
 );
-
-
-// Phase 1: "race calculated" / "final standings published" push notifications
-exports.notifyOnRankingSnapshot = require("./rankingNotifications").build({
-  db, getMessaging, cleanupInvalidTokens, loadTokensByUser: loadTokenMap,
-}).onRankingSnapshotCreated;
