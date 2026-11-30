@@ -9,6 +9,7 @@ import PropTypes from "prop-types";
 import { Row, Col, Badge } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import Leaderboard from "./Leaderboard";
+import SeasonRecap from "../components/SeasonRecap";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useTimezone } from "../hooks/useTimezone";
@@ -312,6 +313,7 @@ export default function Home() {
   return (
     <div className="fx home-page">
       <Row className="g-3 g-lg-4 justify-content-center">
+        <SeasonRecap />
         <Col xs={12} lg={6} xl={5}>
           <div className="d-flex flex-column gap-3">
             {isAdmin && raceToCalculate && (

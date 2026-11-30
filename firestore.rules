@@ -247,6 +247,24 @@ service cloud.firestore {
                 && request.resource.data.dataUrl.size() < 950000));
     }
 
+    /* ===================== FASE 1: CLASSIFICA FINALE (SEASONS) ===========
+     * Documento: /seasons/{year} (solo il documento, non le subcollection:
+     * quelle hanno regole proprie)
+     * Classifica definitiva piloti/costruttori, premi, classifica fanta
+     * congelata. Bozza ("draft") visibile solo agli admin; pubblicata
+     * ("published") leggibile da tutti gli utenti autenticati. Un documento
+     * mancante è leggibile (risulta inesistente). Scrittura solo admin: la
+     * pubblicazione esegue il calcolo punti campionato lato admin.
+     * ==================================================================== */
+    match /seasons/{year} {
+      allow read: if isAdmin()
+        || (isAuthenticated()
+            && (resource == null || resource.data.get('status', 'draft') == 'published'));
+      allow create, update: if isAdmin()
+        && request.resource.data.get('status', 'draft') in ['draft', 'published'];
+      allow delete: if isAdmin();
+    }
+
     /* ===================== FALLBACK ======================================
      * Blocca accesso a qualsiasi altra collezione non definita sopra
      * ==================================================================== */
