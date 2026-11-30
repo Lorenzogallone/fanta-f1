@@ -124,6 +124,7 @@ service cloud.firestore {
       return d.get('puntiTotali', 0) == 0
         && d.get('jolly', 0) == 0
         && d.get('championshipPts', 0) == 0
+        && d.get('pointsByRace', {}) is map
         && d.get('pointsByRace', {}).size() == 0
         && d.get('usedLateSubmission', false) == false
         // new players get empty picks (AuthContext DEFAULT_RANKING): always ok
@@ -335,6 +336,19 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.get('status', 'draft') in ['draft', 'published'];
       allow delete: if isAdmin();
+    }
+
+    /* ===================== ARCHIVIO STAGIONI (Phase 3) ===================
+     * Sottocollezioni: /seasons/{year}/{collection}/...
+     * Copia di una stagione finita (races + submissions, ranking,
+     * rankingHistory, championship, config, drivers, teams) e il marker di
+     * avanzamento meta/archive. Lettura per utenti autenticati, scrittura
+     * solo admin. Il pattern richiede almeno un segmento dopo {year}, quindi
+     * NON copre il documento /seasons/{year} (regole della Phase 1).
+     * ==================================================================== */
+    match /seasons/{year}/{sub}/{rest=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
     /* ===================== FALLBACK ======================================

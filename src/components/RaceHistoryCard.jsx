@@ -249,6 +249,7 @@ function RaceHistoryCard({
   reactive = false,
   cardsOnly = false,
   collapsible = false,
+  basePath = "races",
 }) {
   const { t } = useLanguage();
   const { timezone } = useTimezone();
@@ -300,7 +301,7 @@ function RaceHistoryCard({
 
     if (reactive) {
       const unsub = onSnapshot(
-        collection(db, "races", race.id, "submissions"),
+        collection(db, basePath, race.id, "submissions"),
         (snap) => {
           const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           setSubs(sortList(list));
@@ -316,7 +317,7 @@ function RaceHistoryCard({
     }
 
     // One-shot fetch
-    getDocs(collection(db, "races", race.id, "submissions"))
+    getDocs(collection(db, basePath, race.id, "submissions"))
       .then((snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         setSubs(sortList(list));
@@ -326,7 +327,7 @@ function RaceHistoryCard({
         setErrorSub(t("history.unableToLoadLineups"));
       })
       .finally(() => setLoadingSub(false));
-  }, [race.id, t, currentUserId, reactive]);
+  }, [race.id, t, currentUserId, reactive, basePath]);
 
   const hasJolly2 = subs.some((s) => s.mainJolly2);
   const official = race.officialResults ?? null;
@@ -689,6 +690,7 @@ RaceHistoryCard.propTypes = {
   reactive: PropTypes.bool,
   cardsOnly: PropTypes.bool, // always use the stacked card layout (narrow columns)
   collapsible: PropTypes.bool, // mobile cards start closed (own lineup open), tap to expand
+  basePath: PropTypes.string, // races collection path: "races" (live) or "seasons/{year}/races" (archive)
 };
 
 export default React.memo(RaceHistoryCard);
