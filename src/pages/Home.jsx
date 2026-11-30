@@ -16,7 +16,8 @@ import { useTimezone } from "../hooks/useTimezone";
 import { error } from "../utils/logger";
 import { useRacePhoto } from "../hooks/useRacePhoto";
 import { useWarm } from "../hooks/useWarm";
-import { loadRaces, watchRanking, loadSubmission, submissionKey } from "../services/warmup";
+import { load, loadRaces, watchRanking, loadSubmission, submissionKey } from "../services/warmup";
+import { readSeasonConfig } from "../services/seasonFinalService";
 import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/racephoto.css";
@@ -286,6 +287,15 @@ export default function Home() {
     [races, now]
   );
 
+  // Season state (config/season): after the publish the season is closed
+  const seasonCfg = useWarm("seasonConfig");
+  useEffect(() => {
+    load("seasonConfig", readSeasonConfig, true).catch(error);
+  }, []);
+  const finalPublished = seasonCfg?.status === "finalPublished";
+  // Admin: every race is done and calculated, the final standings are still to publish
+  const finalToPublish = races.length > 0 && !nextRace && !raceToCalculate && !finalPublished && Boolean(seasonCfg);
+
   // The user's lineup for the next race
   const nextRaceId = nextRace?.id;
   const submission = useWarm(nextRaceId && user?.uid ? submissionKey(nextRaceId, user.uid) : "") ?? null;
@@ -326,7 +336,20 @@ export default function Home() {
               </Link>
             )}
 
-            {races.length > 0 && <NextRaceCard race={nextRace} submission={nextRace ? submission : null} now={now} />}
+            {isAdmin && finalToPublish && (
+              <Link to="/admin?tab=champ" className="home-admin">
+                <span className="home-admin-text">
+                  <span className="home-admin-eyebrow">{t("home.adminOnly")}</span>
+                  <span className="home-admin-title">{t("home.toPublishFinal")}</span>
+                </span>
+                <span className="home-admin-cta">{t("home.publishNow")} ›</span>
+              </Link>
+            )}
+
+            {/* Once the final standings are out the recap above replaces "season over" */}
+            {races.length > 0 && !(finalPublished && !nextRace) && (
+              <NextRaceCard race={nextRace} submission={nextRace ? submission : null} now={now} />
+            )}
 
             <MySummary
               me={me}

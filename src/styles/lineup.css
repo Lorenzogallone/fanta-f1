@@ -18,35 +18,40 @@
 .lineup-page .lineup-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
+  align-items: baseline;
+  column-gap: 0.9rem;
+  row-gap: 0.15rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 .lineup-page .lineup-meta:empty {
   display: none;
 }
 
-.lineup-page .lineup-chip {
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background-color: var(--bg-secondary);
-  font-size: 0.8rem;
+/* Plain text, no pills: label + value, separated by a dot */
+.lineup-page .lineup-meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.lineup-page .lineup-meta-item + .lineup-meta-item::before {
+  content: "·";
+  margin-right: 0.6rem;
   color: var(--text-secondary);
+  opacity: 0.6;
 }
 
-[data-theme="dark"] .lineup-page .lineup-chip {
-  background-color: var(--bg-tertiary);
-}
-
-.lineup-page .lineup-chip strong {
+.lineup-page .lineup-meta-item strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 
-.lineup-page .lineup-chip.is-accent {
-  background-color: var(--score-total-bg);
-}
-
-.lineup-page .lineup-chip.is-accent strong {
+.lineup-page .lineup-meta-item.is-accent,
+.lineup-page .lineup-meta-item.is-accent strong {
   color: var(--accent-red);
 }
 
