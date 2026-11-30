@@ -130,7 +130,10 @@ service cloud.firestore {
         && ((d.get('championshipPiloti', []).size() == 0
              && d.get('championshipCostruttori', []).size() == 0)
             // before the deadline (Fase 0) and not locked by the final standings (Fase 1)
-            || (beforeChampionshipDeadline() && !championshipPicksLocked()));
+            || (beforeChampionshipDeadline() && !championshipPicksLocked()))
+        // jolly ledger / bonus fields are never set by the player at creation
+        // (a forged jolly2Races would allow free double jokers and refunds)
+        && !d.keys().hasAny(['jolly2Races', 'championshipJollyAwarded', 'jollyRaceId']);
     }
 
     /* Championship picks deadline: config/championship.deadlineOverride (set

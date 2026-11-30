@@ -193,6 +193,11 @@ export default function FinalStandingsManager({ seasonOver, onPublished }) {
     if (validationError) { toast.error(t(validationError)); return; }
     setBusy("publish");
     try {
+      // Transparent internal save of the pre-publish state: if it fails, nothing is published
+      await createAndSaveBackup("auto_championship", {
+        createdBy: "auto_calculation",
+        description: "Backup automatico prima della pubblicazione della classifica finale",
+      });
       // Save what is on screen first, so the published standings are exactly these
       await saveSeasonDraft(year, { drivers: driverRows, constructors: teamRows, prizes });
       await publishSeason(year);
