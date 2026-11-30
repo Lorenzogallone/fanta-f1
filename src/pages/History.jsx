@@ -9,7 +9,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useLocation } from "react-router-dom";
-import { Row, Col, Alert, Badge, Form } from "react-bootstrap";
+import { Row, Col, Alert, Form } from "react-bootstrap";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { POINTS } from "../constants/racing";
 import { scoreChampionship } from "../services/scoring";
@@ -22,6 +22,7 @@ import { error } from "../utils/logger";
 import "../styles/cards.css";
 import "../styles/results.css";
 import LogoLoader from "../components/LogoLoader";
+import { Delta, Icon } from "../components/status";
 
 /**
  * Component to display driver name with team logo
@@ -93,30 +94,17 @@ TeamWithLogo.propTypes = {
 };
 
 /**
- * Helper component for points badge - consistent styling
+ * Points earned by a pick: signed number (same as RaceHistoryCard)
  * @param {Object} props - Component props
  * @param {number} props.pts - Points value
- * @param {boolean} props.pill - Use pill style
- * @param {string} props.className - Additional classes
- * @param {Object} props.style - Additional inline styles
- * @returns {JSX.Element} Points badge
+ * @returns {JSX.Element} Points
  */
-function PointsBadge({ pts, pill = false, className = "", style = {} }) {
-  // Same pattern as RaceHistoryCard: green if > 0, secondary (grey) if = 0
-  // Force white text color for visibility in both light and dark mode
-  const bg = pts > 0 ? "success" : "secondary";
-  return (
-    <Badge bg={bg} pill={pill} className={className} style={{ color: "#ffffff", ...style }}>
-      {pts}
-    </Badge>
-  );
+function PointsBadge({ pts }) {
+  return <Delta value={pts} className="res-pts" />;
 }
 
 PointsBadge.propTypes = {
   pts: PropTypes.number.isRequired,
-  pill: PropTypes.bool,
-  className: PropTypes.string,
-  style: PropTypes.object,
 };
 
 /**
@@ -240,7 +228,7 @@ export default function History() {
           <div key={idx} className="res-row">
             <span className="res-pos is-top">{idx + 1}</span>
             <span className="res-name">{renderName(name)}</span>
-            <span className="res-pts is-pos">{POINTS.MAIN[idx + 1]}</span>
+            <Delta value={POINTS.MAIN[idx + 1]} plain className="res-pts" />
           </div>
         ))}
       </div>
@@ -251,7 +239,7 @@ export default function History() {
     <div className="res-row">
       <span className="res-pos">{pos}°</span>
       <span className="res-name">{children}</span>
-      <PointsBadge pts={pts} pill />
+      <PointsBadge pts={pts} />
     </div>
   );
 
@@ -291,7 +279,9 @@ export default function History() {
                   {pastRaces.map((race) => (
                     <option key={race.id} value={race.id}>
                       {race.round}. {race.name}
-                      {race.cancelledMain ? ` ⛔` : race.officialResults ? ` ✓` : ""}
+                      {race.cancelledMain
+                        ? ` · ${t("status.cancelledSuffix")}`
+                        : race.officialResults ? ` · ${t("status.calculatedSuffix")}` : ""}
                     </option>
                   ))}
                 </Form.Select>
@@ -336,7 +326,7 @@ export default function History() {
               <h3 className="res-section-title">{t("history.formationsAndPoints")}</h3>
 
               {user?.uid && !champDeadlinePassed && (
-                <div className="res-note is-warning">🔒 {t("championshipForm.othersHidden")}</div>
+                <div className="res-note is-warning"><Icon name="lock" size={14} className="me-1" />{t("championshipForm.othersHidden")}</div>
               )}
 
               {visibleChampSubs.length === 0 ? (
@@ -360,7 +350,7 @@ export default function History() {
                               {t("history.drivers")} {pts.pilotiPts} · {t("history.constructors")} {pts.costruttoriPts}
                             </span>
                           </span>
-                          <span className={`res-pts${pts.total > 0 ? " is-pos" : ""}`}>{pts.total}</span>
+                          <Delta value={pts.total} plain className="res-pts" />
                           <span className="res-chevron" aria-hidden="true">›</span>
                         </button>
                         {open && (

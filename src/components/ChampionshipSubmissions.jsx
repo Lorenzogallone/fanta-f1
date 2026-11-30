@@ -12,6 +12,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
+import { Icon } from "./status";
 
 /**
  * Shows all submitted championship lineups with top 3 drivers and constructors.
@@ -112,7 +113,8 @@ export default function ChampionshipSubmissions({ refresh, currentUserId = null,
         {/* Visibility warning */}
         {currentUserId && !deadlinePassed && (
           <Alert variant="warning" className="mb-3">
-            🔒 {t("championshipForm.othersHidden")}
+            <Icon name="lock" size={14} className="me-1" />
+            {t("championshipForm.othersHidden")}
           </Alert>
         )}
 

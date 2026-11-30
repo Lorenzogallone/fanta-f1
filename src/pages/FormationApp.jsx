@@ -16,6 +16,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import Select from "react-select";
+import { Link } from "react-router-dom";
 import { db } from "../services/firebase";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { TIME_CONSTANTS } from "../constants/racing";
@@ -35,6 +36,7 @@ import "../styles/lineup.css";
 import LogoLoader from "../components/LogoLoader";
 import { peek, put, subscribe, watchRanking, submissionKey } from "../services/warmup";
 import { LineupLockedIn } from "../components/Celebration";
+import { StatusPill } from "../components/status";
 
 // On touch screens the driver pickers don't open the keyboard (it would cover the list)
 const COARSE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -102,6 +104,7 @@ export default function FormationApp() {
 
   const [busy, setBusy] = useState(() => !peek("races"));
   const [permError, setPermError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false); // calendar not loaded: don't claim the season is over
   const [flash, setFlash] = useState(null);
   // "Lineup locked in" moment after a successful save: { picks, mode, isLate, raceName }
   const [lockedIn, setLockedIn] = useState(null);
@@ -178,6 +181,7 @@ export default function FormationApp() {
       } catch (e) {
         error(e);
         if (e.code === "permission-denied") setPermError(true);
+        else setLoadFailed(true);
       } finally {
         setBusy(false);
       }
@@ -565,13 +569,16 @@ export default function FormationApp() {
   /* ─────────────── UI stato busy / errori permessi ─────────────── */
   if (busy) return <SpinnerScreen />;
   if (permError) return <PermError />;
+  // No open or upcoming race (season over): a message instead of an empty form
+  if (!races.length && !loadFailed) return <SeasonOver />;
 
   /* ─────────────── helpers UI ─────────────── */
-  const DeadlineBadgeLocal = ({ open }) => (
-    <span className={`lineup-status ${open ? "is-open" : "is-closed"}`}>
-      {open ? t("formations.open") : t("formations.closed")}
-    </span>
-  );
+  const DeadlineBadgeLocal = ({ open }) =>
+    open ? (
+      <StatusPill tone="positive" label={t("status.open")} />
+    ) : (
+      <StatusPill tone="neutral" icon="lock" label={t("status.closed")} />
+    );
 
   const isDoubleRace = Boolean(race) && races.length > 0 && race.round === Math.max(...races.map((r) => r.round));
 
@@ -606,14 +613,14 @@ export default function FormationApp() {
                 {/* Jolly and double points */}
                 <div className="lineup-meta">
                   {form.userId && (
-                    <span className="lineup-meta-item">
-                      {t("formations.jokersAvailable")} <strong>{userJolly}</strong>
-                    </span>
+                    <StatusPill tone="joker" icon="star" label={t("status.jokers", { count: userJolly })} title={t("formations.jokersAvailable")} />
                   )}
                   {isDoubleRace && (
-                    <span className="lineup-meta-item is-accent" title={t("formations.doublePointsRace")}>
-                      <strong>2×</strong> {t("formations.doublePointsShort")}
-                    </span>
+                    <StatusPill
+                      tone="info"
+                      label={`${t("status.double")} ${t("status.doublePoints").toLowerCase()}`}
+                      title={t("formations.doublePointsRace")}
+                    />
                   )}
                 </div>
 
@@ -833,6 +840,17 @@ export default function FormationApp() {
       <Container className="py-5">
         <Alert variant="danger">{t("errors.permissionDenied")}</Alert>
       </Container>
+    );
+  }
+  function SeasonOver() {
+    return (
+      <div className="fx lineup-page">
+        <div className="fx-card lineup-card lineup-season-over">
+          <h2 className="lineup-season-over-title">{t("formations.seasonOverTitle")}</h2>
+          <p className="lineup-season-over-text">{t("formations.seasonOverText")}</p>
+          <Link to="/" className="btn btn-danger">{t("formations.seasonOverCta")}</Link>
+        </div>
+      </div>
     );
   }
 

@@ -52,8 +52,6 @@
 
 .race-page .race-sprint-badge {
   margin-left: auto;
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
 }
 
 .race-page .race-hero-title {
@@ -212,22 +210,6 @@
   color: var(--text-secondary);
 }
 
-.race-page .race-session.is-done .race-session-state {
-  color: var(--text-muted);
-}
-
-.race-page .race-session.is-live .race-session-state {
-  color: var(--accent-red);
-}
-
-.race-page .race-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--accent-red);
-  animation: fx-heartbeat 1.2s ease-in-out infinite;
-}
-
 /* The next session to come stands out a little */
 .race-page .race-session.is-upcoming .race-session-state {
   color: var(--text-primary);
@@ -289,8 +271,8 @@
 /* ---- Lineups ---- */
 .race-page .race-lineup {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "dot label state" "dot when state";
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label state" "when state";
   column-gap: 0.5rem;
   align-items: center;
   padding: 0.5rem 0;
@@ -302,23 +284,9 @@
   border-top: 0;
 }
 
-.race-page .race-lineup-dot {
-  grid-area: dot;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--text-muted);
-}
-
 .race-page .race-lineup-label { grid-area: label; font-weight: 600; color: var(--text-primary); }
 .race-page .race-lineup-when { grid-area: when; font-size: 0.75rem; color: var(--text-secondary); }
-.race-page .race-lineup-state { grid-area: state; font-weight: 600; color: var(--text-secondary); }
-
-.race-page .race-lineup.is-done .race-lineup-dot { background-color: var(--score-positive); }
-.race-page .race-lineup.is-done .race-lineup-state { color: var(--score-positive); }
-.race-page .race-lineup.is-todo .race-lineup-dot { background-color: #f59f00; }
-.race-page .race-lineup.is-todo .race-lineup-state { color: #e8590c; }
-.race-page .race-lineup.is-missed .race-lineup-dot { background-color: var(--score-negative); }
+.race-page .race-lineup-state { grid-area: state; }
 
 /* ---- Circuit facts ---- */
 .race-page .race-facts {

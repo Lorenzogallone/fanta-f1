@@ -34,7 +34,7 @@ export default function ParticipantsManager({ participants, loading, onDataChang
   /**
    * Pretty-print the auth provider id stored in the users collection.
    * @param {string|null} providerId - Firebase provider id (e.g. "google.com", "password")
-   * @returns {{label: string, variant: string, icon: string}}
+   * @returns {string|null} Label, or null when the provider is unknown
    */
   const renderProvider = (providerId) => {
     if (providerId === "google.com") return "Google";
@@ -298,9 +298,8 @@ export default function ParticipantsManager({ participants, loading, onDataChang
                     {(() => {
                       const provider = renderProvider(currentParticipant.authProvider);
                       return (
-                        <Badge bg={provider.variant} style={{ fontSize: "0.7rem" }}>
-                          <span className="me-1" aria-hidden="true">{provider.icon}</span>
-                          {provider.label}
+                        <Badge bg="secondary" style={{ fontSize: "0.7rem" }}>
+                          {provider || t("admin.providerUnknown")}
                         </Badge>
                       );
                     })()}

@@ -4,7 +4,7 @@
  */
 import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { Card, Table, Alert, Badge } from "react-bootstrap";
+import { Card, Table, Alert } from "react-bootstrap";
 import {
   collection, query, orderBy, getDocs,
 } from "firebase/firestore";
@@ -14,6 +14,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
+import { LatePill } from "./status";
 
 /**
  * Displays driver name with team logo or dash if not provided.
@@ -144,11 +145,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h6 className="mb-0" style={{ color: accentColor }}>
                       {i + 1}. {s.user}
-                      {(s.isLate || s.isLateSprint) && (
-                        <Badge bg="warning" text="dark" className="ms-2">
-                          ⏰ {t("formations.lateSubmission")} (-3)
-                        </Badge>
-                      )}
+                      {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-2" />}
                     </h6>
                   </div>
 
@@ -196,11 +193,7 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
                     <td>{i + 1}</td>
                     <td>
                       {s.user}
-                      {(s.isLate || s.isLateSprint) && (
-                        <Badge bg="warning" text="dark" className="ms-1">
-                          ⏰ -3
-                        </Badge>
-                      )}
+                      {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-1" />}
                     </td>
 
                     {/* Main race picks */}

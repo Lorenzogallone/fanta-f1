@@ -12,6 +12,20 @@ const EDITING_PATHS = [/^\/lineup\b/, /^\/schiera\b/, /^\/formations\//, /^\/adm
 /** Minimum gap between two reloads after a failed chunk load (avoids loops) */
 const CHUNK_RELOAD_GAP_MS = 10_000;
 
+/** Minimum gap between two update checks when the app comes back to the foreground */
+export const UPDATE_CHECK_GAP_MS = 10 * 60 * 1000;
+
+/**
+ * Throttle for the foreground update check.
+ * @param {number} now - Current time (ms)
+ * @param {number} lastCheck - Time of the previous check (ms), 0 if none
+ * @param {number} [gap] - Minimum gap (ms)
+ * @returns {boolean} True when a new check is due
+ */
+export function isUpdateCheckDue(now, lastCheck, gap = UPDATE_CHECK_GAP_MS) {
+  return !lastCheck || now - lastCheck >= gap;
+}
+
 /**
  * @param {string} pathname
  * @returns {boolean} True on a page where the user may be editing
@@ -56,6 +70,22 @@ export function installSwUpdateReload() {
     };
   }
   window.addEventListener("popstate", reloadIfSafe);
+
+  // An installed PWA (iOS above all) can stay in the background for days and
+  // only checks for a new service worker on a full launch. Ask for one when the
+  // app comes back to the foreground, at most every few minutes. A new version
+  // then takes over through controllerchange and the deferred reload above.
+  let lastUpdateCheck = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!isUpdateCheckDue(now, lastUpdateCheck)) return;
+    lastUpdateCheck = now;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((registration) => registration?.update())
+      .catch(() => { /* offline or no registration: try again next time */ });
+  });
 
   // A lazy chunk of the old version is gone after the update: reload (at most
   // once every few seconds) instead of showing a broken page

@@ -24,6 +24,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { error as logError } from "../utils/logger";
+import { pickChartPlayers } from "../utils/chartPlayers";
 import PlayerStatsView from "../components/PlayerStatsView";
 import "../styles/statistics.css";
 import "../styles/cards.css";
@@ -77,10 +78,11 @@ export default function Statistics() {
 
   // Apply players filter to determine how many players to show in charts
   // MUST be before any conditional returns to follow Rules of Hooks
-  const topPlayers = useMemo(() => {
+  // The current user is always drawn: top 5 = top 4 + you when you're lower (utils/chartPlayers.js)
+  const { players: topPlayers, withMe } = useMemo(() => {
     const numPlayers = playersFilter === "5" ? 5 : playersFilter === "10" ? 10 : currentRanking.length;
-    return currentRanking.slice(0, numPlayers);
-  }, [playersFilter, currentRanking]);
+    return pickChartPlayers(currentRanking, numPlayers, user?.uid);
+  }, [playersFilter, currentRanking, user?.uid]);
 
   // Prepare chart data only if statistics are loaded
   // MUST be before any conditional returns to follow Rules of Hooks
@@ -258,7 +260,9 @@ export default function Statistics() {
     return <Alert variant="danger">{error}</Alert>;
   }
 
-  const playersLabel = playersFilter === "5"
+  const playersLabel = withMe
+    ? t("statistics.topPlusYou", { n: String(topPlayers.length - 1) })
+    : playersFilter === "5"
     ? t("statistics.top5Players")
     : playersFilter === "10"
     ? t("statistics.top10Players")

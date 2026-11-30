@@ -400,14 +400,7 @@ useEffect(() => {
     <div className="calc-page">
       {/* Loader fullscreen durante il calcolo */}
       {savingRace && (
-        <div style={{
-          position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: "rgba(0,0,0,0.88)",
-          zIndex: 9999,
-          display: "flex", flexDirection: "column",
-          alignItems: "center", justifyContent: "center",
-          color: "#fff",
-        }}>
+        <div className="calc-saving-overlay">
           <LogoLoader size="lg" style={{ color: "#ff4d5a", marginBottom: 24 }} />
           <h5 className="mb-1">{t("calculate.calculatingPoints")}</h5>
           <small className="text-muted">{t("calculate.pleaseWait")}</small>

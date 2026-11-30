@@ -217,11 +217,12 @@
   color: #111;
 }
 
-.fx-board-hit.is-joker {
+/* Joker on the podium: the joker tone (dark values on the board, status.css) */
+.fx-board-row .fx-board-hit.is-joker {
   font-size: 0.68rem;
   font-style: italic;
-  color: #111;
-  background: #ffc107;
+  color: var(--tone-joker-on, #111);
+  background: var(--tone-joker, #c4b1ff);
 }
 
 .fx-board-hit {
@@ -265,14 +266,11 @@
   animation: fx-moment-pop 0.45s var(--ease-spring) 0.85s backwards;
 }
 
-.fx-recap-pts {
+/* Sign and colour from <Delta> (status.css) */
+.fx-recap-pts.st-delta {
   font-size: 1.8rem;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
-
-.fx-recap-pts.is-pos { color: var(--score-positive, #198754); }
-.fx-recap-pts.is-neg { color: var(--score-negative, #dc3545); }
 
 .fx-recap-pts small {
   font-size: 0.85rem;
@@ -287,11 +285,7 @@
 
 .fx-recap-moved {
   margin-left: 0.35rem;
-  font-weight: 700;
 }
-
-.fx-recap-moved.is-up { color: var(--score-positive, #198754); }
-.fx-recap-moved.is-down { color: var(--score-negative, #dc3545); }
 
 .fx-board-card .fx-moment-hint {
   text-align: center;

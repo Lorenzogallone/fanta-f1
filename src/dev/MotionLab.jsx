@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { LineupLockedIn } from "../components/Celebration";
+import StatusGallery from "./StatusGallery";
 
 const KEY = "fx-lab";
 
@@ -65,6 +66,7 @@ export default function MotionLab() {
   const [open, setOpen] = useState(false);
   const [cfg, setCfg] = useState(read);
   const [show, setShow] = useState(false);
+  const [gallery, setGallery] = useState(() => new URLSearchParams(window.location.search).has("statusLab"));
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -96,9 +98,13 @@ export default function MotionLab() {
             <button type="button" style={btn} onClick={() => { setOpen(false); navigate("/?raceRecap=1"); }}>▶ Recap ultima gara</button>
             <button type="button" style={btn} onClick={() => { setOpen(false); set({ late: false }); setShow(true); }}>▶ Formazione schierata</button>
             <button type="button" style={btn} onClick={() => { setOpen(false); set({ late: true }); setShow(true); }}>▶ Formazione in ritardo</button>
+            <b>Stati</b>
+            <button type="button" style={btn} onClick={() => { setOpen(false); setGallery(true); }}>▶ Galleria pill, dot, delta</button>
           </div>
         )}
       </div>
+
+      {gallery && <StatusGallery onClose={() => setGallery(false)} />}
 
       <LineupLockedIn
         open={show}

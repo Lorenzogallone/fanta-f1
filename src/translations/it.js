@@ -33,6 +33,35 @@ export const it = {
     clearSelection: "Cancella selezione",
   },
 
+  // Status language (components/status): pills, dots, deltas
+  status: {
+    calculated: "Calcolata",
+    toCalculate: "Da calcolare",
+    late: "In ritardo {{pts}}",
+    open: "Aperta",
+    closed: "Chiusa",
+    submitted: "Inviata",
+    toSubmit: "Da inviare",
+    missed: "Non inviata",
+    sprint: "Sprint",
+    cancelled: "Annullata",
+    sprintCancelled: "Sprint annullata",
+    double: "2×",
+    doublePoints: "Punti doppi",
+    joker: "Jolly",
+    jokerN: "Jolly {{n}}",
+    jokers: "{{count}} jolly",
+    hidden: "Nascosti fino alla scadenza",
+    live: "Live",
+    done: "Conclusa",
+    upcoming: "In programma",
+    you: "Tu",
+    unchanged: "Posizione invariata",
+    offline: "Offline",
+    calculatedSuffix: "calcolata",
+    cancelledSuffix: "annullata",
+  },
+
   // Navigation
   nav: {
     tabHistory: "Fanta",
@@ -247,6 +276,9 @@ export const it = {
     hiddenSubmissions: "{{count}} formazioni nascoste",
     editMain: "Modifica Gara",
     editSprint: "Modifica Sprint",
+    seasonOverTitle: "Stagione finita",
+    seasonOverText: "Non ci sono gare aperte né in programma. Ci vediamo alla prossima stagione: classifica e risultati restano in Home.",
+    seasonOverCta: "Vai alla Home",
   },
 
   // History
@@ -384,6 +416,7 @@ export const it = {
     selectPlayer: "Seleziona Giocatore",
     choosePlayer: "-- Seleziona un giocatore --",
     selectPlayerPrompt: "Seleziona un partecipante per visualizzarne le statistiche dettagliate",
+    topPlusYou: "Top {{n}} + te",
   },
 
   // Admin Panel
