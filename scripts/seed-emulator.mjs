@@ -18,6 +18,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { seedDrivers, seedTeams } from "../src/data/f1Seed.js";
+import { computeMidSeasonDeadline } from "../functions/shared/championshipDeadline.mjs";
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
   console.error("Set FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST (this script is for the emulators only)");
@@ -195,6 +196,11 @@ async function main() {
       email: `${uid}@test.it`, nickname: nick, firstName: first, lastName: last, provider: "password", createdAt: Timestamp.now(),
     }));
   }
+  // Explicit current season (the sync never derives it from the calendar year)
+  ops.push((b) => b.set(db.doc("config/season"), { currentSeason: Number(season), status: "active" }));
+  // Rule-enforced championship picks deadline (mid-season race)
+  const deadlineAuto = computeMidSeasonDeadline(races);
+  if (deadlineAuto) ops.push((b) => b.set(db.doc("config/championship"), { deadlineAuto: Timestamp.fromDate(deadlineAuto) }, { merge: true }));
   await batchWrite(ops);
 
   for (const [uid, nick] of PLAYERS) {

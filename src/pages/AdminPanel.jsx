@@ -22,6 +22,7 @@ import "../styles/cards.css";
 import "../styles/admin.css";
 import LogoLoader from "../components/LogoLoader";
 import { loadRaces, loadChampionship, loadDeadlineMs, loadStatistics } from "../services/warmup";
+import { syncChampionshipDeadlineAuto } from "../utils/championshipDeadline";
 
 const SECTIONS = ["calculate", "participants", "formations", "championship", "calendar", "drivers", "database"];
 
@@ -74,6 +75,10 @@ export default function AdminPanel() {
       );
       const races = racesSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.round - b.round);
       setSharedRaces(races);
+      // Keep the rule-enforced championship deadline aligned with the calendar
+      syncChampionshipDeadlineAuto(races)
+        .then((changed) => changed && loadDeadlineMs(true))
+        .catch((err) => error("Error syncing championship deadline:", err));
       return races;
     } catch (err) {
       error("Error loading shared data:", err);

@@ -9,7 +9,7 @@
  * - Notification.requestPermission() must be called directly from a user gesture
  */
 
-import { doc, updateDoc, arrayRemove, runTransaction } from "firebase/firestore";
+import { doc, arrayRemove, deleteField, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, app } from "./firebase";
 import { warn, error as logError } from "../utils/logger";
 
@@ -23,6 +23,11 @@ const LAST_SYNC_KEY = "fanta-f1-fcm-last-sync";
 const TOKEN_USER_KEY = "fanta-f1-fcm-user";
 /** Re-confirm the token in Firestore at most once per week (self-healing). */
 const RESYNC_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Set once this device moved its account's tokens to users/{uid}/private/fcm */
+const MIGRATED_KEY = "fanta-f1-fcm-private";
+
+/** Owner-only doc holding the push tokens (users/{uid}.fcmTokens is public to signed-in users) */
+const privateFcmRef = (userId) => doc(db, "users", userId, "private", "fcm");
 
 /**
  * Checks if the app is running as an installed PWA (standalone mode).
@@ -138,6 +143,7 @@ export async function requestNotificationPermission(userId) {
     localStorage.setItem(TOKEN_USER_KEY, userId);
     localStorage.setItem(ENABLED_KEY, "true");
     localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+    localStorage.setItem(MIGRATED_KEY, userId);
 
     return { success: true, token };
   } catch (err) {
@@ -147,22 +153,32 @@ export async function requestNotificationPermission(userId) {
 }
 
 /**
- * Saves an FCM token to the user's Firestore document. If this device had a
+ * Saves an FCM token to users/{uid}/private/fcm. If this device had a
  * different token before (token rotation, re-enable), the old one is removed
  * in the same transaction so the device receives each notification once.
+ * Tokens still in the legacy public field users/{uid}.fcmTokens are moved to
+ * the private doc and the legacy field is deleted.
  * @param {string} userId
  * @param {string} token
  * @param {string|null} [previousToken]
  */
 async function saveFcmToken(userId, token, previousToken = null) {
   const userRef = doc(db, "users", userId);
+  const privateRef = privateFcmRef(userId);
   await runTransaction(db, async (tx) => {
-    const snap = await tx.get(userRef);
-    const current = Array.isArray(snap.data()?.fcmTokens) ? snap.data().fcmTokens : [];
-    const next = current.filter((t) => t !== previousToken && t !== token);
-    next.push(token);
-    const unchanged = next.length === current.length && next.every((t) => current.includes(t));
-    if (!unchanged) tx.update(userRef, { fcmTokens: next });
+    const [userSnap, privateSnap] = [await tx.get(userRef), await tx.get(privateRef)];
+    const legacy = userSnap.data()?.fcmTokens;
+    const stored = privateSnap.data()?.tokens;
+    const current = [...new Set([
+      ...(Array.isArray(stored) ? stored : []),
+      ...(Array.isArray(legacy) ? legacy : []),
+    ])].filter((t) => typeof t === "string" && t);
+    // Newest last; keep at most 20 devices (rules limit)
+    const next = [...current.filter((t) => t !== previousToken && t !== token), token].slice(-20);
+    const unchanged = privateSnap.exists() && Array.isArray(stored)
+      && next.length === stored.length && next.every((t) => stored.includes(t));
+    if (!unchanged) tx.set(privateRef, { tokens: next, updatedAt: serverTimestamp() });
+    if (userSnap.exists() && legacy !== undefined) tx.update(userRef, { fcmTokens: deleteField() });
   });
 }
 
@@ -195,8 +211,11 @@ export async function disableNotifications(userId) {
     tokens.delete(null);
     if (tokens.size > 0 && userId) {
       const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, {
-        fcmTokens: arrayRemove(...tokens),
+      const privateRef = privateFcmRef(userId);
+      await runTransaction(db, async (tx) => {
+        const [userSnap, privateSnap] = [await tx.get(userRef), await tx.get(privateRef)];
+        if (privateSnap.exists()) tx.update(privateRef, { tokens: arrayRemove(...tokens), updatedAt: serverTimestamp() });
+        if (Array.isArray(userSnap.data()?.fcmTokens)) tx.update(userRef, { fcmTokens: arrayRemove(...tokens) });
       });
     }
 
@@ -204,6 +223,7 @@ export async function disableNotifications(userId) {
     localStorage.removeItem(TOKEN_USER_KEY);
     localStorage.removeItem(ENABLED_KEY);
     localStorage.removeItem(LAST_SYNC_KEY);
+    localStorage.removeItem(MIGRATED_KEY);
 
     return { success: true };
   } catch (err) {
@@ -243,7 +263,9 @@ export async function syncFcmToken(userId) {
     const storedToken = localStorage.getItem(TOKEN_KEY);
     const sameUser = localStorage.getItem(TOKEN_USER_KEY) === userId;
     const lastSync = Number(localStorage.getItem(LAST_SYNC_KEY)) || 0;
-    if (sameUser && token === storedToken && Date.now() - lastSync < RESYNC_INTERVAL_MS) return;
+    // Devices that haven't moved their tokens to the private doc yet sync now
+    const migrated = localStorage.getItem(MIGRATED_KEY) === userId;
+    if (migrated && sameUser && token === storedToken && Date.now() - lastSync < RESYNC_INTERVAL_MS) return;
 
     // Another account on this device: register the token for it as well (the
     // previous token is only replaced within the same account)
@@ -251,6 +273,7 @@ export async function syncFcmToken(userId) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(TOKEN_USER_KEY, userId);
     localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+    localStorage.setItem(MIGRATED_KEY, userId);
   } catch (err) {
     warn("Failed to sync FCM token:", err);
   }
