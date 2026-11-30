@@ -10,7 +10,6 @@ import {
 } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useF1Data } from "../hooks/useF1Data";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
@@ -55,7 +54,6 @@ DriverCell.propTypes = {
  * @returns {JSX.Element} Submissions list
  */
 function SubmissionsList({ raceId, hasSprint, refresh }) {
-  const { isDark } = useTheme();
   const { t } = useLanguage();
   const [subs,    setSubs] = useState([]);
   const [loading, setLoad] = useState(true);
@@ -111,8 +109,8 @@ function SubmissionsList({ raceId, hasSprint, refresh }) {
   // Render submissions list
   const headerBase = ["#", t("leaderboard.player"), "P1", "P2", "P3", "J1"];
   const headerSprint = ["SP1", "SP2", "SP3", "J SP"];
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const bgCard = isDark ? "var(--bg-secondary)" : "#ffffff";
+  const accentColor = "var(--accent-red)";
+  const bgCard = "var(--bg-card)";
 
   return (
     <Card

@@ -52,7 +52,7 @@ export default function LoginPage() {
   const [regFirstName, setRegFirstName] = useState("");
   const [regLastName, setRegLastName] = useState("");
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
+  const accentColor = "var(--accent-red)";
 
   const handleLogin = async (e) => {
     e.preventDefault();

@@ -65,7 +65,7 @@ export default function NotificationSettings({ style = {} }) {
       <div className="px-3 py-1">
         <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5, fontSize: "0.8rem" }}>{t("notifications.pwaRequired")}</span>
+          <span style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>{t("notifications.pwaRequired")}</span>
         </div>
       </div>
     );
@@ -77,7 +77,7 @@ export default function NotificationSettings({ style = {} }) {
       <div className="px-3 py-1">
         <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5 }}>{t("notifications.notSupported")}</span>
+          <span style={{ color: "var(--text-secondary)" }}>{t("notifications.notSupported")}</span>
         </div>
       </div>
     );
@@ -145,7 +145,7 @@ export default function NotificationSettings({ style = {} }) {
       <div className="px-3 py-1">
         <div className="d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", ...style }}>
           <NotificationsOffIcon fontSize="small" style={{ opacity: 0.4 }} />
-          <span style={{ opacity: 0.5, fontSize: "0.8rem" }}>{t("notifications.permissionDenied")}</span>
+          <span style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>{t("notifications.permissionDenied")}</span>
         </div>
       </div>
     );
@@ -177,7 +177,7 @@ export default function NotificationSettings({ style = {} }) {
       </div>
       {enabled && (
         <div style={{ paddingLeft: 28, marginTop: 4 }} role="group" aria-label={t("notifications.typesTitle")}>
-          <div style={{ fontSize: "0.75rem", opacity: 0.6, ...style }}>{t("notifications.typesTitle")}</div>
+          <div style={{ fontSize: "0.75rem", ...style, color: "var(--text-secondary)" }}>{t("notifications.typesTitle")}</div>
           {NOTIFICATION_TYPES.map((type) => (
             <Form.Check
               key={type}

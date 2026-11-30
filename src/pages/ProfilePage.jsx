@@ -51,7 +51,7 @@ Segmented.propTypes = {
 
 export default function ProfilePage() {
   const { user, userProfile, isAdmin, logout, checkNicknameAvailable, updateUserProfile } = useAuth();
-  const { isDark, themeMode, setMode } = useTheme();
+  const { themeMode, setMode } = useTheme();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const { t, currentLanguage, changeLanguage, availableLanguages } = useLanguage();
@@ -72,9 +72,9 @@ export default function ProfilePage() {
   const fileInputRef = useRef(null);
   const debounceRef = useRef(null);
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const textColor = isDark ? "#e9ecef" : "#212529";
-  const mutedColor = isDark ? "#aaa" : "#6c757d";
+  const accentColor = "var(--accent-red)";
+  const textColor = "var(--text-primary)";
+  const mutedColor = "var(--text-secondary)";
 
   // Back to where the gear was tapped, or the user's own page when opened directly
   const goBack = () =>

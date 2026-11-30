@@ -22,7 +22,7 @@ import {
 import { useNavigate, Link } from "react-router-dom";
 import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
-import { useTheme } from "../contexts/ThemeContext";
+import { useCssVars } from "../hooks/useCssVars";
 import { useLanguage } from "../hooks/useLanguage";
 import { computeScores } from "../utils/raceScores";
 import { Delta, StatusDot, StatusPill, formatSigned } from "./status";
@@ -98,14 +98,14 @@ TeamWithLogo.propTypes = {
 /**
  * Custom tooltip for charts
  */
-function CustomTooltip({ active, payload, label, isDark, accentColor }) {
+function CustomTooltip({ active, payload, label }) {
   if (active && payload && payload.length) {
     const fullName = payload[0]?.payload?.fullName || label;
     return (
       <div
         style={{
-          backgroundColor: isDark ? "#1a1a1a" : "#ffffff",
-          border: `1px solid ${accentColor}`,
+          backgroundColor: "var(--bg-card)",
+          border: "1px solid var(--accent-red)",
           borderRadius: "4px",
           padding: "10px",
         }}
@@ -135,8 +135,6 @@ CustomTooltip.propTypes = {
   active: PropTypes.bool,
   payload: PropTypes.arrayOf(PropTypes.object),
   label: PropTypes.string,
-  isDark: PropTypes.bool.isRequired,
-  accentColor: PropTypes.string.isRequired,
 };
 
 /**
@@ -445,15 +443,18 @@ PointsTooltip.propTypes = {
   payload: PropTypes.array,
 };
 
+// Chart colours from theme.css, re-read on theme change
+const CHART_VARS = ["--accent-red", "--text-secondary", "--chart-grid", "--chart-cursor", "--bg-card"];
+
 /**
  * Trend tab: points per race and position in the standings.
  */
 function TrendCharts({ raceHistory, pointsByRace, positionData }) {
-  const { isDark } = useTheme();
   const { t } = useLanguage();
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const textColor = isDark ? "#adb5bd" : "#6c757d";
-  const gridColor = isDark ? "#3a3a3a" : "#e9ecef";
+  const c = useCssVars(CHART_VARS);
+  const accentColor = c["--accent-red"];
+  const textColor = c["--text-secondary"];
+  const gridColor = c["--chart-grid"];
 
   const pointsData = [...raceHistory]
     .sort((a, b) => a.round - b.round)
@@ -473,7 +474,7 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
               <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
               <YAxis stroke={textColor} tickLine={false} axisLine={false} allowDecimals={false} style={{ fontSize: "0.72rem" }} />
               <ReferenceLine y={0} stroke={textColor} strokeOpacity={0.5} />
-              <Tooltip content={<PointsTooltip />} cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }} />
+              <Tooltip content={<PointsTooltip />} cursor={{ fill: c["--chart-cursor"] }} />
               <Bar dataKey="total" fill={accentColor} maxBarSize={24} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -495,14 +496,14 @@ function TrendCharts({ raceHistory, pointsByRace, positionData }) {
               <CartesianGrid vertical={false} stroke={gridColor} />
               <XAxis dataKey="name" stroke={textColor} tickLine={false} axisLine={false} style={{ fontSize: "0.72rem" }} />
               <YAxis stroke={textColor} tickLine={false} axisLine={false} reversed allowDecimals={false} domain={[1, "dataMax"]} style={{ fontSize: "0.72rem" }} />
-              <Tooltip content={(props) => <CustomTooltip {...props} isDark={isDark} accentColor={accentColor} />} />
+              <Tooltip content={<CustomTooltip />} />
               <Line
                 type="monotone"
                 dataKey="position"
                 name={t("statistics.position")}
                 stroke={accentColor}
                 strokeWidth={2}
-                dot={{ r: 4, strokeWidth: 2, fill: isDark ? "#2d2d2d" : "#ffffff" }}
+                dot={{ r: 4, strokeWidth: 2, fill: c["--bg-card"] }}
                 activeDot={{ r: 5 }}
               />
             </LineChart>

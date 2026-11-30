@@ -13,7 +13,6 @@ import {
 } from "react-router-dom";
 import { Container as BContainer } from "react-bootstrap";
 import { Toaster } from 'react-hot-toast';
-import { useTheme } from "./contexts/ThemeContext";
 
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -71,28 +70,27 @@ const MotionLab = import.meta.env.DEV ? lazy(() => import("./dev/MotionLab")) : 
  * Theme-aware Toaster that adapts to dark/light mode
  */
 function ThemedToaster() {
-  const { isDark } = useTheme();
   return (
     <Toaster
       toastOptions={{
         className: "fx-toast",
         style: {
-          background: isDark ? '#2d2d2d' : '#ffffff',
-          color: isDark ? '#f8f9fa' : '#212529',
-          border: isDark ? '1px solid #404040' : '1px solid #dee2e6',
+          background: "var(--bg-card)",
+          color: "var(--text-primary)",
+          border: "1px solid var(--border-color)",
         },
         success: {
           style: {
-            background: isDark ? '#1a3d2e' : '#d1e7dd',
-            color: isDark ? '#a3ffcf' : '#0f5132',
-            border: isDark ? '1px solid #2d6650' : '1px solid #badbcc',
+            background: "var(--bs-success-bg-subtle)",
+            color: "var(--bs-success-text-emphasis)",
+            border: "1px solid var(--bs-success-border-subtle)",
           },
         },
         error: {
           style: {
-            background: isDark ? '#4a1a1a' : '#f8d7da',
-            color: isDark ? '#ffb3b3' : '#842029',
-            border: isDark ? '1px solid #7f2d2d' : '1px solid #f5c2c7',
+            background: "var(--bs-danger-bg-subtle)",
+            color: "var(--bs-danger-text-emphasis)",
+            border: "1px solid var(--bs-danger-border-subtle)",
           },
         },
       }}

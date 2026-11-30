@@ -66,6 +66,99 @@
   --tone-neutral-bg: rgba(193, 200, 207, 0.16);
 }
 
+/* Card surface: white in light, one step up from the page in dark */
+:root { --bg-card: #ffffff; }
+[data-theme="dark"] { --bg-card: var(--bg-secondary); }
+
+/* ---------- Bootstrap theme mapping ----------
+   ThemeContext puts data-theme (app tokens) and data-bs-theme (Bootstrap's
+   light/dark component variants: select chevron, close button, switches,
+   color-scheme) on <html>. Bootstrap's own variables are mapped on the app
+   tokens, so its components follow the same palette.
+   Naming: Bootstrap's "secondary-bg" is the darker step (our --bg-tertiary),
+   its "tertiary-bg" the lighter one (our --bg-secondary), in both themes. */
+:root,
+[data-theme] {
+  --bs-body-bg: var(--bg-primary);
+  --bs-body-color: var(--text-primary);
+  --bs-emphasis-color: var(--text-primary);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-tertiary-color: var(--text-muted);
+  --bs-secondary-bg: var(--bg-tertiary);
+  --bs-tertiary-bg: var(--bg-secondary);
+  --bs-border-color: var(--border-color);
+  --bs-heading-color: inherit;
+}
+
+[data-theme="dark"] {
+  --bs-body-bg-rgb: 26, 26, 26;
+  --bs-body-color-rgb: 248, 249, 250;
+  --bs-emphasis-color-rgb: 248, 249, 250;
+  --bs-secondary-color-rgb: 173, 181, 189;
+  --bs-secondary-bg-rgb: 64, 64, 64;
+  --bs-tertiary-bg-rgb: 45, 45, 45;
+  --bs-link-color: var(--accent-red);
+  --bs-link-color-rgb: 255, 77, 90;
+  --bs-link-hover-color: var(--accent-red-hover);
+  --bs-link-hover-color-rgb: 255, 107, 119;
+}
+
+/* Component variables (Bootstrap declares them on the component class) */
+[data-theme="dark"] .card {
+  --bs-card-bg: var(--bg-card);
+  --bs-card-color: var(--text-primary);
+  --bs-card-border-color: var(--border-color);
+  --bs-card-cap-bg: var(--bg-tertiary);
+  --bs-card-cap-color: var(--text-primary);
+}
+
+[data-theme="dark"] .modal {
+  --bs-modal-bg: var(--bg-card);
+  --bs-modal-color: var(--text-primary);
+  --bs-modal-border-color: var(--border-color);
+  --bs-modal-header-border-color: var(--border-color);
+  --bs-modal-footer-border-color: var(--border-color);
+}
+
+[data-theme="dark"] .dropdown-menu {
+  --bs-dropdown-bg: var(--bg-card);
+  --bs-dropdown-color: var(--text-primary);
+  --bs-dropdown-border-color: var(--border-color);
+  --bs-dropdown-divider-bg: var(--border-color);
+  --bs-dropdown-link-color: var(--text-primary);
+  --bs-dropdown-link-hover-color: var(--text-primary);
+  --bs-dropdown-link-hover-bg: var(--bg-tertiary);
+  --bs-dropdown-link-active-color: var(--text-primary);
+  --bs-dropdown-link-active-bg: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .list-group {
+  --bs-list-group-bg: var(--bg-card);
+  --bs-list-group-color: var(--text-primary);
+  --bs-list-group-border-color: var(--border-color);
+  --bs-list-group-action-hover-bg: var(--bg-tertiary);
+  --bs-list-group-action-color: var(--text-primary);
+}
+
+[data-theme="dark"] .toast {
+  --bs-toast-bg: var(--bg-card);
+  --bs-toast-color: var(--text-primary);
+  --bs-toast-border-color: var(--border-color);
+  --bs-toast-header-bg: var(--bg-tertiary);
+  --bs-toast-header-color: var(--text-primary);
+  --bs-toast-header-border-color: var(--border-color);
+}
+
+[data-theme="dark"] .accordion {
+  --bs-accordion-bg: var(--bg-secondary);
+  --bs-accordion-color: var(--text-primary);
+  --bs-accordion-border-color: #555555;
+  --bs-accordion-btn-color: var(--text-primary);
+  --bs-accordion-active-color: var(--text-primary);
+  --bs-accordion-btn-bg: var(--bg-tertiary);
+  --bs-accordion-active-bg: var(--bg-tertiary);
+}
+
 /* Applicazione globale dei colori */
 body {
   background-color: var(--bg-primary);
@@ -88,31 +181,7 @@ body {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .text-muted {
-  color: var(--text-muted) !important;
-}
-
-[data-theme="dark"] .border {
-  border-color: var(--border-color) !important;
-}
-
-/* Cards */
-[data-theme="dark"] .card {
-  background-color: var(--bg-secondary);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-
-[data-theme="dark"] .card-header {
-  background-color: var(--bg-tertiary) !important;
-  border-color: var(--border-color);
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] .card-body {
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-}
+/* .text-muted, .border and cards follow the mapped variables above */
 
 /* Tables */
 [data-theme="dark"] .table {
@@ -181,56 +250,16 @@ body {
   color: var(--text-primary);
 }
 
-[data-theme="dark"] .form-control::placeholder {
-  color: var(--text-muted);
-}
-
+/* Disabled: flat surface, readable text (placeholder and .form-text use --bs-secondary-color) */
 [data-theme="dark"] .form-control:disabled,
 [data-theme="dark"] .form-select:disabled {
-  background-color: var(--bg-primary);
-  border-color: var(--border-color);
-  color: var(--text-muted);
-  opacity: 0.7;
-}
-
-[data-theme="dark"] .form-label {
-  color: var(--text-primary);
-}
-
-[data-theme="dark"] .form-text {
-  color: var(--text-secondary);
-}
-
-/* Alerts */
-[data-theme="dark"] .alert-info {
-  background-color: #1a3a52;
-  border-color: #2d5f7f;
-  color: #a3d5ff;
-}
-
-[data-theme="dark"] .alert-success {
-  background-color: #1a3d2e;
-  border-color: #2d6650;
-  color: #a3ffcf;
-}
-
-[data-theme="dark"] .alert-warning {
-  background-color: #4a3d1a;
-  border-color: #7f6a2d;
-  color: #ffd89a;
-}
-
-[data-theme="dark"] .alert-danger {
-  background-color: #4a1a1a;
-  border-color: #7f2d2d;
-  color: #ffb3b3;
-}
-
-[data-theme="dark"] .alert-light {
   background-color: var(--bg-secondary);
   border-color: var(--border-color);
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  opacity: 1;
 }
+
+/* Alerts: Bootstrap's dark palette (data-bs-theme) */
 
 /* Buttons */
 [data-theme="dark"] .btn-outline-secondary {
@@ -277,30 +306,6 @@ body {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .btn-success {
-  background-color: #198754 !important;
-  border-color: #198754 !important;
-  color: #ffffff !important;
-}
-
-[data-theme="dark"] .btn-success:hover {
-  background-color: #157347 !important;
-  border-color: #157347 !important;
-  color: #ffffff !important;
-}
-
-[data-theme="dark"] .btn-warning {
-  background-color: #ffc107 !important;
-  border-color: #ffc107 !important;
-  color: #000000 !important;
-}
-
-[data-theme="dark"] .btn-warning:hover {
-  background-color: #ffca2c !important;
-  border-color: #ffca2c !important;
-  color: #000000 !important;
-}
-
 [data-theme="dark"] .btn-danger {
   background-color: var(--accent-red) !important;
   border-color: var(--accent-red) !important;
@@ -313,21 +318,11 @@ body {
   color: #ffffff !important;
 }
 
-/* Modals */
-[data-theme="dark"] .modal-content {
-  background-color: var(--bg-secondary);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-
+/* Modals (content colours come from --bs-modal-*) */
 [data-theme="dark"] .modal-header {
   background-color: var(--bg-tertiary);
   border-color: var(--border-color);
   color: var(--text-primary);
-}
-
-[data-theme="dark"] .modal-footer {
-  border-color: var(--border-color);
 }
 
 /* Badges */
@@ -340,15 +335,6 @@ body {
   color: var(--text-primary) !important;
 }
 
-/* Links */
-[data-theme="dark"] a {
-  color: var(--accent-red);
-}
-
-[data-theme="dark"] a:hover {
-  color: var(--accent-red-hover);
-}
-
 /* Bootstrap text utilities override */
 [data-theme="dark"] .text-center,
 [data-theme="dark"] .text-start,
@@ -358,11 +344,6 @@ body {
 
 [data-theme="dark"] .fw-bold {
   color: inherit;
-}
-
-/* Close buttons */
-[data-theme="dark"] .btn-close {
-  filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 /* React-Select Dark Mode */
@@ -486,10 +467,6 @@ body {
   font-size: 1.5rem;
 }
 
-[data-theme="dark"] .navbar-toggler-icon {
-  filter: invert(1);
-}
-
 /* Collapse animation su mobile */
 @media (max-width: 991px) {
   .navbar-collapse {
@@ -551,32 +528,6 @@ body {
 
 .user-menu-dropdown .user-menu-item:hover {
   background-color: var(--bg-tertiary) !important;
-}
-
-/* Dark mode: dropdown menu items hover and active states */
-[data-theme="dark"] .dropdown-menu {
-  background-color: var(--bg-secondary) !important;
-  border-color: var(--border-color) !important;
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] .dropdown-item {
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] .dropdown-item:hover,
-[data-theme="dark"] .dropdown-item:focus {
-  background-color: var(--bg-tertiary) !important;
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] .dropdown-item:active {
-  background-color: var(--bg-tertiary) !important;
-  color: var(--text-primary) !important;
-}
-
-[data-theme="dark"] .dropdown-divider {
-  border-color: var(--border-color) !important;
 }
 
 .user-avatar {
@@ -768,8 +719,9 @@ body {
   box-shadow: 0 0 0 0.25rem rgba(255, 77, 90, 0.25);
 }
 
+/* Bootstrap's dark chevron is blue: neutral grey instead */
 [data-theme="dark"] .accordion-button::after {
-  filter: invert(1);
+  filter: grayscale(1) brightness(1.6);
 }
 
 [data-theme="dark"] .accordion-body {
@@ -954,4 +906,56 @@ body {
 
 .navbar-modern .navbar-section-title .navbar-icon-btn {
   margin: -2px 0;
+}
+
+/* Footer (Footer.jsx) */
+.app-footer {
+  background-color: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .app-footer {
+  background-color: var(--bg-primary);
+}
+
+.app-footer-text {
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+/* Charts (recharts reads these through useCssVars) */
+:root {
+  --chart-grid: #e9ecef;
+  --chart-other: #c4c4c4;
+  --chart-cursor: rgba(0, 0, 0, 0.04);
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+  --chart-8: #e34948;
+}
+
+[data-theme="dark"] {
+  --chart-grid: #3a3a3a;
+  --chart-other: #5c5c5c;
+  --chart-cursor: rgba(255, 255, 255, 0.05);
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+  --chart-7: #9085e9;
+  --chart-8: #e66767;
+}
+
+/* Team logos: the Williams mark is one dark navy shape, invisible on dark
+   surfaces. Inverted and hue-rotated it stays blue, light enough to read. */
+[data-theme="dark"] img[src$="/williams.webp"],
+[data-theme="dark"] img[src$="/williams.png"] {
+  filter: invert(1) hue-rotate(180deg);
 }

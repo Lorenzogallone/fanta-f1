@@ -8,7 +8,6 @@ import { Card, Table, Alert, Image } from "react-bootstrap";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useF1Data } from "../hooks/useF1Data";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
@@ -21,7 +20,6 @@ import { Icon } from "./status";
  * @returns {JSX.Element} Championship submissions table
  */
 export default function ChampionshipSubmissions({ refresh, currentUserId = null, deadlineMs = null, showPoints = false }) {
-  const { isDark } = useTheme();
   const { t } = useLanguage();
   const { getDriverTeam, getTeamLogo } = useF1Data();
   const [subs, setSubs] = useState([]);
@@ -94,8 +92,8 @@ export default function ChampionshipSubmissions({ refresh, currentUserId = null,
     ? subs.filter(s => s.id === currentUserId)
     : subs;
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
-  const bgCard = isDark ? "var(--bg-secondary)" : "#ffffff";
+  const accentColor = "var(--accent-red)";
+  const bgCard = "var(--bg-card)";
 
   return (
     <Card

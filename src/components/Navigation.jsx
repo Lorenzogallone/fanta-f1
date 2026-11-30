@@ -23,7 +23,7 @@ export default function Navigation() {
   const { t } = useLanguage();
   const { user } = useAuth();
 
-  const accentColor = isDark ? "#ff4d5a" : "#dc3545";
+  const accentColor = "var(--accent-red)";
 
   // Don't show nav on login page
   if (location.pathname === "/login") return null;
