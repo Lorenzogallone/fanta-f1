@@ -837,6 +837,13 @@ body {
   font-weight: 700;
 }
 
+/* Totals: plain number in the text colour */
+.race-history-card .score-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
 .race-history-card .score-summary {
   display: grid;
   grid-auto-flow: column;

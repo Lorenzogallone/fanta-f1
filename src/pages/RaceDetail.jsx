@@ -207,11 +207,11 @@ export default function RaceDetail() {
                   <span className="race-session-time">{fmtTime(s.at)}</span>
                   <span className="race-session-state">
                     {state === "done" ? (
-                      <StatusPill tone="neutral" icon="check" compact label={t("raceDetail.done")} />
+                      <StatusPill tone="neutral" icon="check" compact label={t("status.done")} />
                     ) : state === "live" ? (
-                      <StatusPill tone="live" solid pulse compact label={t("raceDetail.live")} />
+                      <StatusPill tone="live" solid pulse compact label={t("status.live")} />
                     ) : (
-                      `${t("raceDetail.startsIn")} ${countdown(s.at - now, t("home.dayUnit"))}`
+                      <StatusPill tone="neutral" icon="clock" compact label={`${t("raceDetail.startsIn")} ${countdown(s.at - now, t("home.dayUnit"))}`} />
                     )}
                   </span>
                 </div>

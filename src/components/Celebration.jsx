@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import CountUp from "./CountUp";
-import { Delta } from "./status";
+import { Delta, Icon } from "./status";
 import { useMomentRegistration } from "../utils/moments";
 import "../styles/moments.css";
 
@@ -125,7 +125,7 @@ function TimingBoard({ names = [], hits = [], jokers = [], start, label }) {
           <span className="fx-board-pos">P{i + 1}</span>
           <span className="fx-board-name">{names[i] || "—"}</span>
           {jokers[i] && <span className="fx-board-hit is-joker">J</span>}
-          {hits[i] && <span className="fx-board-hit">✓</span>}
+          {hits[i] && <span className="fx-board-hit"><Icon name="check" size={12} /></span>}
         </li>
       ))}
     </ol>

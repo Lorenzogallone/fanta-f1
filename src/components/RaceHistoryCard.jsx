@@ -83,7 +83,9 @@ function ScoreValue({ value, locked = false, plain = false }) {
   const { t } = useLanguage();
   if (locked) return <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>;
   if (value === null || value === undefined) return <span className="text-muted">—</span>;
-  return <Delta value={value} plain={plain} className="score-value" />;
+  // Totals are plain numbers (text colour); per-session points are signed deltas
+  if (plain) return <span className="score-value score-total">{value}</span>;
+  return <Delta value={value} className="score-value" />;
 }
 
 ScoreValue.propTypes = {
@@ -175,10 +177,11 @@ PickLine.propTypes = {
  * @returns {JSX.Element} Table cell
  */
 function PickCell({ pick, pts, masked, showPts, groupStart = false }) {
+  const { t } = useLanguage();
   return (
     <td className={`text-center${groupStart ? " score-group-start" : ""}`}>
       {masked ? (
-        <span className="text-muted"><Icon name="lock" size={14} /></span>
+        <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>
       ) : pick ? (
         <div className="d-flex flex-column align-items-center gap-1 text-nowrap">
           <DriverWithLogo name={pick} short />
@@ -613,9 +616,9 @@ function RaceHistoryCard({
                           )}
                           <td className="text-center">
                             {mainMasked || sprintMasked ? (
-                              <span className="text-muted"><Icon name="lock" size={14} /></span>
+                              <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>
                             ) : (
-                              <Delta value={score.total} plain className="score-value" />
+                              <span className="score-value score-total">{score.total}</span>
                             )}
                           </td>
                         </>
