@@ -130,6 +130,8 @@ export default function SeasonRecap() {
   const dismiss = () => {
     setDismissed(year, true);
     setOpen(false);
+    // The guided tour waits for the recap to be out of the way
+    window.dispatchEvent(new Event("fantaf1:season-recap-closed"));
     if (forceOpen) {
       params.delete("recap");
       setParams(params, { replace: true });

@@ -729,6 +729,9 @@ export const en = {
     tapToClose: "Tap to close",
     perfectPodium: "Perfect podium!",
     jollyEarned: "+1 joker earned",
+    chequeredFlag: "Chequered flag",
+    inStandings: "P{{pos}} in the standings",
+    noLineup: "No lineup sent",
   },
 
   // Success Messages

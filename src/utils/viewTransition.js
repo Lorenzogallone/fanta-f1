@@ -9,6 +9,8 @@
  * transition waits until PageTransition (App.jsx) has committed the new route
  * (settlePageTransition). Browsers without the API, reduced motion, back/forward
  * and programmatic navigations keep the CSS enter animation.
+ * Between tabs speed streaks fly across (spawnStreak), and a tap on the bars
+ * during a transition is replayed instead of lost (installViewTransitions).
  */
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -53,12 +55,10 @@ export function settlePageTransition() {
 const supported = () =>
   typeof document !== "undefined" &&
   typeof document.startViewTransition === "function" &&
-  document.documentElement.dataset.fxNoVt == null && // prototype switch: force the fallback path
+  document.documentElement.dataset.fxNoVt == null && // dev motion panel: try the fallback path
   !window.matchMedia(REDUCED).matches;
 
-/** Speed streaks are on unless the prototype switch picks the classic slide */
-const streaksOn = () =>
-  document.documentElement.dataset.fxTab !== "classic" && !window.matchMedia(REDUCED).matches;
+const streaksOn = () => !window.matchMedia(REDUCED).matches;
 
 /**
  * Speed streaks that fly across the screen between two tabs.

@@ -35,20 +35,6 @@
   }
 }
 
-@keyframes fx-slide-right {
-  from {
-    opacity: 0;
-    transform: translateX(56px);
-  }
-}
-
-@keyframes fx-slide-left {
-  from {
-    opacity: 0;
-    transform: translateX(-56px);
-  }
-}
-
 @keyframes fx-slide-up {
   from {
     opacity: 0;
@@ -147,17 +133,6 @@ html[data-scrolled="true"] .navbar-modern {
   animation: fx-fade 0.4s ease backwards;
 }
 
-.fx-page.is-entering.from-right {
-  animation: fx-slide-right 0.55s var(--ease-slide) backwards;
-}
-
-.fx-page.is-entering.from-left {
-  animation: fx-slide-left 0.55s var(--ease-slide) backwards;
-}
-
-.fx-page.is-entering.from-below {
-  animation: fx-slide-up 0.55s var(--ease-slide) backwards;
-}
 
 /* ---------- Section transitions (View Transitions API, see utils/viewTransition.js) ---------- */
 /* Only the page content is captured: top bar and tab bar stay put instead of cross-fading */
@@ -205,29 +180,7 @@ html[data-scrolled="true"] .navbar-modern {
   animation-duration: 0.42s;
 }
 
-::view-transition-old(page) {
-  animation: fx-vt-out-deeper 0.24s var(--ease-out) both;
-}
-
-::view-transition-new(page) {
-  animation: fx-slide-up 0.42s var(--ease-slide) 0.06s both;
-}
-
-html[data-nav-dir="forward"]::view-transition-old(page) {
-  animation: fx-vt-out-left 0.36s var(--ease-slide) both;
-}
-
-html[data-nav-dir="forward"]::view-transition-new(page) {
-  animation: fx-slide-right 0.42s var(--ease-slide) both;
-}
-
-html[data-nav-dir="back"]::view-transition-old(page) {
-  animation: fx-vt-out-right 0.36s var(--ease-slide) both;
-}
-
-html[data-nav-dir="back"]::view-transition-new(page) {
-  animation: fx-slide-left 0.42s var(--ease-slide) both;
-}
+/* Directions and timing: "F1 tab switch" below */
 
 /* Shared element: the card grows into the hero (default group morph), contents cross-fade */
 ::view-transition-group(race-hero) {
@@ -240,27 +193,6 @@ html[data-nav-dir="back"]::view-transition-new(page) {
   height: 100%;
   object-fit: cover;
   overflow: clip;
-}
-
-@keyframes fx-vt-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-}
-
-@keyframes fx-vt-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-
-@keyframes fx-vt-out-deeper {
-  to {
-    opacity: 0;
-    transform: scale(0.97);
-  }
 }
 
 /* Segmented panes (Tab.Pane) slide in when switched */
@@ -610,42 +542,41 @@ a.fx-card:active,
 }
 
 /* ---------- F1 tab switch: the new tab pushes in, speed streaks fly across ---------- */
-/* Default; html[data-fx-tab="classic"] keeps the soft slide above (prototype switch).
-   The page layer only moves (transform, opacity): no filters on full-screen snapshots. */
+/* The page layer only moves (transform, opacity): no filters on full-screen snapshots. */
 :root {
   --ease-launch: cubic-bezier(0.16, 0.84, 0.3, 1);
   --ease-brake: cubic-bezier(0.55, 0, 0.75, 0.3);
 }
 
-html:not([data-fx-tab="classic"])[data-nav-dir="forward"]::view-transition-old(page) {
+html[data-nav-dir="forward"]::view-transition-old(page) {
   animation: fx-push-out-left 0.34s var(--ease-brake) both;
 }
 
-html:not([data-fx-tab="classic"])[data-nav-dir="forward"]::view-transition-new(page) {
+html[data-nav-dir="forward"]::view-transition-new(page) {
   animation: fx-push-in-right 0.4s var(--ease-launch) both;
 }
 
-html:not([data-fx-tab="classic"])[data-nav-dir="back"]::view-transition-old(page) {
+html[data-nav-dir="back"]::view-transition-old(page) {
   animation: fx-push-out-right 0.34s var(--ease-brake) both;
 }
 
-html:not([data-fx-tab="classic"])[data-nav-dir="back"]::view-transition-new(page) {
+html[data-nav-dir="back"]::view-transition-new(page) {
   animation: fx-push-in-left 0.4s var(--ease-launch) both;
 }
 
 /* Into a detail page: the old one drops back, the new one rises a longer way */
-html:not([data-fx-tab="classic"])[data-nav-dir="deeper"]::view-transition-old(page) {
+html[data-nav-dir="deeper"]::view-transition-old(page) {
   animation: fx-drop-back 0.3s var(--ease-brake) both;
 }
 
-html:not([data-fx-tab="classic"])[data-nav-dir="deeper"]::view-transition-new(page) {
+html[data-nav-dir="deeper"]::view-transition-new(page) {
   animation: fx-rise-far 0.4s var(--ease-launch) 0.04s both;
 }
 
 /* The incoming page is opaque with a soft leading-edge shadow, so it really covers
    the old one (baked into the snapshot once, nothing is repainted per frame) */
-html:not([data-fx-tab="classic"])[data-nav-dir="forward"] .fx-page,
-html:not([data-fx-tab="classic"])[data-nav-dir="back"] .fx-page {
+html[data-nav-dir="forward"] .fx-page,
+html[data-nav-dir="back"] .fx-page {
   background-color: var(--bg-primary);
   box-shadow: 0 0 36px rgba(0, 0, 0, 0.14);
 }
@@ -703,15 +634,15 @@ html:not([data-fx-tab="classic"])[data-nav-dir="back"] .fx-page {
 }
 
 /* Fallback (no View Transitions API, back/forward): only the new page moves, a shorter way */
-html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-right {
+.fx-page.is-entering.from-right {
   animation: fx-push-in-right-soft 0.4s var(--ease-launch) backwards;
 }
 
-html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-left {
+.fx-page.is-entering.from-left {
   animation: fx-push-in-left-soft 0.4s var(--ease-launch) backwards;
 }
 
-html:not([data-fx-tab="classic"]) .fx-page.is-entering.from-below {
+.fx-page.is-entering.from-below {
   animation: fx-rise-far 0.4s var(--ease-launch) backwards;
 }
 
@@ -822,9 +753,9 @@ html[data-nav-dir="back"]::view-transition-new(streak),
   pointer-events: none;
 }
 
-/* The bars keep their frosted glass while the page moves under them (prototype) */
-html:not([data-fx-tab="classic"])::view-transition-new(topbar),
-html:not([data-fx-tab="classic"])::view-transition-new(tabbar) {
+/* The bars keep their frosted glass while the page moves under them */
+::view-transition-new(topbar),
+::view-transition-new(tabbar) {
   -webkit-backdrop-filter: blur(22px) saturate(1.8);
   backdrop-filter: blur(22px) saturate(1.8);
 }

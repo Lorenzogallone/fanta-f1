@@ -12,6 +12,7 @@ import UserAvatar from "../components/UserAvatar";
 import CountUp from "../components/CountUp";
 import { Celebration } from "../components/Celebration";
 import { isSplashActive } from "../utils/splash";
+import { useMomentsIdle } from "../utils/moments";
 import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/leaderboard.css";
@@ -199,15 +200,17 @@ function Leaderboard() {
     };
   }, [loading, visible]);
 
+  // Not under a full-screen moment (e.g. the race recap): it would play unseen
+  const momentsIdle = useMomentsIdle();
   useEffect(() => {
-    if (!holding || !visible) return undefined;
+    if (!holding || !visible || !momentsIdle) return undefined;
     const timer = setTimeout(() => {
       writeLS(REVEAL_KEY, eventKey);
       setPlayedKey(eventKey);
       setJustRevealed(true);
     }, 500);
     return () => clearTimeout(timer);
-  }, [holding, visible, eventKey]);
+  }, [holding, visible, momentsIdle, eventKey]);
 
   useEffect(() => {
     if (!justRevealed) return undefined;

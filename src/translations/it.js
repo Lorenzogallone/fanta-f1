@@ -729,6 +729,9 @@ export const it = {
     tapToClose: "Tocca per chiudere",
     perfectPodium: "Podio perfetto!",
     jollyEarned: "+1 jolly guadagnato",
+    chequeredFlag: "Bandiera a scacchi",
+    inStandings: "{{pos}}° in classifica",
+    noLineup: "Formazione non inviata",
   },
 
   // Success Messages
