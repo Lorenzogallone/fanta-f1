@@ -7,18 +7,10 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { installSwUpdateReload } from "./utils/swUpdate";
 
-// Auto-reload when a new service worker takes control (after deploy).
-// This ensures users always see the latest version without manual refresh.
-if ("serviceWorker" in navigator) {
-  let refreshing = false;
-  // First install has no previous controller: nothing to update, don't reload the splash
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (refreshing || !hadController) return;
-    refreshing = true;
-    window.location.reload();
-  });
-}
+// Reload when a new version takes over (after deploy), but not while the user
+// is filling in a lineup or another form: see utils/swUpdate.js
+installSwUpdateReload();
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
