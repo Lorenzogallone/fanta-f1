@@ -245,7 +245,6 @@ function RaceHistoryCard({
   showOfficialResults = true,
   showPoints = true,
   compact = false,
-  isLastRace = false,
   currentUserId = null,
   reactive = false,
   cardsOnly = false,

@@ -9,7 +9,6 @@ import PropTypes from "prop-types";
 import { Row, Col, Form, Button } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { Timestamp } from "firebase/firestore";
-import { fetchLastRaceSessions } from "../services/f1SessionsFetcher";
 import { peek, subscribe, loadRaces, loadSessions, loadStandings, sessionsKey } from "../services/warmup";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
@@ -140,9 +139,6 @@ export default function RaceResults() {
   const [activeKeys, setActiveKeys] = useState(() => (initial.sessionData ? defaultKeys(initial.sessionData) : []));
   // { mainOpen: bool, sprintOpen: bool } — live-updated by interval
   const [submissionStatus, setSubmissionStatus] = useState({ mainOpen: false, sprintOpen: false });
-
-  // Lazy loading states for individual sessions
-  const [loadingSessionKeys, setLoadingSessionKeys] = useState({});
 
   // Standings states
   const [activeTab, setActiveTab] = useState("results");
@@ -628,7 +624,7 @@ export default function RaceResults() {
               className="res-select"
               value={selectedRaceId || ""}
               onChange={(e) => handleRaceChange(e.target.value)}
-              aria-label="Select race to view session results"
+              aria-label={t("a11y.selectRaceResults")}
             >
               <option value="">{t("raceResults.chooseRace")}</option>
               {races.map((race) => (
@@ -668,7 +664,7 @@ export default function RaceResults() {
                 size="sm"
                 className="res-cta-btn"
                 onClick={() => navigate("/lineup")}
-                aria-label="Go to formation page to submit lineup"
+                aria-label={t("a11y.goToLineup")}
               >
                 {t("raceResults.goToFormation")}
               </Button>
@@ -738,7 +734,7 @@ export default function RaceResults() {
           </div>
         ) : (
           <>
-            <div className="fx-segmented is-small mb-3" role="group" aria-label="Standings filter">
+            <div className="fx-segmented is-small mb-3" role="group" aria-label={t("a11y.standingsFilter")}>
               {[
                 { key: "5", label: "Top 5" },
                 { key: "10", label: "Top 10" },

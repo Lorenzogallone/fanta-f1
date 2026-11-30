@@ -7,11 +7,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Container, Row, Col, Form, Button, Alert, Table, Modal } from "react-bootstrap";
 import {
-  collection,
-  query,
-  where,
-  orderBy,
-  getDocs,
   doc,
   getDoc,
   increment,
@@ -24,6 +19,7 @@ import Select from "react-select";
 import { db } from "../services/firebase";
 import RaceHistoryCard from "../components/RaceHistoryCard";
 import { TIME_CONSTANTS } from "../constants/racing";
+import { loadRaces } from "../services/warmup";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
 import { useThemeColors } from "../hooks/useThemeColors";
@@ -160,17 +156,26 @@ export default function FormationApp() {
         unSub = subscribe("ranking", onRanking);
         if (peek("ranking")) onRanking(peek("ranking"));
 
-        const rsnap = await getDocs(
-          query(collection(db, "races"), where("raceUTC", ">", Timestamp.now()), orderBy("raceUTC", "asc"))
-        );
-        const future = rsnap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((r) => !r.cancelledMain); // exclude fully cancelled races
+        // Calendar from the shared cache at once, then the fresh copy (the
+        // refresh started by loadRaces(true) is still in flight): a changed
+        // deadline or a cancellation shows up without losing the form
+        const upcoming = (list) => {
+          const now = Date.now();
+          return list
+            .filter((r) => r.raceUTC.toMillis() > now)
+            .filter((r) => !r.cancelledMain); // exclude fully cancelled races
+        };
+        const future = upcoming(await loadRaces(true));
         setRaces(future);
         if (future.length) {
           setRace(future[0]);
           setForm((f) => ({ ...f, raceId: future[0].id }));
         }
+        loadRaces().then((fresh) => {
+          const list = upcoming(fresh);
+          setRaces(list);
+          setRace((cur) => (cur && list.find((r) => r.id === cur.id)) || cur);
+        }).catch(error);
       } catch (e) {
         error(e);
         if (e.code === "permission-denied") setPermError(true);
@@ -590,7 +595,7 @@ export default function FormationApp() {
                 {/* Gara */}
                 <div className="lineup-race">
                   <label className="fx-eyebrow" htmlFor="lineup-race-select">{t("formations.selectRace")}</label>
-                  <Form.Select id="lineup-race-select" className="lineup-race-select" name="raceId" value={form.raceId} onChange={onChangeSimple} required aria-label="Select race to submit formation for">
+                  <Form.Select id="lineup-race-select" className="lineup-race-select" name="raceId" value={form.raceId} onChange={onChangeSimple} required aria-label={t("a11y.selectRaceLineup")}>
                     <option value="">{t("formations.selectRace")}</option>
                     {races.map((r) => {
                       const isLastRace = races.length > 0 && r.round === Math.max(...races.map(x => x.round));
@@ -800,10 +805,10 @@ export default function FormationApp() {
             setShowLateModal(false);
             setSavingMode(null);
             setCurrentLateMode(null);
-          }} aria-label="Cancel late submission">
+          }} aria-label={t("a11y.cancelLate")}>
             {t("common.cancel")}
           </Button>
-          <Button variant="warning" onClick={handleConfirmLateSubmission} aria-label="Confirm late submission with penalty">
+          <Button variant="warning" onClick={handleConfirmLateSubmission} aria-label={t("a11y.confirmLate")}>
             {t("formations.lateConfirm")}
           </Button>
         </Modal.Footer>

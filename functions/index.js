@@ -9,13 +9,18 @@
  *
  * Timezone-aware: notifications adapt to each user's configured timezone.
  * Fallback: users without a timezone preference default to Europe/Rome (CET).
- * All notification text is in Italian, professional tone, no emoji.
+ * Notification text is in the user's language (users/{uid}.language, default
+ * Italian), professional tone, no emoji. Users who switched off
+ * notificationPrefs.lineupReminders or already submitted get no reminder.
  */
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
+const {
+  loadRecipients, loadSubmittedUids, lineupTargets, wants, byLanguage, tokensOf, sendOnce,
+} = require("./reminders");
 
 const { getSeasonConfig } = require("./seasonConfig");
 const { loadUserTokens, removeInvalidTokens } = require("./fcmTokens");
@@ -104,8 +109,8 @@ function isNightTime(dateUTC, tz) {
  * @param {string} tz  IANA timezone
  * @returns {string}
  */
-function formatTime(dateUTC, tz) {
-  return dateUTC.toLocaleString("it-IT", {
+function formatTime(dateUTC, tz, lang = "it") {
+  return dateUTC.toLocaleString(lang === "en" ? "en-GB" : "it-IT", {
     timeZone: tz,
     hour: "2-digit",
     minute: "2-digit",
@@ -119,8 +124,8 @@ function formatTime(dateUTC, tz) {
  * @param {string} tz  IANA timezone
  * @returns {string}
  */
-function formatDate(dateUTC, tz) {
-  return dateUTC.toLocaleString("it-IT", {
+function formatDate(dateUTC, tz, lang = "it") {
+  return dateUTC.toLocaleString(lang === "en" ? "en-GB" : "it-IT", {
     timeZone: tz,
     day: "numeric",
     month: "long",
@@ -255,82 +260,29 @@ async function getRacesInWindowBoth(windowStart, windowEnd) {
 }
 
 /**
- * Gets all FCM tokens from all users (private doc + legacy field).
- * @returns {Promise<string[]>}
- */
-async function getAllFcmTokens() {
-  const holders = await loadUserTokens(db);
-  return [...new Set(holders.flatMap((h) => h.tokens))];
-}
-
-/**
- * Gets FCM tokens grouped by user timezone.
- * Same Firestore reads as getAllFcmTokens.
- * @returns {Promise<Map<string, string[]>>}  Map<IANA timezone, unique tokens>
- */
-async function getUsersGroupedByTimezone() {
-  const groups = new Map();
-  for (const { user, tokens } of await loadUserTokens(db)) {
-    const tz = user.timezone || TIMEZONE;
-    if (!groups.has(tz)) groups.set(tz, []);
-    groups.get(tz).push(...tokens);
-  }
-  // Dedup tokens within each group
-  for (const [tz, tokens] of groups) {
-    groups.set(tz, [...new Set(tokens)]);
-  }
-  return groups;
-}
-
-/**
- * Checks if a notification has already been sent (deduplication).
- * Also checks the legacy format (without year prefix) and migrates it
- * automatically so old data is preserved without manual intervention.
- *
- * @param {string} docId  New format: "2026_raceId_quali_1h"
- * @returns {Promise<boolean>}
- */
-async function isAlreadySent(docId) {
-  const col = db.collection("notificationsSent");
-
-  // Check new year-prefixed format first
-  const newDoc = await col.doc(docId).get();
-  if (newDoc.exists) return true;
-
-  // Check legacy format (without year prefix, e.g. "raceId_quali_1h")
-  const legacyId = docId.replace(/^\d{4}_/, "");
-  if (legacyId === docId) return false; // no year prefix to strip
-
-  const legacyDoc = await col.doc(legacyId).get();
-  if (!legacyDoc.exists) return false;
-
-  // Migrate: copy to new format and delete old document
-  const batch = db.batch();
-  batch.set(col.doc(docId), { ...legacyDoc.data(), migratedFrom: legacyId });
-  batch.delete(col.doc(legacyId));
-  await batch.commit();
-  console.log(`Migrato notificationsSent: ${legacyId} → ${docId}`);
-  return true;
-}
-
-/**
- * Marks a notification as sent.
- * @param {string} docId
- * @param {Object} metadata
- */
-async function markAsSent(docId, metadata) {
-  await db.collection("notificationsSent").doc(docId).set({
-    sentAt: new Date(),
-    ...metadata,
-  });
-}
-
-/**
  * Removes invalid FCM tokens (private doc and legacy field).
  * @param {string[]} invalidTokens
  */
 async function cleanupInvalidTokens(invalidTokens) {
   await removeInvalidTokens(db, invalidTokens);
+}
+
+/**
+ * Tokens per user from the private doc and the legacy field (see fcmTokens.js).
+ * @returns {Promise<Map<string, string[]>>}  Map<uid, tokens>
+ */
+async function loadTokenMap() {
+  const holders = await loadUserTokens(db);
+  return new Map(holders.map((h) => [h.uid, h.tokens]));
+}
+
+/**
+ * Reminder recipients, with tokens read from both token stores.
+ * @returns {Promise<Array>} see reminders.loadRecipients
+ */
+async function loadReminderRecipients() {
+  const tokenMap = await loadTokenMap();
+  return loadRecipients(db, async (uid) => tokenMap.get(uid) || []);
 }
 
 /**
@@ -390,47 +342,59 @@ async function _sendPush(tokens, title, body, tag) {
 }
 
 /**
- * Sends a push notification to ALL registered devices.
- * Used by the 5min function (no timezone logic needed).
- */
-async function sendToAll(title, body, tag) {
-  const tokens = await getAllFcmTokens();
-  return _sendPush(tokens, title, body, tag);
-}
-
-/**
  * Sends a push notification to a specific set of tokens.
- * Used by timezone-aware functions (1h, evening).
  */
 async function sendToTokens(tokens, title, body, tag) {
   return _sendPush(tokens, title, body, tag);
 }
 
+/**
+ * Sends one push per language.
+ * @param {Array} recipients - see reminders.loadRecipients
+ * @param {(lang: "it"|"en") => { title: string, body: string }} build
+ * @param {string} tag
+ */
+async function sendByLanguage(recipients, build, tag) {
+  for (const [lang, group] of byLanguage(recipients)) {
+    const { title, body } = build(lang);
+    await sendToTokens(tokensOf(group), title, body, tag);
+  }
+}
+
 // ─── Notification Body Builders ───────────────────────────────────────────────
 
 /**
- * Builds the Italian notification title and body for a given session/interval.
+ * Builds the notification title and body for a given session/interval.
  *
  * @param {"main"|"sprint"} sessionType
  * @param {"1h"|"5min"|"evening"} interval
  * @param {Date}   deadlineUTC  Qualifying deadline (UTC)
  * @param {string} raceName
  * @param {string} [tz]  IANA timezone for formatting (used by evening notifications)
+ * @param {"it"|"en"} [lang]
  * @returns {{ title: string, body: string }}
  */
-function buildNotification(sessionType, interval, deadlineUTC, raceName, tz = TIMEZONE) {
-  const sessionLabel = sessionType === "sprint" ? "Sprint" : "Gara";
+function buildNotification(sessionType, interval, deadlineUTC, raceName, tz = TIMEZONE, lang = "it") {
+  const en = lang === "en";
+  // Race names are stored in Italian ("Gran Premio di ..."): no "GP" added in English
+  const sessionLabel = sessionType === "sprint" ? "Sprint" : (en ? "Race" : "Gara");
 
   let body;
   if (interval === "evening") {
-    const time = formatTime(deadlineUTC, tz);
-    const date = formatDate(deadlineUTC, tz);
+    const time = formatTime(deadlineUTC, tz, lang);
+    const date = formatDate(deadlineUTC, tz, lang);
     const abbr = getTzAbbr(deadlineUTC, tz);
-    body = `Formazione ${sessionLabel} — GP ${raceName}. Schiera entro le ${time} del ${date} ${abbr}.`;
+    body = en
+      ? `${sessionLabel} lineup — ${raceName}. Submit by ${time} on ${date} ${abbr}.`
+      : `Formazione ${sessionLabel} — GP ${raceName}. Schiera entro le ${time} del ${date} ${abbr}.`;
   } else if (interval === "1h") {
-    body = `Circa 1 ora alla deadline formazione ${sessionLabel} — GP ${raceName}.`;
+    body = en
+      ? `About 1 hour to the ${sessionLabel} lineup deadline — ${raceName}.`
+      : `Circa 1 ora alla deadline formazione ${sessionLabel} — GP ${raceName}.`;
   } else {
-    body = `5 minuti alla deadline formazione ${sessionLabel} — GP ${raceName}!`;
+    body = en
+      ? `5 minutes to the ${sessionLabel} lineup deadline — ${raceName}!`
+      : `5 minuti alla deadline formazione ${sessionLabel} — GP ${raceName}!`;
   }
 
   return { title: raceName, body };
@@ -446,7 +410,9 @@ function buildNotification(sessionType, interval, deadlineUTC, raceName, tz = TI
  * whose timezone makes the session "daytime" (local hour >= 9). Users in
  * nighttime timezones will receive the evening notification instead.
  *
- * When skipNight is false (5min reminder), sends to ALL users regardless of timezone.
+ * When skipNight is false (5min reminder), sends to all users regardless of timezone.
+ *
+ * Either way only users who have not submitted the session's lineup get it.
  *
  * @param {"main"|"sprint"} sessionType
  * @param {number}  minutesBefore  Minutes before deadline to trigger
@@ -483,47 +449,44 @@ async function checkAndNotifySession(
 
     const sessionKey = sessionType === "sprint" ? "sprintQuali" : "quali";
     const year = getCurrentSeasonYear();
+    const metadata = {
+      raceId: race.id, raceName: race.name,
+      type: sessionType === "sprint" ? "sprintQualifying" : "qualifying",
+      interval: intervalLabel,
+    };
+
+    // Only players who have not submitted this session's lineup yet
+    const [recipients, submittedUids] = await Promise.all([
+      loadReminderRecipients(),
+      loadSubmittedUids(db, race.id, sessionType),
+    ]);
+    const pending = lineupTargets(recipients, submittedUids);
 
     if (skipNight) {
-      // Per-timezone: send only to users where the session is daytime
-      const tzGroups = await getUsersGroupedByTimezone();
-
-      // Group tokens by UTC offset (timezones with same offset share notification)
-      const offsetGroups = new Map(); // offsetKey -> tokens[]
-      for (const [tz, tokens] of tzGroups) {
-        if (isNightTime(deadlineUTC, tz)) continue; // skip nighttime users
-        const offsetKey = getUtcOffsetKey(deadlineUTC, tz);
+      // Per-timezone: send only to users where the session is daytime.
+      // Timezones with the same UTC offset share one notification.
+      const offsetGroups = new Map(); // offsetKey -> recipients[]
+      for (const r of pending) {
+        if (isNightTime(deadlineUTC, r.timezone)) continue; // skip nighttime users
+        const offsetKey = getUtcOffsetKey(deadlineUTC, r.timezone);
         if (!offsetGroups.has(offsetKey)) offsetGroups.set(offsetKey, []);
-        offsetGroups.get(offsetKey).push(...tokens);
+        offsetGroups.get(offsetKey).push(r);
       }
 
-      for (const [offsetKey, tokens] of offsetGroups) {
+      for (const [offsetKey, group] of offsetGroups) {
+        if (tokensOf(group).length === 0) continue;
         const docId = `${year}_${race.id}_${sessionKey}_${intervalLabel}_${offsetKey}`;
-        if (await isAlreadySent(docId)) continue;
-        const { title, body } = buildNotification(
-          sessionType, intervalLabel, deadlineUTC, race.name
-        );
-        await sendToTokens(tokens, title, body, docId);
-        await markAsSent(docId, {
-          raceId: race.id, raceName: race.name,
-          type: sessionType === "sprint" ? "sprintQualifying" : "qualifying",
-          interval: intervalLabel,
-        });
+        await sendOnce(db, docId, metadata, () => sendByLanguage(group,
+          (lang) => buildNotification(sessionType, intervalLabel, deadlineUTC, race.name, TIMEZONE, lang),
+          docId));
       }
     } else {
-      // 5min: send to everyone, no timezone logic
+      // 5min: everyone still missing the lineup, no timezone logic
+      if (tokensOf(pending).length === 0) continue;
       const docId = `${year}_${race.id}_${sessionKey}_${intervalLabel}`;
-      if (!(await isAlreadySent(docId))) {
-        const { title, body } = buildNotification(
-          sessionType, intervalLabel, deadlineUTC, race.name
-        );
-        await sendToAll(title, body, docId);
-        await markAsSent(docId, {
-          raceId: race.id, raceName: race.name,
-          type: sessionType === "sprint" ? "sprintQualifying" : "qualifying",
-          interval: intervalLabel,
-        });
-      }
+      await sendOnce(db, docId, metadata, () => sendByLanguage(pending,
+        (lang) => buildNotification(sessionType, intervalLabel, deadlineUTC, race.name, TIMEZONE, lang),
+        docId));
     }
   }
 }
@@ -533,10 +496,12 @@ async function checkAndNotifySession(
  * evening notifications to users in those timezones.
  * Runs hourly; the caller provides which timezones currently have local hour 21.
  *
+ * Only users who have not submitted the session's lineup get it.
+ *
  * @param {string[]} targetTimezones  Timezones where local hour is 21
- * @param {Map<string, string[]>} tzGroups  Users grouped by timezone
+ * @param {Array} recipients  Users with push tokens (see reminders.loadRecipients)
  */
-async function checkAndNotifyEvening(targetTimezones, tzGroups) {
+async function checkAndNotifyEvening(targetTimezones, recipients) {
   const now = new Date();
   // Window: from now up to 12 hours ahead (covers overnight sessions)
   const windowEnd = new Date(now.getTime() + 12 * 60 * 60 * 1000);
@@ -571,32 +536,28 @@ async function checkAndNotifyEvening(targetTimezones, tzGroups) {
       if (deadlineMs <= now.getTime() || deadlineMs > windowEnd.getTime()) continue;
 
       const sessionKey = sessionType === "sprint" ? "sprintQuali" : "quali";
+      const pending = lineupTargets(
+        recipients, await loadSubmittedUids(db, race.id, sessionType)
+      );
 
       for (const [offsetKey, timezones] of offsetToTimezones) {
         // Check if the session is nighttime in this offset group
         // (use first timezone as representative — same offset = same hour)
         if (!isNightTime(deadlineUTC, timezones[0])) continue;
 
-        // Collect tokens for all timezones in this offset group
-        const tokens = [];
-        for (const tz of timezones) {
-          if (tzGroups.has(tz)) tokens.push(...tzGroups.get(tz));
-        }
-        if (tokens.length === 0) continue;
+        // Users of all timezones in this offset group
+        const group = pending.filter((r) => timezones.includes(r.timezone));
+        if (tokensOf(group).length === 0) continue;
 
         const docId = `${year}_${race.id}_${sessionKey}_evening_${offsetKey}`;
-        if (await isAlreadySent(docId)) continue;
-
-        // Build notification with timezone-local formatting
-        const { title, body } = buildNotification(
-          sessionType, "evening", deadlineUTC, race.name, timezones[0]
-        );
-        await sendToTokens(tokens, title, body, docId);
-        await markAsSent(docId, {
+        // Notification with timezone-local formatting, one per language
+        await sendOnce(db, docId, {
           raceId: race.id, raceName: race.name,
           type: sessionType === "sprint" ? "sprintQualifying" : "qualifying",
           interval: "evening",
-        });
+        }, () => sendByLanguage(group,
+          (lang) => buildNotification(sessionType, "evening", deadlineUTC, race.name, timezones[0], lang),
+          docId));
       }
     }
   }
@@ -623,9 +584,9 @@ async function getChampionshipDeadlineUTC() {
  * Timezone-aware: sends per-offset-group with localized time.
  *
  * @param {string[]} targetTimezones  Timezones where local hour is 21
- * @param {Map<string, string[]>} tzGroups  Users grouped by timezone
+ * @param {Array} recipients  Users with push tokens (see reminders.loadRecipients)
  */
-async function checkAndNotifyChampionshipEvening(targetTimezones, tzGroups) {
+async function checkAndNotifyChampionshipEvening(targetTimezones, recipients) {
   const now = new Date();
   const windowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
@@ -647,28 +608,30 @@ async function checkAndNotifyChampionshipEvening(targetTimezones, tzGroups) {
 
   for (const [offsetKey, timezones] of offsetToTimezones) {
     const docId = `${year}_championship_evening_${offsetKey}`;
-    if (await isAlreadySent(docId)) continue;
 
-    // Collect tokens for this offset group
-    const tokens = [];
-    for (const tz of timezones) {
-      if (tzGroups.has(tz)) tokens.push(...tzGroups.get(tz));
-    }
-    if (tokens.length === 0) continue;
+    // Users of this offset group who want lineup reminders
+    const group = recipients.filter(
+      (r) => timezones.includes(r.timezone) && wants(r, "lineupReminders")
+    );
+    if (tokensOf(group).length === 0) continue;
 
     const representativeTz = timezones[0];
-    const time = formatTime(deadlineUTC, representativeTz);
-    const date = formatDate(deadlineUTC, representativeTz);
     const abbr = getTzAbbr(deadlineUTC, representativeTz);
-    const title = "Classifica Campionato";
-    const body = `Formazione Campionato — schiera piloti e costruttori entro le ${time} del ${date} ${abbr}.`;
+    const build = (lang) => {
+      const time = formatTime(deadlineUTC, representativeTz, lang);
+      const date = formatDate(deadlineUTC, representativeTz, lang);
+      return lang === "en"
+        ? { title: "Championship Standings",
+          body: `Championship lineup — pick your drivers and constructors by ${time} on ${date} ${abbr}.` }
+        : { title: "Classifica Campionato",
+          body: `Formazione Campionato — schiera piloti e costruttori entro le ${time} del ${date} ${abbr}.` };
+    };
 
-    await sendToTokens(tokens, title, body, docId);
-    await markAsSent(docId, {
+    await sendOnce(db, docId, {
       type: "championship",
       interval: "evening",
       deadlineUTC: deadlineUTC,
-    });
+    }, () => sendByLanguage(group, build, docId));
   }
 }
 
@@ -824,11 +787,11 @@ exports.sendQualiReminderEvening = onSchedule(
       }
       console.log(`Fusi orari alle 21:00: ${targetTimezones.join(", ")}`);
 
-      // Single Firestore read for user timezone groups (reused by both functions)
-      const tzGroups = await getUsersGroupedByTimezone();
+      // Single Firestore read of the users (reused by both functions)
+      const recipients = await loadReminderRecipients();
 
-      await checkAndNotifyEvening(targetTimezones, tzGroups);
-      await checkAndNotifyChampionshipEvening(targetTimezones, tzGroups);
+      await checkAndNotifyEvening(targetTimezones, recipients);
+      await checkAndNotifyChampionshipEvening(targetTimezones, recipients);
     } catch (err) {
       console.error("Errore sendQualiReminderEvening:", err);
     }
@@ -837,4 +800,6 @@ exports.sendQualiReminderEvening = onSchedule(
 
 
 // Phase 1: "race calculated" / "final standings published" push notifications
-exports.notifyOnRankingSnapshot = require("./rankingNotifications").build({ db, getMessaging, cleanupInvalidTokens }).onRankingSnapshotCreated;
+exports.notifyOnRankingSnapshot = require("./rankingNotifications").build({
+  db, getMessaging, cleanupInvalidTokens, loadTokensByUser: loadTokenMap,
+}).onRankingSnapshotCreated;

@@ -831,6 +831,11 @@ export const it = {
     qualiReminder5min: "inizia tra 5 minuti!",
     qualifying: "Qualifiche",
     sprintQualifying: "Qualifica Sprint",
+    typesTitle: "Ricevi notifiche per",
+    typeLineupReminders: "Promemoria formazione",
+    typeRaceCalculated: "Punti gara calcolati",
+    typeFinalStandings: "Classifica finale",
+    typeSaveError: "Preferenza non salvata, riprova",
   },
 
   // Profile
@@ -859,6 +864,17 @@ export const it = {
     light: "Chiaro",
     dark: "Scuro",
     viewDetails: "Vedi dettagli",
+  },
+
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1, pagina iniziale",
+    selectRaceResults: "Scegli la gara di cui vedere i risultati",
+    goToLineup: "Vai alla pagina formazioni per schierare",
+    standingsFilter: "Filtro classifica",
+    selectRaceLineup: "Scegli la gara per cui schierare la formazione",
+    cancelLate: "Annulla l'invio in ritardo",
+    confirmLate: "Conferma l'invio in ritardo con penalità",
   },
 
   // Language names

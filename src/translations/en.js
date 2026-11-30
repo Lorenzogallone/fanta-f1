@@ -831,6 +831,11 @@ export const en = {
     qualiReminder5min: "starts in 5 minutes!",
     qualifying: "Qualifying",
     sprintQualifying: "Sprint Qualifying",
+    typesTitle: "Notify me about",
+    typeLineupReminders: "Lineup reminders",
+    typeRaceCalculated: "Race points calculated",
+    typeFinalStandings: "Final standings",
+    typeSaveError: "Preference not saved, try again",
   },
 
   // Profile
@@ -859,6 +864,17 @@ export const en = {
     light: "Light",
     dark: "Dark",
     viewDetails: "View details",
+  },
+
+  // Screen reader labels
+  a11y: {
+    homePage: "Fanta F1 home page",
+    selectRaceResults: "Select race to view session results",
+    goToLineup: "Go to the lineup page to submit your lineup",
+    standingsFilter: "Standings filter",
+    selectRaceLineup: "Select the race to submit your lineup for",
+    cancelLate: "Cancel late submission",
+    confirmLate: "Confirm late submission with penalty",
   },
 
   // Language names

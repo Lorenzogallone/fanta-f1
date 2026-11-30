@@ -46,6 +46,13 @@ export default [
     },
   },
   {
+    // Vitest tests run in Node
+    files: ['**/*.test.{js,jsx,mjs}'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+  {
     files: ['scripts/**/*.{js,jsx}'],
     languageOptions: {
       globals: {

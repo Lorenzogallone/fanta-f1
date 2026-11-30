@@ -74,8 +74,8 @@ service cloud.firestore {
      * ==================================================================== */
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && validUserPrefs();
+      allow update: if (isOwner(userId) && validUserPrefs()) || isAdmin();
       allow delete: if isAdmin();
 
       /* Private per-user data, readable only by the owner (and the Admin SDK).
@@ -90,6 +90,19 @@ service cloud.firestore {
           && request.resource.data.tokens is list
           && request.resource.data.tokens.size() <= 20;
       }
+    }
+
+    // Notification preferences read by the Cloud Functions (checked only when
+    // present: older profiles have neither field)
+    function validUserPrefs() {
+      let d = request.resource.data;
+      return (!('language' in d) || d.language in ['it', 'en'])
+        && (!('notificationPrefs' in d)
+          || (d.notificationPrefs is map
+            && d.notificationPrefs.keys().hasOnly(['lineupReminders', 'raceCalculated', 'finalStandings'])
+            && d.notificationPrefs.get('lineupReminders', true) is bool
+            && d.notificationPrefs.get('raceCalculated', true) is bool
+            && d.notificationPrefs.get('finalStandings', true) is bool));
     }
 
     /* ===================== CLASSIFICA (RANKING) ==========================

@@ -15,7 +15,6 @@ import { isLastRace, calculatePointsForRace } from "../services/pointsCalculator
 import { saveRankingSnapshot } from "../services/rankingSnapshot";
 import { fetchRaceResults } from "../services/f1ResultsFetcher";
 import { createAndSaveBackup } from "../services/backupService";
-import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
 import RaceHistoryCard from "../components/RaceHistoryCard";
@@ -29,11 +28,6 @@ import { useToast } from "../hooks/useToast";
 import "../styles/customSelect.css";
 import LogoLoader from "../components/LogoLoader";
 import { loadRaces, loadStatistics } from "../services/warmup";
-
-const PTS_MAIN = POINTS.MAIN;
-const PTS_SPRINT = POINTS.SPRINT;
-const BONUS_JOLLY_MAIN = POINTS.BONUS_JOLLY_MAIN;
-const BONUS_JOLLY_SPRINT = POINTS.BONUS_JOLLY_SPRINT;
 
 /**
  * Deadline status badge component
@@ -111,18 +105,18 @@ function CalculatePointsContent() {
   const [status,      setStatus]      = useState(null);
   const [showPreview, setShowPreview] = useState(false);
   const [showChampPreview, setShowChampPreview] = useState(false);
-  const [fetchingResults, setFetchingResults] = useState(false);
+  const [, setFetchingResults] = useState(false);
 
   const [formRace, setFormRace] = useState({
     P1:null,P2:null,P3:null, SP1:null,SP2:null,SP3:null
   });
 
   // Preview state
-  const [official,  setOfficial]   = useState(null);
-  const [subs,      setSubs]       = useState([]);
-  const [loadingSubs, setLoadingSubs] = useState(true);
+  const [, setOfficial] = useState(null);
+  const [, setSubs] = useState([]);
+  const [, setLoadingSubs] = useState(true);
   const [rankingMap,setRankingMap] = useState({});
-  const [errSubs,   setErrSubs]    = useState(null);
+  const [, setErrSubs] = useState(null);
   // Raw setters, wrapped by the auto-fetch effect to drop stale async results
   const stateSetters = { setFormRace, setStatus, setFetchingResults, setSubs, setLoadingSubs, setErrSubs, setOfficial };
 
@@ -394,33 +388,6 @@ useEffect(() => {
   // Championship points are calculated by publishing the definitive standings
   const lastRaceUTCms = races.length ? Math.max(...races.map(r=>r.raceUTC.seconds*1000)) : 0;
   const championshipOpen = nowMS > lastRaceUTCms;
-
-  /* ---------------- POINTS FUNCTIONS ------------------- */
-  const calcMainPts = s=>{
-    if(!official) return null;
-    let pts=0;
-    if (!s.mainP1 && !s.mainP2 && !s.mainP3) return -3;
-    if(s.mainP1===official.P1) pts+=PTS_MAIN[1];
-    if(s.mainP2===official.P2) pts+=PTS_MAIN[2];
-    if(s.mainP3===official.P3) pts+=PTS_MAIN[3];
-    if(s.mainJolly && [official.P1,official.P2,official.P3].includes(s.mainJolly))
-      pts+=BONUS_JOLLY_MAIN;
-    if(s.mainJolly2&& [official.P1,official.P2,official.P3].includes(s.mainJolly2))
-      pts+=BONUS_JOLLY_MAIN;
-    return pts;
-  };
-  const calcSprintPts = s=>{
-    if(!official?.SP1) return null;
-    if (!s.sprintP1 && !s.sprintP2 && !s.sprintP3) return -3;
-    let pts=0;
-    if(s.sprintP1===official.SP1) pts+=PTS_SPRINT[1];
-    if(s.sprintP2===official.SP2) pts+=PTS_SPRINT[2];
-    if(s.sprintP3===official.SP3) pts+=PTS_SPRINT[3];
-    if(s.sprintJolly&&[official.SP1,official.SP2,official.SP3].includes(s.sprintJolly))
-      pts+=BONUS_JOLLY_SPRINT;
-    return pts;
-  };
-  const badge = v=><Badge bg={v>0?"success":"secondary"} pill>{v}</Badge>;
 
   /* ---------------- RENDER --------------------------- */
   if(loadingRace)
