@@ -52,16 +52,24 @@ export function settlePageTransition() {
   }
 }
 
+/**
+ * iPhone / iPad (every browser there is WebKit): view transitions glitch with
+ * these layers, so they get the plain CSS enter animation (App.jsx PageTransition).
+ */
+const IOS_WEBKIT =
+  typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("-webkit-touch-callout", "none");
+
 const supported = () =>
   typeof document !== "undefined" &&
   typeof document.startViewTransition === "function" &&
+  !IOS_WEBKIT &&
   document.documentElement.dataset.fxNoVt == null && // dev motion panel: try the fallback path
   !window.matchMedia(REDUCED).matches;
 
 const streaksOn = () => !window.matchMedia(REDUCED).matches;
 
 /**
- * Speed streaks that fly across the screen between two tabs.
+ * Speed streak that sweeps along the top bar between two tabs.
  * - Inside a view transition the element only exists in the new state: its
  *   snapshot ("streak" layer, below the bars) is what moves (motion.css).
  * - Without the API (`live`) the element animates itself.
@@ -75,7 +83,10 @@ export function spawnStreak(dir, live) {
   const el = document.createElement("div");
   el.className = `fx-streak is-${dir}${live ? " is-live" : ""}`;
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+  el.innerHTML = "<i></i>";
+  // Just under the top bar, whatever its height (phone / desktop)
+  const bar = document.querySelector(".navbar-modern");
+  if (bar) el.style.setProperty("--fx-streak-top", `${Math.round(bar.getBoundingClientRect().bottom)}px`);
   document.body.appendChild(el);
   const remove = () => el.remove();
   if (live) setTimeout(remove, 600);

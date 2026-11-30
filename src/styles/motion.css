@@ -582,8 +582,8 @@ html[data-nav-dir="back"] .fx-page {
 }
 
 @keyframes fx-push-out-left {
-  /* gone early: a short new page must not leave the old one showing below it */
-  45% {
+  /* gone early: the two pages never show text over text */
+  30% {
     opacity: 0;
   }
   to {
@@ -593,8 +593,8 @@ html[data-nav-dir="back"] .fx-page {
 }
 
 @keyframes fx-push-out-right {
-  /* gone early: a short new page must not leave the old one showing below it */
-  45% {
+  /* gone early: the two pages never show text over text */
+  30% {
     opacity: 0;
   }
   to {
@@ -622,6 +622,9 @@ html[data-nav-dir="back"] .fx-page {
 }
 
 @keyframes fx-drop-back {
+  40% {
+    opacity: 0;
+  }
   to {
     opacity: 0;
     transform: scale(0.92);
@@ -651,7 +654,7 @@ html[data-nav-dir="back"] .fx-page {
 @keyframes fx-push-in-right-soft {
   from {
     opacity: 0;
-    transform: translateX(55%) skewX(-5deg);
+    transform: translate3d(45%, 0, 0);
   }
   35% {
     opacity: 1;
@@ -661,7 +664,7 @@ html[data-nav-dir="back"] .fx-page {
 @keyframes fx-push-in-left-soft {
   from {
     opacity: 0;
-    transform: translateX(-55%) skewX(5deg);
+    transform: translate3d(-45%, 0, 0);
   }
   35% {
     opacity: 1;
@@ -674,13 +677,15 @@ html[data-nav-dir="back"] .fx-page {
   overflow-x: clip;
 }
 
-/* Speed streaks (utils/viewTransition.js spawnStreak): thin lines between the bars */
+/* Speed streak (utils/viewTransition.js spawnStreak): one red sweep along the
+   bottom edge of the top bar. It never crosses the page content, where lines
+   over text read as a rendering glitch. */
 .fx-streak {
   position: fixed;
   left: 0;
   right: 0;
-  top: 70px;
-  bottom: 90px;
+  top: var(--fx-streak-top, 64px);
+  height: 4px;
   z-index: 1020;
   overflow: hidden;
   pointer-events: none;
@@ -697,16 +702,13 @@ html[data-nav-dir] .fx-streak,
 
 .fx-streak i {
   position: absolute;
-  height: 3px;
-  border-radius: 3px;
+  top: 0;
+  left: 15%;
+  width: 70%;
+  height: 100%;
+  border-radius: 4px;
   background: linear-gradient(90deg, var(--accent-red), rgba(220, 53, 69, 0));
 }
-
-.fx-streak i:nth-child(1) { top: 14%; left: 8%; width: 46%; }
-.fx-streak i:nth-child(2) { top: 31%; left: 30%; width: 62%; height: 2px; opacity: 0.55; background: linear-gradient(90deg, var(--text-primary), transparent); }
-.fx-streak i:nth-child(3) { top: 48%; left: 0; width: 70%; height: 4px; }
-.fx-streak i:nth-child(4) { top: 66%; left: 40%; width: 40%; height: 2px; opacity: 0.55; background: linear-gradient(90deg, var(--text-primary), transparent); }
-.fx-streak i:nth-child(5) { top: 82%; left: 18%; width: 52%; }
 
 /* Going back the streaks fly the other way: heads on the right */
 .fx-streak.is-back i {
