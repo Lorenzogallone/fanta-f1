@@ -235,6 +235,9 @@ export const it = {
     hiddenSubmissions: "{{count}} formazioni nascoste",
     editMain: "Modifica Gara",
     editSprint: "Modifica Sprint",
+    seasonOverTitle: "Stagione finita",
+    seasonOverText: "Non ci sono gare aperte né in programma. Ci vediamo alla prossima stagione: intanto guarda il riepilogo in Home.",
+    seasonOverCta: "Vai alla Home",
   },
 
   // History
@@ -372,6 +375,7 @@ export const it = {
     selectPlayer: "Seleziona Giocatore",
     choosePlayer: "-- Seleziona un giocatore --",
     selectPlayerPrompt: "Seleziona un partecipante per visualizzarne le statistiche dettagliate",
+    topPlusYou: "Top {{n}} + te",
   },
 
   // Admin Panel

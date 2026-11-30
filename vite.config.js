@@ -29,17 +29,26 @@ export default defineConfig({
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait-primary',
+        // "any" and "maskable" kept apart: a maskable icon has extra padding
+        // (logo inside the central 80%) so Android can crop it to any shape
         icons: [
-          {
-            src: '/FantaF1_Logo_512.png',
-            sizes: '512x512',
-            type: 'image/png'
-          },
           {
             src: '/FantaF1_Logo_192.png',
             sizes: '192x192',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: '/FantaF1_Logo_512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: '/FantaF1_Logo_maskable_512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       }
