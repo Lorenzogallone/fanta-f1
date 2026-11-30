@@ -290,6 +290,11 @@ export default function NewSeason({ onDataChange, onNavigate }) {
               {busy === "copy" && progressBar}
               <VerifyTable report={copyResult?.report} />
               <Problems problems={copyResult && !copyResult.ok ? copyResult.problems : null} />
+              {copyResult?.warnings?.length > 0 && (
+                <Alert variant="info" className="py-2 small">
+                  {t("seasons.onlyInArchive", { n: String(copyResult.warnings.length) })}
+                </Alert>
+              )}
               {!clearing && (
                 <Button size="sm" variant="primary" className="w-100" onClick={handleCopy} disabled={!step2Done || !!busy}>
                   {busy === "copy" ? <LogoLoader size="sm" /> : phase ? t("seasons.copyAgain") : t("seasons.copyStart")}

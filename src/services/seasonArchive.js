@@ -291,15 +291,16 @@ function rankingResetUpdate() {
  * @param {Array} live - readTree("") output
  * @param {Array} arch - readTree(archive) output
  * @param {Object} opts
- * @param {boolean} opts.cleared - clearing already started: docs only in the
- *   archive are expected, live ranking docs may be reset
- * @returns {Promise<Object>} { ok, groups: { [g]: {...} }, problems: [] }
+ * @param {boolean} opts.cleared - clearing already started: live ranking docs
+ *   may be reset
+ * @returns {Promise<Object>} { ok, groups: { [g]: {...} }, problems: [], warnings: [] }
  */
 async function compare(live, arch, { cleared }) {
   const archByRel = new Map(arch.map((e) => [e.rel, e]));
   const liveByRel = new Map(live.map((e) => [e.rel, e]));
   const groups = {};
   const problems = [];
+  const warnings = [];
   for (const g of GROUPS) {
     const l = live.filter((e) => e.group === g);
     const a = arch.filter((e) => e.group === g);
@@ -319,9 +320,9 @@ async function compare(live, arch, { cleared }) {
       }
       problems.push({ group: g, rel: e.rel, issue: "different" });
     }
-    if (!cleared) {
-      a.filter((e) => !liveByRel.has(e.rel)).forEach((e) => problems.push({ group: g, rel: e.rel, issue: "onlyInArchive" }));
-    }
+    // docs only in the archive (deleted live after the copy) lose nothing:
+    // reported, not blocking
+    a.filter((e) => !liveByRel.has(e.rel)).forEach((e) => warnings.push({ group: g, rel: e.rel, issue: "onlyInArchive" }));
     groups[g] = {
       live: l.length,
       archive: a.length,
@@ -330,7 +331,7 @@ async function compare(live, arch, { cleared }) {
       archiveChecksum: await groupChecksum(a),
     };
   }
-  return { ok: problems.length === 0, groups, problems };
+  return { ok: problems.length === 0, groups, problems, warnings };
 }
 
 /** Manifest of the archive (per group count + checksum) */
@@ -406,8 +407,8 @@ export async function copyAndVerify(db, { chunk = DEFAULT_CHUNK, onProgress } = 
   await batch0.commit();
 
   onProgress?.({ step: "read", done: 0, total: 0 });
-  const live = await readTree(db, "");
   const before = await readTree(db, root);
+  const live = await readLive(db, before);
   const archByRel = new Map(before.map((e) => [e.rel, e.hash]));
   const toWrite = live.filter((e) => archByRel.get(e.rel) !== e.hash);
   const ops = toWrite.map((e) => (b) => b.set(doc(db, `${root}${e.rel}`), e.data));
@@ -422,11 +423,42 @@ export async function copyAndVerify(db, { chunk = DEFAULT_CHUNK, onProgress } = 
     ...base,
     phase: report.ok ? "verified" : "copying",
     manifest,
-    lastVerify: { ok: report.ok, at: serverTimestamp(), problems: report.problems.slice(0, 50) },
+    lastVerify: { ok: report.ok, at: serverTimestamp(), problems: report.problems.slice(0, 50), warnings: report.warnings.slice(0, 50) },
     ...(report.ok ? { verifiedAt: serverTimestamp() } : {}),
   }, { merge: true });
   await b.commit();
-  return { ok: report.ok, year, written: toWrite.length, report: report.groups, problems: report.problems };
+  return { ok: report.ok, year, written: toWrite.length, report: report.groups, problems: report.problems, warnings: report.warnings };
+}
+
+/**
+ * Live tree plus "orphan" submissions: lineups under an archived race id
+ * whose race doc is gone (a partial delete). Race ids are reused across
+ * seasons (rNN-slug), so an orphan would reappear under next year's race.
+ */
+async function readLive(db, arch) {
+  const live = await readTree(db, "");
+  const liveRaces = new Set(live.filter((e) => e.group === "races").map((e) => e.rel));
+  const gone = arch.filter((e) => e.group === "races" && !liveRaces.has(e.rel));
+  const lists = await Promise.all(gone.map((r) => getDocsFromServer(collection(db, `${r.rel}/submissions`))));
+  const orphans = [];
+  gone.forEach((r, i) => lists[i].docs.forEach((d) => orphans.push({ group: "submissions", rel: `${r.rel}/submissions/${d.id}`, data: d.data() })));
+  await Promise.all(orphans.map(async (e) => { e.hash = await docChecksum(e.data); }));
+  return [...live, ...orphans];
+}
+
+/**
+ * Saves drifted live docs (changed or missing in the archive) under
+ * seasons/{year}/conflicts/{rel with "/" → "__"} before they are cleared.
+ * @returns {Promise<string[]>} rels saved
+ */
+async function saveConflicts(db, root, live, drift, chunk) {
+  const byRel = new Map(live.map((e) => [e.rel, e]));
+  const items = drift.map((p) => byRel.get(p.rel) && { ...byRel.get(p.rel), issue: p.issue }).filter(Boolean);
+  const ops = items.map((e) => (b) => b.set(doc(db, `${root}conflicts/${e.rel.replaceAll("/", "__")}`), {
+    rel: e.rel, group: e.group, issue: e.issue, data: e.data, savedAt: serverTimestamp(),
+  }));
+  await commitChunks(db, ops, chunk);
+  return items.map((e) => e.rel);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -453,11 +485,27 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
   const mRef = metaRef(db, year);
 
   onProgress?.({ step: "verify", done: 0, total: 0 });
-  const [live, arch] = await Promise.all([readTree(db, ""), readTree(db, root)]);
+  const resuming = meta.phase === "clearing";
+  const arch = await readTree(db, root);
+  const live = await readLive(db, arch);
+
+  // Never clear while a lineup can still be written (deadline not passed)
+  const now = Date.now();
+  const open = live.filter((e) => e.group === "races" && !e.data.cancelledMain
+    && [e.data.qualiUTC, e.data.qualiSprintUTC].some((ts) => ts?.toMillis && ts.toMillis() + 11 * 60000 > now));
+  if (open.length) {
+    return { ok: false, year, problems: open.map((e) => ({ group: "races", rel: e.rel, issue: "deadlineOpen" })) };
+  }
+
   const man = await checkManifest(arch, meta.manifest);
   const cmp = await compare(live, arch, { cleared: true });
   // drivers/teams stay live (and the daily sync may touch them): not a blocker
-  const blocking = [...man.problems, ...cmp.problems.filter((p) => !["drivers", "teams"].includes(p.group))];
+  const drift = cmp.problems.filter((p) => !["drivers", "teams"].includes(p.group));
+  // First attempt: any drift stops (the admin re-runs copy and verify).
+  // Resume after clearing started: copy can't run any more, so drifted live
+  // docs are saved as-is under seasons/{year}/conflicts and the clear goes on
+  // (otherwise a player touching a lineup could block the flow forever).
+  const blocking = [...man.problems, ...(resuming ? [] : drift)];
   if (blocking.length) {
     const b = writeBatch(db);
     b.set(mRef, { lastClearCheck: { ok: false, at: serverTimestamp(), problems: blocking.slice(0, 50) } }, { merge: true });
@@ -475,8 +523,11 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
   }, { merge: true });
   await b0.commit();
 
+  const conflicts = await saveConflicts(db, root, live, drift, chunk);
+
   const archHash = new Map(arch.map((e) => [e.rel, e.hash]));
-  const safe = (e) => archHash.get(e.rel) === e.hash;
+  const saved = new Set(conflicts);
+  const safe = (e) => archHash.get(e.rel) === e.hash || saved.has(e.rel);
   const ops = [];
   // races: submissions first, the race doc right after its submissions
   live.filter((e) => e.group === "races").forEach((race) => {
@@ -484,6 +535,10 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
       .forEach((s) => { if (safe(s)) ops.push((b) => b.delete(doc(db, s.rel))); });
     if (safe(race)) ops.push((b) => b.delete(doc(db, race.rel)));
   });
+  // submissions whose race doc is already gone (orphans)
+  const liveRaces = new Set(live.filter((e) => e.group === "races").map((e) => e.rel));
+  live.filter((s) => s.group === "submissions" && !liveRaces.has(s.rel.split("/submissions/")[0]) && safe(s))
+    .forEach((s) => ops.push((b) => b.delete(doc(db, s.rel))));
   ["rankingHistory", "championship", "config"].forEach((g) => {
     live.filter((e) => e.group === g && safe(e)).forEach((e) => ops.push((b) => b.delete(doc(db, e.rel))));
   });
@@ -491,7 +546,7 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
   await commitChunks(db, ops, chunk, (done, total) => onProgress?.({ step: "clear", done, total }));
 
   // Ranking reset only after every submission is gone (see file header)
-  const left = await readTree(db, "");
+  const left = await readLive(db, arch);
   const leftover = left.filter((e) => CLEARED_GROUPS.includes(e.group));
   if (leftover.length) {
     return { ok: false, year, problems: leftover.map((e) => ({ group: e.group, rel: e.rel, issue: "notCleared" })) };
@@ -508,7 +563,7 @@ export async function clearAndSwitch(db, { chunk = DEFAULT_CHUNK, onProgress } =
   bEnd.set(doc(db, "config", "season"), { currentSeason: next, status: "active" }, { merge: true });
   await bEnd.commit();
   onProgress?.({ step: "done", done: 1, total: 1 });
-  return { ok: true, year, nextSeason: next, deleted, reset: resetOps.length, problems: [] };
+  return { ok: true, year, nextSeason: next, deleted, reset: resetOps.length, conflicts: conflicts.length, problems: [] };
 }
 
 /* ------------------------------------------------------------------------ */

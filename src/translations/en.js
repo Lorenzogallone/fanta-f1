@@ -873,6 +873,7 @@ export const en = {
     copyOk: "Archive verified ({{written}} documents written in this run).",
     copyMismatch: "Verification failed: live data was not touched. Check the list and repeat the copy.",
     copyLocked: "Clearing has started: copying is locked, the archive is only verified.",
+    onlyInArchive: "{{n}} documents are only in the archive (deleted from live data after the copy): they stay archived, no data lost.",
     resumeHint: "A previous copy stopped: repeat it, it writes only missing or different documents.",
     colCollection: "Collection",
     colLive: "Live",

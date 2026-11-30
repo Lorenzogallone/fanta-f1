@@ -873,6 +873,7 @@ export const it = {
     copyOk: "Archivio verificato ({{written}} documenti scritti in questo passaggio).",
     copyMismatch: "La verifica non torna: i dati live non sono stati toccati. Controlla l'elenco e ripeti la copia.",
     copyLocked: "Lo svuotamento è già iniziato: la copia è bloccata, l'archivio viene solo verificato.",
+    onlyInArchive: "{{n}} documenti sono solo nell'archivio (cancellati dai dati live dopo la copia): restano archiviati, nessun dato perso.",
     resumeHint: "Una copia precedente si è interrotta: ripetila, scrive solo i documenti mancanti o diversi.",
     colCollection: "Collezione",
     colLive: "Live",

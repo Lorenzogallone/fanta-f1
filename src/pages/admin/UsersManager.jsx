@@ -10,7 +10,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Button, Form, Alert, Badge, Modal, ListGroup } from "react-bootstrap";
-import { collection, getDocs, doc, writeBatch, setDoc, deleteDoc } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, runTransaction } from "firebase/firestore";
 import { db } from "../../services/firebase";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useAuth } from "../../hooks/useAuth";
@@ -111,7 +111,12 @@ export default function UsersManager({ onDataChange }) {
   const addToSeason = async (r) => {
     setSaving(true); setMessage(null);
     try {
-      await setDoc(doc(db, "ranking", r.id), { name: r.profile?.nickname || r.id, ...NEW_RANKING });
+      // never overwrite an entry created meanwhile (e.g. the player signed in)
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, "ranking", r.id);
+        if ((await tx.get(ref)).exists()) return;
+        tx.set(ref, { name: r.profile?.nickname || r.id, ...NEW_RANKING });
+      });
       await done(t("seasons.usersAdded", { name: r.profile?.nickname || r.id }));
     } catch (err) { fail(err); } finally { setSaving(false); }
   };
@@ -122,7 +127,15 @@ export default function UsersManager({ onDataChange }) {
     if (!window.confirm(t("seasons.usersRemoveConfirm", { name: r.ranking?.name || r.id }))) return;
     setSaving(true); setMessage(null);
     try {
-      await deleteDoc(doc(db, "ranking", r.id));
+      // re-checked inside the transaction: picks/jolly added meanwhile are kept
+      const removed = await runTransaction(db, async (tx) => {
+        const ref = doc(db, "ranking", r.id);
+        const cur = await tx.get(ref);
+        if (!cur.exists() || !isRankingReset(cur.data())) return false;
+        tx.delete(ref);
+        return true;
+      });
+      if (!removed) { setMessage({ type: "warning", text: t("seasons.usersRemoveBlocked") }); await load(); return; }
       await done(t("seasons.usersRemoved", { name: r.ranking?.name || r.id }));
     } catch (err) { fail(err); } finally { setSaving(false); }
   };
