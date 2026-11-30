@@ -45,17 +45,24 @@ export function midSeasonIndex(count) {
 }
 
 /**
- * Whether the stored deadlineAuto may be replaced by a newly computed one.
- * Once the stored deadline has passed it is frozen: adding races later (or
- * next season's races) must never reopen the picks. It is cleared only when
- * a new season starts.
+ * Whether a newly computed deadlineAuto should be written over the stored one.
+ * - A stored deadline that has passed is frozen: adding races later (or next
+ *   season's races) must never reopen the picks. Cleared only at a new season.
+ * - With nothing stored, a computed deadline already in the past is not
+ *   stored (missing already means closed): after a reset that clears the
+ *   field while last season's races are still around, it must not get frozen
+ *   to last season's date.
+ * - Otherwise it's written when it changed.
  * @param {*} stored - Stored deadlineAuto (Timestamp/Date/null)
+ * @param {Date|null} computed - Newly computed deadline
  * @param {Date} [now]
  * @returns {boolean}
  */
-export function canUpdateDeadlineAuto(stored, now = new Date()) {
-  const d = asDate(stored);
-  return !d || d.getTime() > now.getTime();
+export function shouldStoreDeadlineAuto(stored, computed, now = new Date()) {
+  const s = asDate(stored);
+  if (s && s.getTime() <= now.getTime()) return false;
+  if (!s && (!computed || computed.getTime() <= now.getTime())) return false;
+  return (s?.getTime() ?? null) !== (computed?.getTime() ?? null);
 }
 
 /**

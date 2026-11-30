@@ -15,7 +15,7 @@ import {
   CHAMPIONSHIP_CONFIG_DOC,
   computeMidSeasonDeadline,
   effectiveDeadline,
-  canUpdateDeadlineAuto,
+  shouldStoreDeadlineAuto,
 } from "../../functions/shared/championshipDeadline.mjs";
 
 const configRef = () => doc(db, CHAMPIONSHIP_CONFIG_DOC.collection, CHAMPIONSHIP_CONFIG_DOC.id);
@@ -68,7 +68,8 @@ export async function getEnforcedChampionshipDeadlineMs() {
 /**
  * Admin only: stores config/championship.deadlineAuto (the value enforced by
  * Firestore rules) when it differs from the calendar's mid-season race.
- * A stored deadline that has already passed is never changed.
+ * A stored deadline that has passed is never changed, and a past computed
+ * deadline is never stored (see shouldStoreDeadlineAuto).
  * @param {Array<Object>} [races] - Races already loaded (else read from Firestore)
  * @returns {Promise<boolean>} True if the stored value changed
  */
@@ -76,10 +77,9 @@ export async function syncChampionshipDeadlineAuto(races) {
   const snap = await getDoc(configRef());
   const stored = snap.exists() ? snap.data().deadlineAuto : null;
   // Passed = frozen: adding races later must never reopen the picks
-  if (!canUpdateDeadlineAuto(stored)) return false;
-  const storedMs = stored?.toMillis?.() ?? null;
+  if (stored && stored.toMillis() <= Date.now()) return false;
   const autoMs = await getChampionshipDeadlineAutoMs(races);
-  if (storedMs === autoMs) return false;
+  if (!shouldStoreDeadlineAuto(stored, autoMs != null ? new Date(autoMs) : null)) return false;
   await setDoc(configRef(), {
     deadlineAuto: autoMs != null ? Timestamp.fromMillis(autoMs) : deleteField(),
     deadlineAutoUpdatedAt: serverTimestamp(),
