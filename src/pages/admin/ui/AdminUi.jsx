@@ -186,7 +186,7 @@ export function ConfirmStep({ level = 2, title, summary, verb, word, busy, onCon
   const ref = useRef(null);
   // It replaces a longer form: bring its top into view (page or sheet body)
   useEffect(() => { ref.current?.scrollIntoView?.({ block: "start" }); }, []);
-  const ok = level < 3 || typed.trim().toUpperCase() === String(word).toUpperCase();
+  const ok = level < 3 || typed.trim() === word; // exact, as the old RESTORE / RESET checks
   return (
     <form
       ref={ref}

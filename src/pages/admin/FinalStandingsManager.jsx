@@ -67,8 +67,9 @@ PodiumPicks.propTypes = {
  * Admin › Classifica finale e premi.
  * @param {Object} props
  * @param {Array<Object>} props.races - all races (the season is over after the last non-cancelled one)
+ * @param {Function} [props.onDataChange] - reload shared admin data (publishing changes the totals)
  */
-export default function FinalStandingsManager({ races }) {
+export default function FinalStandingsManager({ races, onDataChange }) {
   const { t } = useLanguage();
   const { busy, run } = useAdminAction(); // "publish" | "prizes"
   // Same rule as before: open once the last non-cancelled race has started
@@ -179,6 +180,8 @@ export default function FinalStandingsManager({ races }) {
     setConfirmPublish(false);
     if (!result.ok) return;
     setStatus(null);
+    // Totals changed: the participant sheet must not write back stale puntiTotali
+    onDataChange?.();
     createAndSaveBackup("auto_championship", {
       createdBy: "auto_calculation",
       description: "Backup automatico dopo la pubblicazione della classifica finale",
@@ -278,4 +281,5 @@ export default function FinalStandingsManager({ races }) {
 
 FinalStandingsManager.propTypes = {
   races: PropTypes.arrayOf(PropTypes.object).isRequired,
+  onDataChange: PropTypes.func,
 };
