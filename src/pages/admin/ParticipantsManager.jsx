@@ -1,12 +1,14 @@
 /**
  * @file ParticipantsManager.jsx
- * @description Participants CRUD management — reference design for admin panel.
- * Clean card layout, mobile-first, no horizontal scroll.
+ * @description Admin › Partecipanti: list of players; tapping one opens the
+ * player sheet (name, jolly, «ritardo già usato», password reset, delete).
+ * Total points are not edited by hand (D1): they come from the calculation.
+ * Add / delete stay here until PR #80's «Utenti» section takes them over.
  */
 
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Form, Alert, Badge, Modal, ListGroup } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import {
   doc,
   setDoc,
@@ -15,26 +17,29 @@ import {
 } from "firebase/firestore";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { db, auth } from "../../services/firebase";
-import { useTheme } from "../../contexts/ThemeContext";
 import { useLanguage } from "../../hooks/useLanguage";
-import { error } from "../../utils/logger";
+import { StatusPill } from "../../components/status";
+import {
+  AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList,
+} from "./ui/AdminUi";
+import { useAdminAction } from "./ui/feedback";
 import LogoLoader from "../../components/LogoLoader";
+
+const EMPTY = { id: "", name: "", puntiTotali: 0, jolly: 0, usedLateSubmission: false };
 
 export default function ParticipantsManager({ participants, loading, onDataChange }) {
   const { t } = useLanguage();
-  const { isDark } = useTheme();
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
+  const { busy, run } = useAdminAction();
+  // Sheet: { mode: "add" | "edit", step: "form" | "reset" | "delete" }
+  const [sheet, setSheet] = useState(null);
   const [currentParticipant, setCurrentParticipant] = useState(null);
-  const [formData, setFormData] = useState({ id: "", name: "", puntiTotali: 0, jolly: 0, usedLateSubmission: false });
-
+  const [formData, setFormData] = useState(EMPTY);
+  const [formError, setFormError] = useState(null);
 
   /**
-   * Pretty-print the auth provider id stored in the users collection.
+   * Readable name of the auth provider stored in the users collection.
    * @param {string|null} providerId - Firebase provider id (e.g. "google.com", "password")
-   * @returns {{label: string, variant: string, icon: string}}
+   * @returns {string|null}
    */
   const renderProvider = (providerId) => {
     if (providerId === "google.com") return "Google";
@@ -43,13 +48,15 @@ export default function ParticipantsManager({ participants, loading, onDataChang
   };
 
   const openAddDialog = () => {
-    setFormData({ id: "", name: "", puntiTotali: 0, jolly: 0, usedLateSubmission: false });
-    setMessage(null);
-    setShowAddDialog(true);
+    setCurrentParticipant(null);
+    setFormData(EMPTY);
+    setFormError(null);
+    setSheet({ mode: "add", step: "form" });
   };
 
   const openEditDialog = (participant) => {
     setCurrentParticipant(participant);
+    // puntiTotali is not shown (D1); it is kept so the update below stays the same
     setFormData({
       id: participant.id,
       name: participant.name,
@@ -57,19 +64,20 @@ export default function ParticipantsManager({ participants, loading, onDataChang
       jolly: participant.jolly || 0,
       usedLateSubmission: participant.usedLateSubmission || false,
     });
-    setMessage(null);
-    setShowEditDialog(true);
+    setFormError(null);
+    setSheet({ mode: "edit", step: "form" });
   };
 
+  const closeSheet = () => setSheet(null);
+  const setStep = (step) => setSheet((s) => ({ ...s, step }));
+
   const handleAdd = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (!formData.id || !formData.name) {
-      setMessage({ type: "warning", text: t("errors.incompleteForm") });
+      setFormError(t("errors.incompleteForm"));
       return;
     }
-    setSaving(true);
-    setMessage(null);
-    try {
+    const result = await run("add", async () => {
       await setDoc(doc(db, "ranking", formData.id), {
         name: formData.name,
         puntiTotali: parseInt(formData.puntiTotali) || 0,
@@ -80,305 +88,215 @@ export default function ParticipantsManager({ participants, loading, onDataChang
         championshipCostruttori: [],
         championshipPts: 0,
       });
-      setMessage({ type: "success", text: t("admin.participantAdded") });
-      onDataChange();
-      setTimeout(() => setShowAddDialog(false), 1200);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: t("common.error") });
-    } finally {
-      setSaving(false);
-    }
+    }, { success: t("admin.participantAdded") });
+    if (!result.ok) return;
+    closeSheet();
+    onDataChange();
   };
 
+  // L1: plain save, toast
   const handleUpdate = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    try {
+    e?.preventDefault();
+    if (!formData.name) {
+      setFormError(t("errors.incompleteForm"));
+      return;
+    }
+    const result = await run("update", async () => {
       await updateDoc(doc(db, "ranking", currentParticipant.id), {
         name: formData.name,
         puntiTotali: parseInt(formData.puntiTotali) || 0,
         jolly: parseInt(formData.jolly) || 0,
         usedLateSubmission: formData.usedLateSubmission,
       });
-      setMessage({ type: "success", text: t("admin.participantUpdated") });
-      onDataChange();
-      setTimeout(() => setShowEditDialog(false), 1200);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: t("common.error") });
-    } finally {
-      setSaving(false);
-    }
+    }, { success: t("admin.participantUpdated") });
+    if (!result.ok) return;
+    closeSheet();
+    onDataChange();
   };
 
   const handlePasswordReset = async () => {
     if (!currentParticipant?.email) return;
-    const confirmed = window.confirm(
-      `${t("admin.sendPasswordResetConfirm")} ${currentParticipant.email}?`
-    );
-    if (!confirmed) return;
-    setSaving(true);
-    setMessage(null);
-    try {
+    const result = await run("reset", async () => {
       await sendPasswordResetEmail(auth, currentParticipant.email);
-      setMessage({ type: "success", text: `${t("admin.passwordResetSent")} ${currentParticipant.email}` });
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: t("admin.passwordResetError") });
-    } finally {
-      setSaving(false);
-    }
+    }, {
+      success: `${t("admin.passwordResetSent")} ${currentParticipant.email}`,
+      error: t("admin.passwordResetError"),
+    });
+    if (result.ok) setStep("form");
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`${t("admin.deleteParticipant")} ${currentParticipant.name}?\n\n${t("admin.deleteWarning")}`)) return;
-    setSaving(true);
-    setMessage(null);
-    try {
+    const result = await run("delete", async () => {
       await deleteDoc(doc(db, "ranking", currentParticipant.id));
-      setMessage({ type: "success", text: t("admin.participantDeleted") });
-      onDataChange();
-      setTimeout(() => setShowEditDialog(false), 1200);
-    } catch (err) {
-      error(err);
-      setMessage({ type: "danger", text: t("common.error") });
-    } finally {
-      setSaving(false);
-    }
+    }, { success: t("admin.participantDeleted") });
+    if (!result.ok) return;
+    closeSheet();
+    onDataChange();
   };
 
-  if (loading) {
+  if (loading && !participants.length) {
     return <div className="text-center py-5"><LogoLoader /></div>;
   }
 
+  const isAdd = sheet?.mode === "add";
+  const step = sheet?.step;
+  const deleteWord = t("adminHub.wordDelete");
+
   return (
     <>
-      {/* Section header */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)" }}>
-          {t("admin.participants")}
-          <Badge bg="secondary" className="ms-2" style={{ fontSize: "0.7rem", verticalAlign: "middle" }}>
-            {participants.length}
-          </Badge>
-        </h6>
-        <Button variant="danger" size="sm" onClick={openAddDialog}>
-          + {t("admin.addParticipant")}
-        </Button>
-      </div>
+      <SectionTitle action={<StatusPill tone="neutral" label={String(participants.length)} ariaLabel={t("admin.participantsCount")} />}>
+        {t("admin.participants")}
+      </SectionTitle>
 
       {participants.length === 0 ? (
-        <Alert variant="info">{t("leaderboard.noData")}</Alert>
+        <AdminNote>{t("leaderboard.noData")}</AdminNote>
       ) : (
-        <ListGroup variant="flush" className="admin-list">
+        <AdminList label={t("admin.participants")}>
           {participants.map((p) => {
             const provider = renderProvider(p.authProvider);
             return (
-              <ListGroup.Item
+              <AdminRow
                 key={p.id}
-                className="px-3 py-2"
-                action
+                title={p.name}
                 onClick={() => openEditDialog(p)}
-              >
-                <div className="d-flex justify-content-between align-items-center">
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <span className="fw-semibold">{p.name}</span>
-                    {p.email && (
-                      <div
-                        className="text-muted text-truncate"
-                        style={{ fontSize: "0.75rem", maxWidth: "100%" }}
-                        title={p.email}
-                      >
-                        {p.email}
-                      </div>
-                    )}
-                    <div className="admin-meta">
-                      {p.puntiTotali || 0} {t("common.points").toLowerCase()}
-                      {" · "}{p.jolly || 0} {t("leaderboard.jokers").toLowerCase()}
-                      {provider && <>{" · "}<span title={t("admin.authProvider")}>{provider}</span></>}
-                      {p.usedLateSubmission && <>{" · "}<span className="admin-meta-warn">{t("admin.lateSubmissionUsed")}</span></>}
-                    </div>
-                  </div>
-                  <span className="text-muted ms-2" style={{ fontSize: "0.85rem" }}>›</span>
-                </div>
-              </ListGroup.Item>
+                chevron
+                meta={
+                  <>
+                    {p.email && <span className="admin-row-sub" title={p.email}>{p.email}</span>}
+                    <span className="admin-row-sub">
+                      {t("status.jokers", { count: p.jolly || 0 })}
+                      {provider && <> · {provider}</>}
+                    </span>
+                    {p.usedLateSubmission && <StatusPill compact tone="warning" icon="clock" label={t("adminHub.lateUsed")} />}
+                  </>
+                }
+              />
             );
           })}
-        </ListGroup>
+        </AdminList>
       )}
 
-      {/* Add Participant Modal */}
-      <Modal show={showAddDialog} onHide={() => setShowAddDialog(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-6">{t("admin.addParticipant")}</Modal.Title>
-        </Modal.Header>
-        <Form onSubmit={handleAdd}>
-          <Modal.Body>
-            {message && (
-              <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2">
-                {message.text}
-              </Alert>
+      <div className="admin-actions mt-3">
+        <BusyButton variant="outline-secondary" className="w-100" onClick={openAddDialog}>
+          {t("admin.addParticipant")}
+        </BusyButton>
+      </div>
+
+      {/* Player sheet: form → password reset (L2) / delete (L3) */}
+      <AdminSheet
+        show={Boolean(sheet)}
+        onHide={closeSheet}
+        busy={Boolean(busy)}
+        title={isAdd ? t("admin.addParticipant") : t("admin.editParticipant")}
+        subtitle={!isAdd ? currentParticipant?.name : null}
+        footer={step === "form" ? (
+          <div className="admin-actions">
+            {formError && <p className="admin-form-error" role="alert">{formError}</p>}
+            <BusyButton
+              className="w-100"
+              type="submit"
+              form="admin-participant-form"
+              busy={busy === "add" || busy === "update"}
+            >
+              {isAdd ? t("admin.addParticipant") : t("common.save")}
+            </BusyButton>
+            {!isAdd && (
+              <BusyButton danger className="w-100" onClick={() => setStep("delete")} disabled={Boolean(busy)}>
+                {t("admin.deleteParticipant")}
+              </BusyButton>
             )}
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-semibold">ID *</Form.Label>
+          </div>
+        ) : null}
+      >
+        {sheet && step === "form" && (
+          <Form id="admin-participant-form" onSubmit={isAdd ? handleAdd : handleUpdate}>
+            {!isAdd && currentParticipant && (
+              <SummaryList items={[
+                ["ID", currentParticipant.id],
+                currentParticipant.email && [t("admin.email"), currentParticipant.email],
+                [t("admin.authProvider"), renderProvider(currentParticipant.authProvider) || t("admin.providerUnknown")],
+                [t("admin.totalPoints"), currentParticipant.puntiTotali || 0],
+              ]} />
+            )}
+
+            {isAdd && (
+              <Form.Group className="mb-3" controlId="admin-participant-id">
+                <Form.Label className="admin-label">ID *</Form.Label>
+                <Form.Control
+                  type="text" placeholder="mario" autoCapitalize="none"
+                  value={formData.id}
+                  onChange={(e) => setFormData({ ...formData, id: e.target.value })}
+                  required
+                />
+              </Form.Group>
+            )}
+            <Form.Group className="mb-3" controlId="admin-participant-name">
+              <Form.Label className="admin-label">{t("admin.participantName")} *</Form.Label>
               <Form.Control
-                type="text" size="sm" placeholder="e.g. mario"
-                value={formData.id}
-                onChange={(e) => setFormData({ ...formData, id: e.target.value })}
-                required autoFocus
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-semibold">{t("admin.participantName")} *</Form.Label>
-              <Form.Control
-                type="text" size="sm" placeholder="e.g. Mario Rossi"
+                type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required
               />
             </Form.Group>
-            <div className="d-flex gap-2">
-              <Form.Group className="flex-fill">
-                <Form.Label className="small fw-semibold">{t("admin.totalPoints")}</Form.Label>
-                <Form.Control
-                  type="number" size="sm" value={formData.puntiTotali}
-                  onChange={(e) => setFormData({ ...formData, puntiTotali: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="flex-fill">
-                <Form.Label className="small fw-semibold">{t("admin.availableJokers")}</Form.Label>
-                <Form.Control
-                  type="number" size="sm" value={formData.jolly}
-                  onChange={(e) => setFormData({ ...formData, jolly: e.target.value })}
-                />
-              </Form.Group>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" size="sm" onClick={() => setShowAddDialog(false)} disabled={saving}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" type="submit" disabled={saving}>
-              {saving ? <LogoLoader size="sm" /> : t("admin.addParticipant")}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+            <Form.Group className="mb-3" controlId="admin-participant-jolly">
+              <Form.Label className="admin-label">{t("admin.availableJokers")}</Form.Label>
+              <Form.Control
+                type="number" inputMode="numeric" min="0" value={formData.jolly}
+                onChange={(e) => setFormData({ ...formData, jolly: e.target.value })}
+              />
+            </Form.Group>
 
-      {/* Edit Participant Modal */}
-      <Modal show={showEditDialog} onHide={() => setShowEditDialog(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-6">{t("admin.editParticipant")}</Modal.Title>
-        </Modal.Header>
-        <Form onSubmit={handleUpdate}>
-          <Modal.Body>
-            {message && (
-              <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="py-2">
-                {message.text}
-              </Alert>
-            )}
-            {currentParticipant && (
+            {!isAdd && (
               <>
-                <div
-                  className="px-3 py-2 rounded mb-3 small"
-                  style={{
-                    backgroundColor: isDark ? "var(--bg-tertiary)" : "#f8f9fa",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  <div>ID: <strong>{currentParticipant.id}</strong></div>
-                  {currentParticipant.email && (
-                    <div className="text-truncate" title={currentParticipant.email}>
-                      {t("admin.email")}: <strong>{currentParticipant.email}</strong>
-                    </div>
-                  )}
-                  <div className="d-flex align-items-center gap-2 mt-1">
-                    <span>{t("admin.authProvider")}:</span>
-                    {(() => {
-                      const provider = renderProvider(currentParticipant.authProvider);
-                      return (
-                        <Badge bg={provider.variant} style={{ fontSize: "0.7rem" }}>
-                          <span className="me-1" aria-hidden="true">{provider.icon}</span>
-                          {provider.label}
-                        </Badge>
-                      );
-                    })()}
-                  </div>
-                  {currentParticipant.authProvider === "password" && currentParticipant.email && (
-                    <div className="mt-2">
-                      <Button
-                        variant="outline-secondary"
-                        size="sm"
-                        onClick={handlePasswordReset}
-                        disabled={saving}
-                      >
-                        ✉️ {t("admin.sendPasswordReset")}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                <Form.Group className="mb-3">
-                  <Form.Label className="small fw-semibold">{t("admin.participantName")} *</Form.Label>
-                  <Form.Control
-                    type="text" size="sm" value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    required autoFocus
-                  />
-                </Form.Group>
-
-                <div className="d-flex gap-2 mb-3">
-                  <Form.Group className="flex-fill">
-                    <Form.Label className="small fw-semibold">{t("admin.totalPoints")}</Form.Label>
-                    <Form.Control
-                      type="number" size="sm" value={formData.puntiTotali}
-                      onChange={(e) => setFormData({ ...formData, puntiTotali: e.target.value })}
-                    />
-                  </Form.Group>
-                  <Form.Group className="flex-fill">
-                    <Form.Label className="small fw-semibold">{t("admin.availableJokers")}</Form.Label>
-                    <Form.Control
-                      type="number" size="sm" value={formData.jolly}
-                      onChange={(e) => setFormData({ ...formData, jolly: e.target.value })}
-                    />
-                  </Form.Group>
-                </div>
-
                 <Form.Check
                   type="switch"
+                  id="admin-participant-late"
+                  className="admin-switch-row"
                   label={t("admin.lateSubmissionUsed")}
                   checked={formData.usedLateSubmission}
                   onChange={(e) => setFormData({ ...formData, usedLateSubmission: e.target.checked })}
-                  className="mb-3"
                 />
-
-                <hr />
-                <Button variant="outline-danger" size="sm" className="w-100" onClick={handleDelete} disabled={saving}>
-                  {t("admin.deleteParticipant")}
-                </Button>
-                <Form.Text className="text-muted d-block text-center mt-1" style={{ fontSize: "0.75rem" }}>
-                  {t("admin.deleteWarning")}
-                </Form.Text>
+                {currentParticipant?.authProvider === "password" && currentParticipant.email && (
+                  <BusyButton variant="outline-secondary" className="w-100 mt-3" onClick={() => setStep("reset")}>
+                    {t("admin.sendPasswordReset")}
+                  </BusyButton>
+                )}
               </>
             )}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" size="sm" onClick={() => setShowEditDialog(false)} disabled={saving}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" type="submit" disabled={saving}>
-              {saving ? <LogoLoader size="sm" /> : t("common.update")}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+          </Form>
+        )}
+
+        {sheet && step === "reset" && currentParticipant && (
+          <ConfirmStep
+            title={t("admin.sendPasswordReset")}
+            summary={<p>{t("admin.sendPasswordResetConfirm")} {currentParticipant.email}?</p>}
+            verb={t("adminHub.sendResetTo", { name: currentParticipant.name })}
+            busy={busy === "reset"}
+            onConfirm={handlePasswordReset}
+            onBack={() => setStep("form")}
+          />
+        )}
+
+        {sheet && step === "delete" && currentParticipant && (
+          <ConfirmStep
+            level={3}
+            word={deleteWord}
+            title={t("admin.deleteParticipant")}
+            summary={<p>{t("adminHub.deleteParticipantSummary", { name: currentParticipant.name })}</p>}
+            verb={t("adminHub.deleteName", { name: currentParticipant.name })}
+            busy={busy === "delete"}
+            onConfirm={handleDelete}
+            onBack={() => setStep("form")}
+          />
+        )}
+      </AdminSheet>
     </>
   );
 }
 
 ParticipantsManager.propTypes = {
   participants: PropTypes.arrayOf(PropTypes.object).isRequired,
-  loading: PropTypes.bool.isRequired,
+  loading: PropTypes.bool,
   onDataChange: PropTypes.func.isRequired,
 };

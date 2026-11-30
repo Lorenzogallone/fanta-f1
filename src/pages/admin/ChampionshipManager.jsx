@@ -1,54 +1,35 @@
 /**
  * @file ChampionshipManager.jsx
- * @description Championship deadline management and formation viewer/editor.
- * Unified card design, mobile-first, consistent with the admin panel style.
+ * @description Admin › Pronostici campionato: every player's championship picks
+ * (top 3 drivers and constructors) with the points once the final standings are
+ * published. Tapping a row opens the picks sheet: edit or delete, both L2.
+ * The deadline override has its own section (ChampionshipDeadline).
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Form, Badge, Modal, ListGroup, Alert } from "react-bootstrap";
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteField,
-  Timestamp,
-} from "firebase/firestore";
+import { Form } from "react-bootstrap";
+import { doc, updateDoc, deleteField } from "firebase/firestore";
+import Select from "react-select";
 import { db } from "../../services/firebase";
 import { useF1Data } from "../../hooks/useF1Data";
 import { buildDriverOptions, buildTeamOptions, findOptionOrCreate } from "../../utils/f1SelectOptions";
-import Select from "react-select";
-import { useTheme } from "../../contexts/ThemeContext";
 import { useLanguage } from "../../hooks/useLanguage";
-import { useTimezone } from "../../hooks/useTimezone";
-import Disclosure from "../../components/Disclosure";
-import { getChampionshipDeadlineAutoMs } from "../../utils/championshipDeadline";
-import { error as logError } from "../../utils/logger";
+import { StatusDot, StatusPill, Delta } from "../../components/status";
+import {
+  AdminList, AdminNote, AdminRow, AdminSheet, BusyButton, ConfirmStep, SectionTitle, SummaryList,
+} from "./ui/AdminUi";
+import { useAdminAction } from "./ui/feedback";
 import "../../styles/customSelect.css";
 import LogoLoader from "../../components/LogoLoader";
 
-const CONFIG_DOC = doc(db, "config", "championship");
-
-function toDatetimeLocal(ts) {
-  if (!ts) return "";
-  const d = ts.toDate ? ts.toDate() : new Date(ts);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function formatDate(ms, locale, tz) {
-  if (!ms) return "—";
-  return new Date(ms).toLocaleString(locale, {
-    day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-    ...(tz ? { timeZone: tz } : {}),
-  });
-}
+const hasFormation = (p) =>
+  Array.isArray(p.championshipPiloti) && p.championshipPiloti.length === 3
+  && Array.isArray(p.championshipCostruttori) && p.championshipCostruttori.length === 3;
 
 export default function ChampionshipManager({ participants, loading, onDataChange }) {
-  const { t, currentLanguage } = useLanguage();
-  const { isDark } = useTheme();
+  const { t } = useLanguage();
+  const { busy, run } = useAdminAction();
   // Admin can pick any active driver/team (reserves included)
   const { activeDrivers, activeTeams, getDriverTeam, getTeamLogo, getDriverLogo } = useF1Data();
   const driverOptions = useMemo(
@@ -56,113 +37,12 @@ export default function ChampionshipManager({ participants, loading, onDataChang
     [activeDrivers, getDriverTeam, getTeamLogo]
   );
   const constructorOptions = useMemo(() => buildTeamOptions(activeTeams), [activeTeams]);
-  const { timezone } = useTimezone();
-  const dateLocale = currentLanguage === "en" ? "en-GB" : "it-IT";
 
-  /* ── Deadline state ── */
-  const [deadlineOverride, setDeadlineOverride] = useState(null);
-  const [deadlineAutoMs, setDeadlineAutoMs] = useState(null);
-  const [deadlineInput, setDeadlineInput] = useState("");
-  const [savingDeadline, setSavingDeadline] = useState(false);
-  const [deadlineMsg, setDeadlineMsg] = useState(null);
-  const [loadingDeadline, setLoadingDeadline] = useState(true);
-
-  /* ── Deadline confirmation ── */
-  const [showSaveDeadlineConfirm, setShowSaveDeadlineConfirm] = useState(false);
-  const [showResetDeadlineConfirm, setShowResetDeadlineConfirm] = useState(false);
-
-  /* ── Formation edit state ── */
-  const [editingId, setEditingId] = useState(null);
-  const [showEditModal, setShowEditModal] = useState(false);
+  const [editing, setEditing] = useState(null); // participant
+  const [step, setStep] = useState("form"); // "form" | "save" | "delete"
   const [editForm, setEditForm] = useState({ pilots: [null, null, null], constructors: [null, null, null] });
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [formationsMsg, setFormationsMsg] = useState(null);
+  const [formError, setFormError] = useState(null);
 
-  /* ── Formation save confirmation ── */
-  const [showSaveFormationConfirm, setShowSaveFormationConfirm] = useState(false);
-
-  /* ── Delete state ── */
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deletingParticipant, setDeletingParticipant] = useState(null);
-  const [deletingId, setDeletingId] = useState(null);
-
-
-  const selectStyles = {
-    control: (base, state) => ({
-      ...base,
-      backgroundColor: isDark ? "var(--bg-tertiary)" : "#fff",
-      borderColor: state.isFocused ? "var(--accent-red)" : isDark ? "var(--border-color)" : "#ced4da",
-      boxShadow: state.isFocused ? "0 0 0 0.2rem rgba(220,53,69,.25)" : "none",
-      "&:hover": { borderColor: "var(--accent-red)" },
-      minHeight: 36,
-    }),
-    menu: (base) => ({
-      ...base,
-      backgroundColor: isDark ? "var(--bg-tertiary)" : "#fff",
-      border: `1px solid ${isDark ? "var(--border-color)" : "#ced4da"}`,
-      zIndex: 9999,
-    }),
-    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-    option: (base, state) => ({
-      ...base,
-      backgroundColor: state.isFocused ? (isDark ? "var(--bg-secondary)" : "#f8f9fa") : "transparent",
-      color: "var(--text-primary)",
-    }),
-    singleValue: (base) => ({ ...base, color: "var(--text-primary)" }),
-    input: (base) => ({ ...base, color: "var(--text-primary)" }),
-    placeholder: (base) => ({ ...base, color: "var(--text-muted)" }),
-  };
-
-  /* ── Load deadline ── */
-  const loadDeadline = useCallback(async () => {
-    setLoadingDeadline(true);
-    try {
-      const [configSnap, autoMs] = await Promise.all([getDoc(CONFIG_DOC), getChampionshipDeadlineAutoMs()]);
-      setDeadlineAutoMs(autoMs);
-      if (configSnap.exists()) {
-        const ov = configSnap.data().deadlineOverride || null;
-        setDeadlineOverride(ov);
-        setDeadlineInput(ov ? toDatetimeLocal(ov) : autoMs ? toDatetimeLocal(new Date(autoMs)) : "");
-      } else {
-        setDeadlineOverride(null);
-        setDeadlineInput(autoMs ? toDatetimeLocal(new Date(autoMs)) : "");
-      }
-    } catch (e) { logError(e); }
-    finally { setLoadingDeadline(false); }
-  }, []);
-
-  useEffect(() => { loadDeadline(); }, [loadDeadline]);
-
-  const handleSaveDeadline = async () => {
-    setShowSaveDeadlineConfirm(false);
-    if (!deadlineInput) return;
-    setSavingDeadline(true); setDeadlineMsg(null);
-    try {
-      const ts = Timestamp.fromDate(new Date(deadlineInput));
-      await setDoc(CONFIG_DOC, { deadlineOverride: ts }, { merge: true });
-      setDeadlineOverride(ts);
-      setDeadlineMsg({ type: "success", text: t("admin.deadlineSaved") });
-    } catch (err) {
-      logError(err);
-      setDeadlineMsg({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setSavingDeadline(false); }
-  };
-
-  const handleResetDeadline = async () => {
-    setShowResetDeadlineConfirm(false);
-    setSavingDeadline(true); setDeadlineMsg(null);
-    try {
-      await setDoc(CONFIG_DOC, { deadlineOverride: deleteField() }, { merge: true });
-      setDeadlineOverride(null);
-      setDeadlineInput("");
-      setDeadlineMsg({ type: "success", text: t("admin.deadlineReset") });
-    } catch (err) {
-      logError(err);
-      setDeadlineMsg({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setSavingDeadline(false); }
-  };
-
-  /* ── Edit formation ── */
   const startEdit = (participant) => {
     const pilots = (participant.championshipPiloti || []).map(
       (v) => findOptionOrCreate(driverOptions, v, getDriverLogo)
@@ -174,349 +54,182 @@ export default function ChampionshipManager({ participants, loading, onDataChang
       pilots: [pilots[0] || null, pilots[1] || null, pilots[2] || null],
       constructors: [constructors[0] || null, constructors[1] || null, constructors[2] || null],
     });
-    setEditingId(participant.id);
-    setFormationsMsg(null);
-    setShowEditModal(true);
+    setFormError(null);
+    setStep("form");
+    setEditing(participant);
   };
+  const closeSheet = () => setEditing(null);
 
   const requestSaveFormation = () => {
     if (editForm.pilots.some((p) => !p) || editForm.constructors.some((c) => !c)) {
-      setFormationsMsg({ type: "warning", text: t("errors.incompleteForm") });
+      setFormError(t("errors.incompleteForm"));
       return;
     }
-    setShowSaveFormationConfirm(true);
+    setFormError(null);
+    setStep("save");
   };
 
   const handleSaveEdit = async () => {
-    setShowSaveFormationConfirm(false);
-    setSavingEdit(true); setFormationsMsg(null);
-    try {
-      await updateDoc(doc(db, "ranking", editingId), {
+    const result = await run("save", async () => {
+      await updateDoc(doc(db, "ranking", editing.id), {
         championshipPiloti: editForm.pilots.map((p) => p.value),
         championshipCostruttori: editForm.constructors.map((c) => c.value),
       });
-      setFormationsMsg({ type: "success", text: t("admin.formationUpdated") });
-      setShowEditModal(false);
-      setEditingId(null);
-      onDataChange();
-    } catch (err) {
-      logError(err);
-      setFormationsMsg({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setSavingEdit(false); }
-  };
-
-  /* ── Delete formation ── */
-  const openDeleteConfirm = (participant) => {
-    setDeletingParticipant(participant);
-    setShowDeleteConfirm(true);
+    }, { success: t("admin.formationUpdated") });
+    if (!result.ok) return;
+    closeSheet();
+    onDataChange();
   };
 
   const handleDelete = async () => {
-    if (!deletingParticipant) return;
-    setDeletingId(deletingParticipant.id);
-    setFormationsMsg(null);
-    try {
-      await updateDoc(doc(db, "ranking", deletingParticipant.id), {
+    const result = await run("delete", async () => {
+      await updateDoc(doc(db, "ranking", editing.id), {
         championshipPiloti: deleteField(),
         championshipCostruttori: deleteField(),
       });
-      setFormationsMsg({ type: "success", text: t("admin.formationDeleted") });
-      setShowDeleteConfirm(false);
-      setDeletingParticipant(null);
-      onDataChange();
-    } catch (err) {
-      logError(err);
-      setFormationsMsg({ type: "danger", text: `${t("common.error")}: ${err.message}` });
-    } finally { setDeletingId(null); }
+    }, { success: t("admin.formationDeleted") });
+    if (!result.ok) return;
+    closeSheet();
+    onDataChange();
   };
 
-  /* ── Derived data ── */
-  const hasFormation = (p) =>
-    Array.isArray(p.championshipPiloti) && p.championshipPiloti.length === 3
-    && Array.isArray(p.championshipCostruttori) && p.championshipCostruttori.length === 3;
-  const formationsCount = participants.filter(hasFormation).length;
-  const effectiveDeadlineMs = deadlineOverride ? deadlineOverride.toDate().getTime() : deadlineAutoMs;
-  const isOpen = effectiveDeadlineMs ? Date.now() < effectiveDeadlineMs : true;
-
-  const editingParticipantName = participants.find((p) => p.id === editingId)?.name;
-
-  if (loading) {
+  if (loading && !participants.length) {
     return <div className="text-center py-5"><LogoLoader /></div>;
   }
 
+  const formationsCount = participants.filter(hasFormation).length;
+  const has = editing ? hasFormation(editing) : false;
+
+  const renderSelect = (kind, i) => {
+    const isDriver = kind === "pilots";
+    const options = isDriver ? driverOptions : constructorOptions;
+    const label = t(isDriver ? `championshipForm.driver${i + 1}` : `championshipForm.constructor${i + 1}`);
+    return (
+      <Form.Group key={`${kind}${i}`} className="mb-2">
+        <Form.Label className="admin-label">{label}<span aria-hidden="true"> *</span></Form.Label>
+        <Select
+          options={options.filter((o) => !editForm[kind].some((sel, idx) => sel?.value === o.value && idx !== i))}
+          value={editForm[kind][i]}
+          onChange={(sel) => {
+            const next = [...editForm[kind]]; next[i] = sel;
+            setEditForm((f) => ({ ...f, [kind]: next }));
+          }}
+          classNamePrefix="react-select"
+          placeholder={t("common.select")}
+          menuPortalTarget={document.body}
+          menuPosition="fixed"
+          aria-label={label}
+        />
+      </Form.Group>
+    );
+  };
+
+  const names = (list) => list.map((o) => o?.label).filter(Boolean).join(" · ");
+
   return (
     <>
-      {/* ── DEADLINE SECTION ── */}
-      <div className="mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)" }}>
-            {t("admin.championshipDeadline")}
-          </h6>
-          <Badge bg={isOpen ? "success" : "danger"} style={{ fontSize: "0.7rem" }}>
-            {isOpen ? t("formations.open") : t("formations.closed")}
-          </Badge>
-        </div>
+      <SectionTitle
+        action={
+          <StatusPill
+            tone="neutral"
+            label={`${formationsCount}/${participants.length}`}
+            ariaLabel={t("adminHub.lineupsCount", { count: formationsCount, total: participants.length })}
+          />
+        }
+      >
+        {t("admin.manageChampionshipFormations")}
+      </SectionTitle>
 
-        <div className="admin-box">
-          {deadlineMsg && (
-            <Alert variant={deadlineMsg.type} dismissible onClose={() => setDeadlineMsg(null)} className="py-2 mb-2">
-              {deadlineMsg.text}
-            </Alert>
-          )}
+      {participants.length === 0 ? (
+        <AdminNote>{t("admin.noChampionshipFormations")}</AdminNote>
+      ) : (
+        <AdminList label={t("admin.manageChampionshipFormations")}>
+          {participants.map((p) => {
+            const ok = hasFormation(p);
+            return (
+              <AdminRow
+                key={p.id}
+                title={p.name}
+                onClick={() => startEdit(p)}
+                chevron
+                meta={
+                  ok ? (
+                    <>
+                      <span className="admin-row-sub">{p.championshipPiloti.join(" · ")}</span>
+                      <span className="admin-row-sub">{p.championshipCostruttori.join(" · ")}</span>
+                    </>
+                  ) : (
+                    <StatusDot tone="neutral" label={t("status.missed")} />
+                  )
+                }
+                trailing={ok && p.championshipPts ? <Delta value={p.championshipPts} suffix=" pt" /> : null}
+              />
+            );
+          })}
+        </AdminList>
+      )}
 
-          {loadingDeadline ? (
-            <div className="text-center py-3"><LogoLoader /></div>
-          ) : (
-            <>
-              <div className="d-flex flex-wrap align-items-center gap-2 mb-3" style={{ fontSize: "0.85rem" }}>
-                <span className="fw-semibold">{t("admin.deadlineCurrentLabel")}:</span>
-                <span className="fw-bold">
-                  {formatDate(effectiveDeadlineMs, dateLocale, timezone)}
-                </span>
-                <span className="admin-meta mt-0">
-                  {deadlineOverride ? t("admin.deadlineOverrideActive") : t("admin.deadlineAutoCalculated")}
-                </span>
-              </div>
-
-              {deadlineAutoMs && deadlineOverride && (
-                <p className="small text-muted mb-3" style={{ fontSize: "0.75rem" }}>
-                  {t("admin.deadlineAutoCalculated")}: {formatDate(deadlineAutoMs, dateLocale, timezone)}
-                </p>
-              )}
-
-              <Disclosure title={t("admin.editDeadline")} className="mb-0">
-              <Form onSubmit={(e) => { e.preventDefault(); setShowSaveDeadlineConfirm(true); }}>
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <Form.Control
-                    type="datetime-local" size="sm"
-                    value={deadlineInput}
-                    onChange={(e) => setDeadlineInput(e.target.value)}
-                    style={{ maxWidth: 220 }}
-                  />
-                  <Button variant="danger" type="submit" disabled={savingDeadline || !deadlineInput} size="sm">
-                    {savingDeadline ? <LogoLoader size="sm" /> : t("common.save")}
-                  </Button>
-                  {deadlineOverride && (
-                    <Button
-                      variant="outline-secondary"
-                      size="sm"
-                      disabled={savingDeadline}
-                      onClick={() => setShowResetDeadlineConfirm(true)}
-                    >
-                      {t("admin.resetDeadline")}
-                    </Button>
-                  )}
-                </div>
-              </Form>
-              </Disclosure>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* ── FORMATIONS SECTION ── */}
-      <div>
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)" }}>
-            {t("admin.manageChampionshipFormations")}
-          </h6>
-          <Badge bg="secondary" style={{ fontSize: "0.7rem" }}>
-            {formationsCount}/{participants.length}
-          </Badge>
-        </div>
-
-        {formationsMsg && (
-          <Alert variant={formationsMsg.type} dismissible onClose={() => setFormationsMsg(null)} className="py-2 mb-2">
-            {formationsMsg.text}
-          </Alert>
+      {/* Picks sheet: form → confirm save / confirm delete (L2) */}
+      <AdminSheet
+        show={Boolean(editing)}
+        onHide={closeSheet}
+        busy={Boolean(busy)}
+        title={has ? t("admin.editFormationTitle") : t("admin.addFormation")}
+        subtitle={editing?.name}
+        footer={step === "form" ? (
+          <div className="admin-actions">
+            {formError && <p className="admin-form-error" role="alert">{formError}</p>}
+            <BusyButton className="w-100" onClick={requestSaveFormation}>{t("common.save")}</BusyButton>
+            {has && (
+              <BusyButton danger className="w-100" onClick={() => setStep("delete")}>
+                {t("adminHub.deletePicks")}
+              </BusyButton>
+            )}
+          </div>
+        ) : null}
+      >
+        {editing && step === "form" && (
+          <>
+            <div className="admin-label">{t("history.topDrivers")}</div>
+            {[0, 1, 2].map((i) => renderSelect("pilots", i))}
+            <div className="admin-label mt-3">{t("history.topConstructors")}</div>
+            {[0, 1, 2].map((i) => renderSelect("constructors", i))}
+          </>
         )}
 
-        {participants.length === 0 ? (
-          <div className="admin-empty">
-            <p className="mb-0 small">{t("admin.noChampionshipFormations")}</p>
-          </div>
-        ) : (
-          <ListGroup variant="flush" className="admin-list">
-            {participants.map((p) => {
-              const has = hasFormation(p);
-              return (
-                <ListGroup.Item
-                  key={p.id}
-                  className="px-3 py-2"
-                 
-                >
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <span className="fw-semibold">{p.name}</span>
-                      <div className="d-flex align-items-center gap-2 mt-1">
-                        {has ? (
-                          <span className="admin-status is-on">{t("admin.submitted")}</span>
-                        ) : (
-                          <span className="admin-status">{t("admin.notSubmitted")}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="d-flex gap-1 flex-shrink-0">
-                      <Button
-                        variant="outline-secondary"
-                        size="sm"
-                        className="py-0 px-2"
-                        onClick={() => startEdit(p)}
-                        style={{ fontSize: "0.75rem" }}
-                      >
-                        {has ? t("common.edit") : "+ " + t("common.add")}
-                      </Button>
-                      {has && (
-                        <Button variant="outline-danger" size="sm" className="py-0 px-2" onClick={() => openDeleteConfirm(p)}
-                          disabled={deletingId === p.id} style={{ fontSize: "0.75rem" }}>
-                          {deletingId === p.id ? <LogoLoader size="sm" /> : t("common.delete")}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </ListGroup.Item>
-              );
-            })}
-          </ListGroup>
+        {editing && step === "save" && (
+          <ConfirmStep
+            title={editing.name}
+            summary={
+              <SummaryList items={[
+                [t("history.topDrivers"), names(editForm.pilots)],
+                [t("history.topConstructors"), names(editForm.constructors)],
+              ]} />
+            }
+            verb={t("adminHub.savePicksOf", { name: editing.name })}
+            busy={busy === "save"}
+            onConfirm={handleSaveEdit}
+            onBack={() => setStep("form")}
+          />
         )}
-      </div>
 
-      {/* ── Edit Formation Modal ── */}
-      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-6">
-            {t("admin.editFormationTitle")}
-            <small className="text-muted ms-2">— {editingParticipantName}</small>
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {formationsMsg && (
-            <Alert variant={formationsMsg.type} dismissible onClose={() => setFormationsMsg(null)} className="py-2">
-              {formationsMsg.text}
-            </Alert>
-          )}
-
-          <p className="small fw-bold mb-2">{t("history.topDrivers")}</p>
-          {[0, 1, 2].map((i) => (
-            <Form.Group key={`d${i}`} className="mb-2">
-              <Form.Label className="small mb-1">{t(`championshipForm.driver${i + 1}`)} <span className="text-danger">*</span></Form.Label>
-              <Select
-                options={driverOptions.filter(
-                  (o) => !editForm.pilots.some((sel, idx) => sel?.value === o.value && idx !== i)
-                )}
-                value={editForm.pilots[i]}
-                onChange={(sel) => {
-                  const next = [...editForm.pilots]; next[i] = sel;
-                  setEditForm((f) => ({ ...f, pilots: next }));
-                }}
-                styles={selectStyles}
-                placeholder={t("common.select")}
-                menuPortalTarget={document.body}
-                menuPosition="fixed"
-              />
-            </Form.Group>
-          ))}
-
-          <hr />
-          <p className="small fw-bold mb-2">{t("history.topConstructors")}</p>
-          {[0, 1, 2].map((i) => (
-            <Form.Group key={`c${i}`} className="mb-2">
-              <Form.Label className="small mb-1">{t(`championshipForm.constructor${i + 1}`)} <span className="text-danger">*</span></Form.Label>
-              <Select
-                options={constructorOptions.filter(
-                  (o) => !editForm.constructors.some((sel, idx) => sel?.value === o.value && idx !== i)
-                )}
-                value={editForm.constructors[i]}
-                onChange={(sel) => {
-                  const next = [...editForm.constructors]; next[i] = sel;
-                  setEditForm((f) => ({ ...f, constructors: next }));
-                }}
-                styles={selectStyles}
-                placeholder={t("common.select")}
-                menuPortalTarget={document.body}
-                menuPosition="fixed"
-              />
-            </Form.Group>
-          ))}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => setShowEditModal(false)} disabled={savingEdit}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="danger" size="sm" onClick={requestSaveFormation} disabled={savingEdit}>
-            {savingEdit ? <LogoLoader size="sm" /> : t("common.save")}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      {/* ── Save Formation Confirmation Modal ── */}
-      <Modal show={showSaveFormationConfirm} onHide={() => setShowSaveFormationConfirm(false)} centered size="sm">
-        <Modal.Body className="text-center py-4">
-          <p className="fw-semibold mb-1">{t("admin.confirmSaveFormation") || "Conferma salvataggio"}</p>
-          <p className="fw-bold mb-3">{editingParticipantName}</p>
-          <div className="d-flex gap-2 justify-content-center">
-            <Button variant="secondary" size="sm" onClick={() => setShowSaveFormationConfirm(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleSaveEdit}>
-              {t("common.confirm") || t("common.save")}
-            </Button>
-          </div>
-        </Modal.Body>
-      </Modal>
-
-      {/* ── Delete Confirmation Modal ── */}
-      <Modal show={showDeleteConfirm} onHide={() => setShowDeleteConfirm(false)} centered size="sm">
-        <Modal.Body className="text-center py-4">
-          <p className="fw-semibold mb-1">{t("admin.confirmDeleteFormation")}</p>
-          <p className="fw-bold mb-3">{deletingParticipant?.name}</p>
-          <div className="d-flex gap-2 justify-content-center">
-            <Button variant="secondary" size="sm" onClick={() => setShowDeleteConfirm(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleDelete} disabled={deletingId}>
-              {deletingId ? <LogoLoader size="sm" /> : t("common.delete")}
-            </Button>
-          </div>
-        </Modal.Body>
-      </Modal>
-
-      {/* ── Save Deadline Confirmation Modal ── */}
-      <Modal show={showSaveDeadlineConfirm} onHide={() => setShowSaveDeadlineConfirm(false)} centered size="sm">
-        <Modal.Body className="text-center py-4">
-          <p className="fw-semibold mb-1">{t("admin.confirmSaveDeadline") || "Conferma salvataggio scadenza"}</p>
-          <p className="fw-bold mb-3">{deadlineInput ? new Date(deadlineInput).toLocaleString(dateLocale, { timeZone: timezone }) : ""}</p>
-          <div className="d-flex gap-2 justify-content-center">
-            <Button variant="secondary" size="sm" onClick={() => setShowSaveDeadlineConfirm(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleSaveDeadline}>
-              {t("common.confirm") || t("common.save")}
-            </Button>
-          </div>
-        </Modal.Body>
-      </Modal>
-
-      {/* ── Reset Deadline Confirmation Modal ── */}
-      <Modal show={showResetDeadlineConfirm} onHide={() => setShowResetDeadlineConfirm(false)} centered size="sm">
-        <Modal.Body className="text-center py-4">
-          <p className="fw-semibold mb-1">{t("admin.confirmResetDeadline") || "Conferma reset scadenza"}</p>
-          <div className="d-flex gap-2 justify-content-center">
-            <Button variant="secondary" size="sm" onClick={() => setShowResetDeadlineConfirm(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleResetDeadline}>
-              {t("common.confirm") || t("admin.resetDeadline")}
-            </Button>
-          </div>
-        </Modal.Body>
-      </Modal>
+        {editing && step === "delete" && (
+          <ConfirmStep
+            title={t("adminHub.deletePicks")}
+            summary={<p>{t("admin.confirmDeleteFormation")} {editing.name}?</p>}
+            verb={t("adminHub.deletePicksOf", { name: editing.name })}
+            busy={busy === "delete"}
+            onConfirm={handleDelete}
+            onBack={() => setStep("form")}
+          />
+        )}
+      </AdminSheet>
     </>
   );
 }
 
 ChampionshipManager.propTypes = {
   participants: PropTypes.arrayOf(PropTypes.object).isRequired,
-  loading: PropTypes.bool.isRequired,
+  loading: PropTypes.bool,
   onDataChange: PropTypes.func.isRequired,
 };

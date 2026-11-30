@@ -1,13 +1,14 @@
 /**
  * @file RacePhotoEditor.jsx
- * @description Admin › Calendar › edit race: set, change or remove the photo shown
- * behind the next race card. Changes are saved right away (racePhotos/{raceId}),
- * independently of the race form.
+ * @description Admin › Calendario › race sheet › Foto della gara (its own step):
+ * set, change or remove the photo shown behind the next race card. Changes are
+ * saved right away (racePhotos/{raceId}), independently of the race form (L1:
+ * no confirmation, toast). «Rimuovi foto» only for a custom photo.
  */
 
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Form } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import { useLanguage } from "../../hooks/useLanguage";
 import { raceImage } from "../../data/raceImages";
 import {
@@ -19,22 +20,25 @@ import {
   resolveRacePhoto,
   saveCustomRacePhoto,
 } from "../../services/racePhotoService";
-import { error } from "../../utils/logger";
 import LogoLoader from "../../components/LogoLoader";
+import { StatusPill } from "../../components/status";
+import { BusyButton } from "./ui/AdminUi";
+import { notifyError, useAdminAction } from "./ui/feedback";
+import { error } from "../../utils/logger";
 
 export default function RacePhotoEditor({ race }) {
   const { t } = useLanguage();
   const fileRef = useRef(null);
   const [override, setOverride] = useState(undefined); // undefined while loading
   const [draft, setDraft] = useState(null); // { dataUrl, pos } being edited
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
+  const { busy: busyKey, run: runAction } = useAdminAction();
+  const [reading, setReading] = useState(false);
+  const busy = Boolean(busyKey) || reading;
 
   useEffect(() => {
     let active = true;
     setOverride(undefined);
     setDraft(null);
-    setMessage(null);
     getRacePhoto(race.id)
       .then((o) => { if (active) setOverride(o); })
       .catch((err) => {
@@ -49,37 +53,24 @@ export default function RacePhotoEditor({ race }) {
   const shown = draft ? { src: draft.dataUrl, pos: draft.pos } : resolveRacePhoto(race, override);
 
   const run = async (action, okText) => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const next = await action();
-      setOverride(next);
-      setDraft(null);
-      setMessage({ ok: true, text: okText });
-    } catch (err) {
-      error(err);
-      setMessage({ ok: false, text: `${t("common.error")}: ${err.message}` });
-    } finally {
-      setBusy(false);
-    }
+    const result = await runAction("photo", action, { success: okText });
+    if (!result.ok) return;
+    setOverride(result.value);
+    setDraft(null);
   };
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setBusy(true);
-    setMessage(null);
+    setReading(true);
     try {
       const dataUrl = await compressRacePhoto(file);
       setDraft({ dataUrl, pos: "center" });
     } catch (err) {
-      setMessage({
-        ok: false,
-        text: err.message === "too-large" ? t("admin.racePhotoTooLarge") : t("admin.racePhotoInvalid"),
-      });
+      notifyError(err.message === "too-large" ? t("admin.racePhotoTooLarge") : t("admin.racePhotoInvalid"));
     } finally {
-      setBusy(false);
+      setReading(false);
     }
   };
 
@@ -109,9 +100,8 @@ export default function RacePhotoEditor({ race }) {
 
   return (
     <div className="race-photo-editor">
-      <div className="d-flex align-items-baseline justify-content-between mb-1">
-        <span className="small fw-semibold">{t("admin.racePhoto")}</span>
-        <span className="race-photo-status">{override === undefined ? "…" : statusLabel}</span>
+      <div className="admin-pills mb-2">
+        {override === undefined ? <span className="admin-row-sub">…</span> : <StatusPill tone="neutral" label={statusLabel} />}
       </div>
 
       <div
@@ -129,14 +119,15 @@ export default function RacePhotoEditor({ race }) {
 
       {draft ? (
         <div className="race-photo-draft">
-          <Form.Group className="mb-2">
-            <Form.Label className="small mb-1">{t("admin.racePhotoPosition")}</Form.Label>
-            <div className="fx-segmented is-small m-0" role="tablist">
+          <Form.Group className="mb-3">
+            <Form.Label className="admin-label">{t("admin.racePhotoPosition")}</Form.Label>
+            <div className="fx-segmented m-0" role="group" aria-label={t("admin.racePhotoPosition")}>
               {PHOTO_POSITIONS.map((p) => (
                 <button
                   key={p}
                   type="button"
                   className={`fx-segment${draft.pos === p ? " is-active" : ""}`}
+                  aria-pressed={draft.pos === p}
                   onClick={() => setDraft({ ...draft, pos: p })}
                 >
                   {t(`admin.racePhotoPos_${p}`)}
@@ -144,45 +135,42 @@ export default function RacePhotoEditor({ race }) {
               ))}
             </div>
           </Form.Group>
-          <div className="d-flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setDraft(null)} disabled={busy}>
-              {t("common.cancel")}
-            </Button>
-            <Button size="sm" variant="danger" className="flex-grow-1" onClick={save} disabled={busy}>
+          <div className="admin-actions">
+            <BusyButton className="w-100" onClick={save} busy={busyKey === "photo"} disabled={busy}>
               {t("admin.racePhotoSave")}
-            </Button>
+            </BusyButton>
+            <BusyButton variant="outline-secondary" className="w-100" onClick={() => setDraft(null)} disabled={busy}>
+              {t("common.cancel")}
+            </BusyButton>
           </div>
         </div>
       ) : (
-        <div className="race-photo-actions">
-          <Button size="sm" variant="outline-secondary" onClick={() => fileRef.current?.click()} disabled={busy || override === undefined}>
+        <div className="admin-actions">
+          <BusyButton variant="outline-secondary" className="w-100" onClick={() => fileRef.current?.click()} disabled={busy || override === undefined}>
             {mode === "custom" ? t("admin.racePhotoChange") : t("admin.racePhotoUpload")}
-          </Button>
+          </BusyButton>
           {mode === "custom" && (
-            <Button
-              size="sm"
+            <BusyButton
               variant="outline-secondary"
+              className="w-100"
               onClick={() => setDraft({ dataUrl: override.dataUrl, pos: override.pos || "center" })}
               disabled={busy}
             >
               {t("admin.racePhotoEdit")}
-            </Button>
+            </BusyButton>
           )}
           {mode !== "default" && hasDefault && (
-            <Button size="sm" variant="outline-secondary" onClick={reset} disabled={busy}>
+            <BusyButton variant="outline-secondary" className="w-100" onClick={reset} disabled={busy}>
               {t("admin.racePhotoReset")}
-            </Button>
+            </BusyButton>
           )}
-          {mode !== "none" && (
-            <Button size="sm" variant="outline-danger" onClick={remove} disabled={busy}>
+          {/* Hidden while the default photo is in use (removing it there is rarely wanted) */}
+          {mode === "custom" && (
+            <BusyButton danger className="w-100" onClick={remove} disabled={busy}>
               {t("admin.racePhotoRemove")}
-            </Button>
+            </BusyButton>
           )}
         </div>
-      )}
-
-      {message && (
-        <div className={`race-photo-msg${message.ok ? " is-ok" : " is-error"}`}>{message.text}</div>
       )}
       <div className="race-photo-hint">{t("admin.racePhotoHint")}</div>
     </div>
