@@ -1,0 +1,209 @@
+/* Leaderboard as a list (not a <table>): rows are real boxes, so they can glide
+   to a new place with transforms (WebKit doesn't animate transforms on <tr>). */
+
+.leaderboard-card .fx-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lb {
+  min-width: 300px;
+  --lb-cols: 26px minmax(0, 1fr) 42px 40px 24px 30px;
+}
+
+.lb-head,
+.lb-row {
+  display: grid;
+  grid-template-columns: var(--lb-cols);
+  align-items: center;
+}
+
+.lb-head {
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.lb-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-item {
+  position: relative;
+}
+
+.lb-item + .lb-item {
+  border-top: 1px solid var(--border-color);
+}
+
+.leaderboard-card a.lb-row,
+[data-theme="dark"] .leaderboard-card a.lb-row {
+  color: var(--text-primary);
+}
+
+.lb-row {
+  position: relative;
+  padding: 10px 0.25rem;
+  text-decoration: none;
+  font-size: 0.85rem;
+  transition: background-color 0.15s ease;
+}
+
+.leaderboard-card a.lb-row:hover,
+.leaderboard-card a.lb-row:focus-visible {
+  background-color: var(--bg-secondary);
+}
+
+[data-theme="dark"] .leaderboard-card a.lb-row:hover,
+[data-theme="dark"] .leaderboard-card a.lb-row:focus-visible {
+  background-color: var(--bg-tertiary);
+}
+
+.lb-row:hover .lb-name .text-truncate {
+  color: var(--accent-red);
+  text-decoration: underline;
+}
+
+.lb-row.is-top {
+  font-weight: 700;
+}
+
+/* Your own row */
+.lb-row.is-me::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--accent-red);
+}
+
+.lb-pos,
+.lb-pts,
+.lb-gap,
+.lb-jolly,
+.lb-change {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-pos {
+  font-size: 0.85rem;
+}
+
+.lb-name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+.lb-row .lb-pts {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.lb-row .lb-gap {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.lb-row .lb-jolly {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.lb-row .lb-jolly.has-jolly {
+  color: var(--score-positive);
+}
+
+.lb-change-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.lb-change-badge small {
+  font-size: 0.6rem;
+}
+
+.lb-change-badge.is-up { color: var(--score-positive); }
+.lb-change-badge.is-down { color: var(--score-negative); }
+.lb-change-badge.is-same { color: var(--text-secondary); }
+
+/* ---------- Reveal after a new calculation ---------- */
+.lb-updated {
+  margin-left: auto;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #fff;
+  background-color: var(--accent-red);
+  /* fx-moment-pop: moments.css */
+  animation: fx-moment-pop 0.45s var(--ease-spring) both, fx-lb-chip-out 0.4s ease 2.2s forwards;
+}
+
+@keyframes fx-lb-chip-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Movers flash green / red; the arrows pop in once the rows have settled */
+.lb-row.is-climb::after,
+.lb-row.is-drop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: fx-lb-flash 1.6s ease 0.35s;
+}
+
+.lb-row.is-climb::after {
+  background: linear-gradient(90deg, rgba(25, 135, 84, 0.22), rgba(25, 135, 84, 0));
+}
+
+.lb-row.is-drop::after {
+  background: linear-gradient(90deg, rgba(220, 53, 69, 0.16), rgba(220, 53, 69, 0));
+}
+
+@keyframes fx-lb-flash {
+  30% {
+    opacity: 1;
+  }
+}
+
+.lb.is-revealing .lb-change-badge {
+  animation: fx-lb-badge 0.5s var(--ease-spring) 0.9s backwards;
+}
+
+@keyframes fx-lb-badge {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-updated,
+  .lb-row.is-climb::after,
+  .lb-row.is-drop::after,
+  .lb.is-revealing .lb-change-badge {
+    animation: none;
+  }
+}

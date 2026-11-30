@@ -4,7 +4,7 @@
  * Main formation management for races and sprints with late submission handling
  */
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Container, Row, Col, Form, Button, Alert, Table, Modal } from "react-bootstrap";
 import {
   collection,
@@ -38,7 +38,7 @@ import "../styles/cards.css";
 import "../styles/lineup.css";
 import LogoLoader from "../components/LogoLoader";
 import { peek, put, subscribe, watchRanking, submissionKey } from "../services/warmup";
-import { useToast } from "../hooks/useToast";
+import { LineupLockedIn } from "../components/Celebration";
 
 // On touch screens the driver pickers don't open the keyboard (it would cover the list)
 const COARSE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -86,7 +86,6 @@ export default function FormationApp() {
   const { t, currentLanguage } = useLanguage();
   const { timezone } = useTimezone();
   const { user } = useAuth();
-  const toast = useToast();
   // Only selectable drivers (reserves can't be picked in formations)
   const { selectableDrivers, getDriverTeam, getTeamLogo, getDriverLogo } = useF1Data();
   const driverOpts = useMemo(
@@ -108,6 +107,9 @@ export default function FormationApp() {
   const [busy, setBusy] = useState(() => !peek("races"));
   const [permError, setPermError] = useState(false);
   const [flash, setFlash] = useState(null);
+  // "Lineup locked in" moment after a successful save: { picks, mode, isLate, raceName }
+  const [lockedIn, setLockedIn] = useState(null);
+  const closeLockedIn = useCallback(() => setLockedIn(null), []);
   const [inlineError, setInlineError] = useState(/** @type {Array<{it:string,en:string}>|null} */ (null));
   const [touched, setTouched] = useState(false); // For visual feedback
 
@@ -539,8 +541,12 @@ export default function FormationApp() {
       setCurrentLateMode(null);
       setTouched(false);
       setIsEditMode(true); // the next save is an edit
-      // The confirmation is a toast: visible wherever the page is scrolled
-      toast.success(isLate ? `${t("success.formationSaved")} ${t("formations.latePenalty")}` : t("success.formationSaved"));
+      // The save is done: the "locked in" moment only celebrates it (it covers
+      // the page wherever it is scrolled, and closes by itself or on tap)
+      const picks = mode === "main"
+        ? [form.P1?.value, form.P2?.value, form.P3?.value]
+        : [form.sprintP1?.value, form.sprintP2?.value, form.sprintP3?.value];
+      setLockedIn({ picks, mode, isLate, raceName: race?.name || "" });
     } catch (err) {
       error(err);
       setFlash({ type: "danger", msg: `❌ ${t("common.error")}: ${err.message}` });
@@ -802,6 +808,15 @@ export default function FormationApp() {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      <LineupLockedIn
+        open={lockedIn != null}
+        picks={lockedIn?.picks}
+        title={lockedIn?.mode === "sprint" ? t("motion.sprintLockedIn") : t("motion.lockedIn")}
+        subtitle={[lockedIn?.raceName, lockedIn?.isLate && `${t("motion.lateNote")} · ${t("formations.latePenalty")}`].filter(Boolean).join(" · ")}
+        hint={t("motion.tapToClose")}
+        onClose={closeLockedIn}
+      />
     </div>
   );
 

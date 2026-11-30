@@ -159,6 +159,84 @@ html[data-scrolled="true"] .navbar-modern {
   animation: fx-slide-up 0.55s var(--ease-slide) backwards;
 }
 
+/* ---------- Section transitions (View Transitions API, see utils/viewTransition.js) ---------- */
+/* Only the page content is captured: top bar and tab bar stay put instead of cross-fading */
+.fx-page {
+  view-transition-name: page;
+}
+
+/* The race weekend hero is the landing spot of the race card/row that opened it */
+.race-page .race-hero {
+  view-transition-name: race-hero;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(page) {
+  animation-duration: 0.42s;
+}
+
+::view-transition-old(page) {
+  animation: fx-vt-out-deeper 0.24s var(--ease-out) both;
+}
+
+::view-transition-new(page) {
+  animation: fx-slide-up 0.42s var(--ease-slide) 0.06s both;
+}
+
+html[data-nav-dir="forward"]::view-transition-old(page) {
+  animation: fx-vt-out-left 0.36s var(--ease-slide) both;
+}
+
+html[data-nav-dir="forward"]::view-transition-new(page) {
+  animation: fx-slide-right 0.42s var(--ease-slide) both;
+}
+
+html[data-nav-dir="back"]::view-transition-old(page) {
+  animation: fx-vt-out-right 0.36s var(--ease-slide) both;
+}
+
+html[data-nav-dir="back"]::view-transition-new(page) {
+  animation: fx-slide-left 0.42s var(--ease-slide) both;
+}
+
+/* Shared element: the card grows into the hero (default group morph), contents cross-fade */
+::view-transition-group(race-hero) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-slide);
+}
+
+::view-transition-old(race-hero),
+::view-transition-new(race-hero) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+@keyframes fx-vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+
+@keyframes fx-vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes fx-vt-out-deeper {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 /* Segmented panes (Tab.Pane) slide in when switched */
 .tab-content > .tab-pane.active {
   animation: fx-slide-up 0.4s var(--ease-out) backwards;
@@ -507,6 +585,12 @@ a.fx-card:active,
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   .fx-page.is-entering,
   .tab-content > .tab-pane.active,
   .alert,
