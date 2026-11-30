@@ -29,13 +29,19 @@ import {
 } from "../../services/seasonArchive";
 
 /**
- * Emulator only: smaller batches (`?chunk=20`) so an interruption and resume
- * can be tested on a small dataset. Ignored in production.
+ * Emulator only: smaller batches (`?chunk=20`) and a pause after each batch
+ * (`?slow=500`, ms) so an interruption and resume can be tested on a small
+ * dataset. Ignored in production.
  */
-const testChunk = () => {
+const testParam = (name) => {
   if (import.meta.env.VITE_USE_EMULATORS !== "true") return undefined;
-  const n = Number(new URLSearchParams(window.location.search).get("chunk"));
+  const n = Number(new URLSearchParams(window.location.search).get(name));
   return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+const testChunk = () => testParam("chunk");
+const testPause = () => {
+  const ms = testParam("slow");
+  return ms ? new Promise((r) => setTimeout(r, ms)) : null;
 };
 
 /** Step header with number and state */
@@ -188,7 +194,7 @@ export default function NewSeason({ onDataChange, onNavigate }) {
     ? Object.fromEntries(Object.entries(copyResult.report).map(([g, r]) => [g, r.archive]))
     : pre.meta?.manifest ? Object.fromEntries(Object.entries(pre.meta.manifest).map(([g, m]) => [g, m.count])) : null;
   const confirmWord = `${t("seasons.confirmWord")} ${next}`;
-  const onProgress = (p) => setProgress(p);
+  const onProgress = (p) => { setProgress(p); return testPause(); };
 
   const handleCopy = async () => {
     setBusy("copy"); setMessage(null); setProgress(null); setCopyResult(null);

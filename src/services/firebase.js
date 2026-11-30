@@ -37,7 +37,10 @@ export const storage = getStorage(app);
 
 // Local development against the emulators (see scripts/seed-emulator.mjs)
 if (import.meta.env.VITE_USE_EMULATORS === "true") {
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
-  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  // Optional ports, to run a second emulator next to the default one
+  const firestorePort = Number(import.meta.env.VITE_EMULATOR_FIRESTORE_PORT) || 8080;
+  const authPort = Number(import.meta.env.VITE_EMULATOR_AUTH_PORT) || 9099;
+  connectFirestoreEmulator(db, "127.0.0.1", firestorePort);
+  connectAuthEmulator(auth, `http://127.0.0.1:${authPort}`, { disableWarnings: true });
 }
 
