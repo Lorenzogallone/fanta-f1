@@ -101,7 +101,7 @@ service cloud.firestore {
         && d.get('pointsByRace', {}) is map
         && d.get('pointsByRace', {}).size() == 0
         && d.get('usedLateSubmission', false) == false
-        // jolly ledger / bonus fields are never set by the player at creation
+        // (Phase 3) jolly ledger / bonus fields are never set by the player at creation
         // (a forged jolly2Races would allow free double jokers and refunds)
         && !d.keys().hasAny(['jolly2Races', 'championshipJollyAwarded', 'jollyRaceId']);
     }

@@ -874,6 +874,8 @@ export const it = {
     copyMismatch: "La verifica non torna: i dati live non sono stati toccati. Controlla l'elenco e ripeti la copia.",
     copyLocked: "Lo svuotamento è già iniziato: la copia è bloccata, l'archivio viene solo verificato.",
     onlyInArchive: "{{n}} documenti sono solo nell'archivio (cancellati dai dati live dopo la copia): restano archiviati, nessun dato perso.",
+    nothingToArchive: "Nessuna gara nella stagione {{year}}: non c'è niente da archiviare. Carica prima il calendario.",
+    deadlineOpen: "Svuotamento rifiutato: ci sono gare con la scadenza formazioni ancora aperta. Nessun dato è stato toccato.",
     resumeHint: "Una copia precedente si è interrotta: ripetila, scrive solo i documenti mancanti o diversi.",
     colCollection: "Collezione",
     colLive: "Live",

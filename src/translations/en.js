@@ -874,6 +874,8 @@ export const en = {
     copyMismatch: "Verification failed: live data was not touched. Check the list and repeat the copy.",
     copyLocked: "Clearing has started: copying is locked, the archive is only verified.",
     onlyInArchive: "{{n}} documents are only in the archive (deleted from live data after the copy): they stay archived, no data lost.",
+    nothingToArchive: "No races in season {{year}}: there is nothing to archive. Load the calendar first.",
+    deadlineOpen: "Clearing refused: some races still have an open lineup deadline. No data was touched.",
     resumeHint: "A previous copy stopped: repeat it, it writes only missing or different documents.",
     colCollection: "Collection",
     colLive: "Live",

@@ -29,7 +29,7 @@ const pickList = (obj, keys) => {
 
 /** Text of a standings/prize entry whatever its exact shape */
 const entryName = (e) =>
-  typeof e === "string" ? e : e?.name || e?.driver || e?.team || e?.constructor || e?.label || e?.title || e?.description || "—";
+  typeof e === "string" ? e : e?.name || e?.driver || e?.team || e?.label || e?.title || e?.description || "—";
 
 /** Compact list: position · name · points */
 function RankList({ title, rows }) {
@@ -127,18 +127,23 @@ export default function PastSeasons() {
     };
   }, [data]);
 
+  // Phase 1 shape: { first, second, third } amounts (EUR); arrays tolerated
   const prizes = useMemo(() => {
     const p = data?.season?.prizes;
     if (!p) return [];
-    const list = Array.isArray(p) ? p : Object.entries(p).map(([k, v]) => (typeof v === "object" ? { position: k, ...v } : { position: k, label: String(v) }));
-    return list.map((e, i) => ({
-      key: i,
-      position: e?.position ?? i + 1,
-      name: [entryName(e), e?.winner || e?.userName, e?.amount ?? e?.value]
-        .filter((x) => x != null && x !== "" && x !== "—").join(" · ") || "—",
-      points: null,
-    }));
-  }, [data]);
+    const money = (v) => (typeof v === "number"
+      ? new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(v)
+      : String(v));
+    const list = Array.isArray(p)
+      ? p.map((e, i) => ({ position: e?.position ?? i + 1, value: typeof e === "object" ? entryName(e) : e }))
+      : [["first", 1], ["second", 2], ["third", 3]].map(([k, pos]) => ({ position: pos, value: p[k] }));
+    return list
+      .filter((e) => e.value != null && e.value !== "" && e.value !== 0)
+      .map((e, i) => {
+        const winners = fantaRows.filter((r) => r.position === e.position).map((r) => r.name).join(", ");
+        return { key: i, position: e.position, name: [money(e.value), winners].filter(Boolean).join(" · "), points: null };
+      });
+  }, [data, fantaRows]);
 
   if (years == null) return <div className="py-5 text-center"><LogoLoader /></div>;
 

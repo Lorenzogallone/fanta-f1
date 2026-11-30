@@ -179,7 +179,8 @@ export default function NewSeason({ onDataChange, onNavigate }) {
         setMessage({ type: "success", text: t("seasons.switchOk", { year: String(res.nextSeason) }) });
         onDataChange?.();
       } else {
-        setMessage({ type: "danger", text: t("seasons.clearStopped") });
+        const open = res.problems?.some((p) => p.issue === "deadlineOpen");
+        setMessage({ type: "danger", text: open ? t("seasons.deadlineOpen") : t("seasons.clearStopped") });
       }
     } catch (err) {
       error(err);
@@ -223,6 +224,9 @@ export default function NewSeason({ onDataChange, onNavigate }) {
             <p className="small text-muted mt-2 mb-0">{t("seasons.jollyHint")}</p>
           </div>
         </div>
+      ) : pre.totalRaces === 0 && !phase ? (
+        /* Nothing live to archive (e.g. right after a switch) */
+        <Alert variant="info" className="small">{t("seasons.nothingToArchive", { year: String(year) })}</Alert>
       ) : (
         <>
           {/* ── 1. Preconditions ── */}
