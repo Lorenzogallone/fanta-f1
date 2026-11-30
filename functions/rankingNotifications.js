@@ -176,14 +176,12 @@ function build(deps) {
    */
   async function send(items) {
     const messages = [];
-    const seen = new Set(); // a token listed by two users gets one message
     for (const it of items) {
       for (const token of it.tokens) {
-        if (seen.has(token)) continue;
-        seen.add(token);
         messages.push({
           token,
           notification: { title: it.title, body: it.body },
+          // per-user tag: a token listed under two users can't hide either message
           data: { tag: it.tag, url: it.url },
           webpush: {
             notification: { icon: ICON, badge: ICON, tag: it.tag },
@@ -271,7 +269,7 @@ function build(deps) {
       const { title, body } = buildRaceMessage({
         lang: langOf(user), raceName: race.name || data.raceId, points, position, change,
       });
-      items.push({ tokens, title, body, url: `/race/${data.raceId}`, tag: docId });
+      items.push({ tokens, title, body, url: `/race/${data.raceId}`, tag: `${docId}_${u.id}` });
     }
     state.sending = true;
     await send(items);
@@ -310,7 +308,7 @@ function build(deps) {
         points: r ? r.points : null,
         prize: r ? prizeFor(r.position) : null,
       });
-      items.push({ tokens, title, body, url: "/?recap=1", tag: docId });
+      items.push({ tokens, title, body, url: "/?recap=1", tag: `${docId}_${u.id}` });
     }
     state.sending = true;
     await send(items);

@@ -99,7 +99,11 @@ service cloud.firestore {
         && d.get('jolly', 0) == 0
         && d.get('championshipPts', 0) == 0
         && d.get('pointsByRace', {}).size() == 0
-        && d.get('usedLateSubmission', false) == false;
+        && d.get('usedLateSubmission', false) == false
+        // Fase 1: no championship picks on a new row once they are locked
+        && ((d.get('championshipPiloti', []).size() == 0
+             && d.get('championshipCostruttori', []).size() == 0)
+            || !championshipPicksLocked());
     }
 
     function validOwnRankingUpdate() {
@@ -130,8 +134,9 @@ service cloud.firestore {
       let seasonPath = /databases/$(database)/documents/config/season;
       let current = exists(seasonPath) ? get(seasonPath).data.get('currentSeason', 2026) : 2026;
       let cfg = exists(cfgPath) ? get(cfgPath).data : {};
-      return cfg.get('picksLockedSeason', 0) == current
-        || (cfg.get('deadlineOverride', null) != null
+      // compared as strings: a season stored as "2026" still matches 2026
+      return string(cfg.get('picksLockedSeason', 0)) == string(current)
+        || (cfg.get('deadlineOverride', null) is timestamp
             && request.time > cfg.get('deadlineOverride', null) + duration.value(1, 'm'));
     }
 
