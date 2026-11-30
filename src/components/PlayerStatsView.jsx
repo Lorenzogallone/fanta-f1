@@ -6,7 +6,7 @@
 
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { Row, Col, Badge } from "react-bootstrap";
+import { Row, Col } from "react-bootstrap";
 import {
   LineChart,
   Line,
@@ -24,7 +24,8 @@ import { POINTS } from "../constants/racing";
 import { useF1Data } from "../hooks/useF1Data";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../hooks/useLanguage";
-import { computeScores, scoreTone } from "../utils/raceScores";
+import { computeScores } from "../utils/raceScores";
+import { Delta, StatusDot, StatusPill, formatSigned } from "./status";
 import UserAvatar from "./UserAvatar";
 import "../styles/cards.css";
 import "../styles/player.css";
@@ -239,10 +240,9 @@ const getRacePoints = (race, pointsByRace) => {
 };
 
 /**
- * Signed points text: +12, -3, 0, or "—" when missing.
+ * Signed points text: +12, −3, 0, or "—" when missing.
  */
-const signed = (v) => (v === null || v === undefined ? "—" : v > 0 ? `+${v}` : `${v}`);
-const toneClass = (v) => (v > 0 ? "is-pos" : v < 0 ? "is-neg" : "");
+const signed = formatSigned;
 
 /**
  * One pick inside an expanded race: label, driver and points.
@@ -254,9 +254,7 @@ function PickRow({ label, pick, pts, show }) {
       <span className="player-pick-driver">
         <DriverWithLogo name={pick} />
       </span>
-      {show && pick && (
-        <Badge bg={scoreTone(pts)} pill className="player-pick-pts">{pts}</Badge>
-      )}
+      {show && pick && <Delta value={pts} className="player-pick-pts" />}
     </div>
   );
 }
@@ -290,7 +288,7 @@ function RaceDetail({ race, points }) {
           <div>
             <div className="player-section-title">
               <span>{t("calculate.mainRace")}</span>
-              <span className={`player-section-pts ${toneClass(points.mainPoints)}`}>{signed(points.mainPoints)}</span>
+              <Delta value={points.mainPoints} className="player-section-pts" />
             </div>
             <PickRow label="P1" pick={s.mainP1} pts={score?.main.P1} show={Boolean(score)} />
             <PickRow label="P2" pick={s.mainP2} pts={score?.main.P2} show={Boolean(score)} />
@@ -302,7 +300,7 @@ function RaceDetail({ race, points }) {
             <div>
               <div className="player-section-title">
                 <span>Sprint</span>
-                <span className={`player-section-pts ${toneClass(points.sprintPoints)}`}>{signed(points.sprintPoints)}</span>
+                <Delta value={points.sprintPoints} className="player-section-pts" />
               </div>
               <PickRow label="SP1" pick={s.sprintP1} pts={score?.sprint.SP1} show={sprintScored} />
               <PickRow label="SP2" pick={s.sprintP2} pts={score?.sprint.SP2} show={sprintScored} />
@@ -359,13 +357,13 @@ function RacesList({ raceHistory, pointsByRace }) {
                   {race.raceName}
                   <span className="player-race-split">
                     {!race.submission
-                      ? t("participantDetail.noLineup")
+                      ? <StatusDot tone="negative" label={t("status.missed")} />
                       : points.sprintPoints !== null
                         ? `${t("history.scoreMain")} ${signed(points.mainPoints)} · Sprint ${signed(points.sprintPoints)}`
                         : `${t("history.scoreMain")} ${signed(points.mainPoints)}`}
                   </span>
                 </span>
-                <span className={`player-race-total ${toneClass(points.total)}`}>{signed(points.total)}</span>
+                <Delta value={points.total} className="player-race-total" />
                 <span className="player-race-chevron" aria-hidden="true">›</span>
               </button>
               {open && <RaceDetail race={race} points={points} />}
@@ -394,7 +392,7 @@ function ChampionshipPicks({ playerData }) {
       <div className="player-section-title">
         <span>{t("history.drivers")}</span>
         {playerData.championshipPts > 0 && (
-          <span className="player-section-pts is-pos">+{playerData.championshipPts}</span>
+          <Delta value={playerData.championshipPts} className="player-section-pts" />
         )}
       </div>
       {playerData.championshipPiloti.map((driver, idx) => (
@@ -608,9 +606,7 @@ function PlayerStatsView({
             </div>
 
             <div className="player-chips">
-              <span className="player-chip">
-                <strong>{playerData.jolly ?? 0}</strong> {t("leaderboard.jokers")}
-              </span>
+              <StatusPill tone="joker" icon="star" label={t("status.jokers", { count: playerData.jolly ?? 0 })} />
               <span className="player-chip">
                 <strong>{loadingHistory ? "…" : `${lineups}/${totalCompletedRaces}`}</strong> {t("participantDetail.lineupsShort")}
               </span>

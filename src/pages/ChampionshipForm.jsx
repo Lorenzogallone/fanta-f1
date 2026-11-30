@@ -21,6 +21,7 @@ import "../styles/customSelect.css";
 import "../styles/cards.css";
 import "../styles/lineup.css";
 import LogoLoader from "../components/LogoLoader";
+import { StatusPill } from "../components/status";
 
 /**
  * Championship formation form component
@@ -272,9 +273,11 @@ export default function ChampionshipForm() {
                 <section className="lineup-section">
                   <div className="lineup-section-head">
                     <span className="lineup-section-title">{t("championshipForm.title")}</span>
-                    <span className={`lineup-status ${pastDeadline ? "is-closed" : "is-open"}`}>
-                      {pastDeadline ? t("formations.closed") : t("formations.open")}
-                    </span>
+                    {pastDeadline ? (
+                      <StatusPill tone="neutral" icon="lock" label={t("status.closed")} />
+                    ) : (
+                      <StatusPill tone="positive" label={t("status.open")} />
+                    )}
                   </div>
                   <div className="lineup-section-deadline">
                     {t("formations.submitBy")} {deadlineText}

@@ -10,7 +10,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Badge } from "react-bootstrap";
 import { useLanguage } from "../hooks/useLanguage";
 import { useAuth } from "../hooks/useAuth";
 import { useTimezone } from "../hooks/useTimezone";
@@ -23,6 +22,7 @@ import {
 } from "../services/warmup";
 import { CIRCUIT_FACTS, COUNTRY_FLAGS } from "../data/circuits";
 import { error } from "../utils/logger";
+import { StatusDot, StatusPill } from "../components/status";
 import "../styles/cards.css";
 import "../styles/racedetail.css";
 
@@ -180,7 +180,7 @@ export default function RaceDetail() {
         <div className="race-hero-place">
           {flag && <span className="race-flag" aria-hidden="true">{flag}</span>}
           <span>{place || " "}</span>
-          {hasSprint && <Badge bg="danger" className="race-sprint-badge">Sprint</Badge>}
+          {hasSprint && <StatusPill tone="neutral" icon="bolt" label={t("status.sprint")} compact className="race-sprint-badge" />}
         </div>
         <h1 className="race-hero-title">{race.name}</h1>
         <div className="race-hero-sub">{info?.circuitName || " "}</div>
@@ -206,8 +206,13 @@ export default function RaceDetail() {
                   </span>
                   <span className="race-session-time">{fmtTime(s.at)}</span>
                   <span className="race-session-state">
-                    {state === "live" && <span className="race-live-dot" aria-hidden="true" />}
-                    {state === "done" ? t("raceDetail.done") : state === "live" ? t("raceDetail.live") : `${t("raceDetail.startsIn")} ${countdown(s.at - now, t("home.dayUnit"))}`}
+                    {state === "done" ? (
+                      <StatusPill tone="neutral" icon="check" compact label={t("status.done")} />
+                    ) : state === "live" ? (
+                      <StatusPill tone="live" solid pulse compact label={t("status.live")} />
+                    ) : (
+                      <StatusPill tone="neutral" icon="clock" compact label={`${t("raceDetail.startsIn")} ${countdown(s.at - now, t("home.dayUnit"))}`} />
+                    )}
                   </span>
                 </div>
                 {results?.length > 0 && <Podium rows={results} withTime={s.key === "qualifying" || s.key === "sprintQualifying"} />}
@@ -227,19 +232,19 @@ export default function RaceDetail() {
         </div>
         <ul className="race-lineups">
           {lineups.map((l) => {
-            const state = l.done ? "done" : l.open ? "todo" : "missed";
             return (
-              <li key={l.label} className={`race-lineup is-${state}`}>
-                <span className="race-lineup-dot" aria-hidden="true" />
+              <li key={l.label} className="race-lineup">
                 <span className="race-lineup-label">{l.label}</span>
                 <span className="race-lineup-when">
                   {l.open
                     ? `${t("raceDetail.deadline")} ${countdown(l.at - now, t("home.dayUnit"))}`
                     : t("raceDetail.closed")}
                 </span>
-                <span className="race-lineup-state">
-                  {l.done ? t("raceDetail.submitted") : l.open ? t("raceDetail.toSubmit") : t("raceDetail.missed")}
-                </span>
+                <StatusDot
+                  className="race-lineup-state"
+                  tone={l.done ? "positive" : l.open ? "warning" : "negative"}
+                  label={l.done ? t("status.submitted") : l.open ? t("status.toSubmit") : t("status.missed")}
+                />
               </li>
             );
           })}

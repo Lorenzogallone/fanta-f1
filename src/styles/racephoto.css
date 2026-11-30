@@ -64,26 +64,13 @@
   border-radius: 10px;
 }
 
-.home-page .home-hero.has-photo .home-deadline-label,
-.home-page .home-hero.has-photo .home-lineup-state {
+.home-page .home-hero.has-photo .home-deadline-label {
   color: rgba(255, 255, 255, 0.78);
 }
 
 .home-page .home-hero.has-photo .home-deadline-value,
 .home-page .home-hero.has-photo .home-lineup-label {
   color: #fff;
-}
-
-.home-page .home-hero.has-photo .home-lineup-status.is-done .home-lineup-state {
-  color: #51cf66;
-}
-
-.home-page .home-hero.has-photo .home-lineup-status.is-todo .home-lineup-state {
-  color: #ffc078;
-}
-
-.home-page .home-hero.has-photo .home-lineup-status.is-missed .home-lineup-state {
-  color: #ff8787;
 }
 
 .home-page .home-hero.has-photo .btn-outline-danger.home-hero-action {
@@ -141,11 +128,6 @@
   font-size: 1.35rem;
   color: #fff;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
-}
-
-.results-page .res-next .res-card-head.has-photo .res-pill {
-  background-color: rgba(255, 255, 255, 0.18);
-  color: #fff;
 }
 
 

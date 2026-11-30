@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Status language: StatusPill · StatusDot · Delta · RankBadge
+   Tokens (--tone-*) live in theme.css, light and dark.
+   Selectors carry [data-tone] / [data-sign] so they beat the global
+   "[data-theme=dark] span { color: inherit }" rule in theme.css.
+   ========================================================================== */
+
+[data-tone="positive"] { --st: var(--tone-positive); --st-bg: var(--tone-positive-bg); }
+[data-tone="negative"] { --st: var(--tone-negative); --st-bg: var(--tone-negative-bg); }
+[data-tone="warning"]  { --st: var(--tone-warning);  --st-bg: var(--tone-warning-bg); }
+[data-tone="info"]     { --st: var(--tone-info);     --st-bg: var(--tone-info-bg); }
+[data-tone="joker"]    { --st: var(--tone-joker);    --st-bg: var(--tone-joker-bg); }
+[data-tone="neutral"]  { --st: var(--tone-neutral);  --st-bg: var(--tone-neutral-bg); }
+[data-tone="live"]     { --st: var(--tone-live);     --st-bg: var(--tone-negative-bg); }
+
+/* ---------- Pill ---------- */
+.st-pill[data-tone] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  flex: none;
+  color: var(--st);
+  background-color: var(--st-bg);
+  background-color: color-mix(in srgb, var(--st) var(--tone-tint, 12%), transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-pill[data-compact] {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.st-pill[data-solid] {
+  color: var(--tone-live-on);
+  background-color: var(--st);
+}
+
+.st-pill[data-solid][data-tone="joker"] {
+  color: var(--tone-joker-on);
+}
+
+.st-pill .st-icon {
+  flex: none;
+}
+
+.st-pill-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  animation: st-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes st-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-pill-pulse { animation: none; }
+}
+
+/* ---------- Dot ---------- */
+.st-dot[data-tone] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--st);
+}
+
+.st-dot-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+/* ---------- Delta ---------- */
+.st-delta[data-sign] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tone-neutral);
+}
+
+.st-delta[data-sign="pos"] { color: var(--tone-positive); }
+.st-delta[data-sign="neg"] { color: var(--tone-negative); }
+.st-delta[data-sign="none"] { color: var(--text-secondary); font-weight: 400; }
+
+.st-delta-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+/* ---------- Rank (podium circles) ---------- */
+.st-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-rank[data-podium] {
+  width: 24px;
+  border-radius: 50%;
+  color: #2b2100;
+  background: #f2c94c;
+}
+
+.st-rank[data-podium="2"] {
+  color: #1f2328;
+  background: #c9ced4;
+}
+
+.st-rank[data-podium="3"] {
+  color: #2e1503;
+  background: #d9955b;
+}
+
+/* ---------- Dark surfaces in both themes ----------
+   Photo heroes and the timing board are always dark: use the dark tone values there. */
+.home-hero.has-photo,
+.race-hero.has-photo,
+.res-card-head.has-photo,
+.fx-board {
+  --tone-positive: #6fd6a5;
+  --tone-negative: #ff8d96;
+  --tone-warning: #fbbf24;
+  --tone-info: #8fbcff;
+  --tone-joker: #c4b1ff;
+  --tone-neutral: #c1c8cf;
+  --tone-joker-on: #111111;
+  --tone-tint: 16%;
+  --tone-positive-bg: rgba(111, 214, 165, 0.16);
+  --tone-negative-bg: rgba(255, 141, 150, 0.16);
+  --tone-warning-bg: rgba(251, 191, 36, 0.16);
+  --tone-info-bg: rgba(143, 188, 255, 0.16);
+  --tone-joker-bg: rgba(196, 177, 255, 0.16);
+  --tone-neutral-bg: rgba(193, 200, 207, 0.16);
+}

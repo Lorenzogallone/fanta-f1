@@ -20,6 +20,7 @@ import "../styles/cards.css";
 import "../styles/results.css";
 import "../styles/racephoto.css";
 import LogoLoader from "../components/LogoLoader";
+import { StatusPill } from "../components/status";
 
 /**
  * Component to display driver with team logo
@@ -630,7 +631,7 @@ export default function RaceResults() {
               {races.map((race) => (
                 <option key={race.id} value={race.id}>
                   {race.round}. {race.name}
-                  {race.cancelledMain ? ` ⛔` : ""}
+                  {race.cancelledMain ? ` · ${t("status.cancelledSuffix")}` : ""}
                 </option>
               ))}
             </Form.Select>
@@ -795,7 +796,7 @@ export default function RaceResults() {
                     >
                       <div className="d-flex align-items-center gap-2">
                         <span className="fx-eyebrow">{t("raceResults.nextRace")} · R{race.round} · {countdownText}</span>
-                        {race.qualiSprintUTC && <span className="res-pill">Sprint</span>}
+                        {race.qualiSprintUTC && <StatusPill tone="neutral" icon="bolt" compact label={t("status.sprint")} />}
                         <span className="res-race-more ms-auto">{t("raceDetail.details")} ›</span>
                       </div>
                       <h2 className="res-race-name">{race.name}</h2>
@@ -829,8 +830,8 @@ export default function RaceResults() {
                           <span className="res-list-main">
                             <span className="res-list-name">
                               {race.name}
-                              {race.qualiSprintUTC && <span className="res-pill ms-2">Sprint</span>}
-                              {race.cancelledMain && <span className="res-pill is-danger ms-2">{t("history.cancelled")}</span>}
+                              {race.qualiSprintUTC && <StatusPill tone="neutral" icon="bolt" compact label={t("status.sprint")} className="ms-2" />}
+                              {race.cancelledMain && <StatusPill tone="negative" icon="ban" compact label={t("status.cancelled")} className="ms-2" />}
                             </span>
                             <span className="res-list-sub">
                               {q && <>{t("raceResults.qualifying")} {q.dayOfWeek} {q.dateStr} · {q.time}</>}
@@ -872,7 +873,7 @@ export default function RaceResults() {
                             <span className="res-list-main">
                               <span className="res-list-name">
                                 {race.name}
-                                {race.cancelledMain && <span className="res-pill is-danger ms-2">{t("history.cancelled")}</span>}
+                                {race.cancelledMain && <StatusPill tone="negative" icon="ban" compact label={t("status.cancelled")} className="ms-2" />}
                               </span>
                             </span>
                             {r && <span className="res-list-date"><span>{r.dayOfWeek} {r.dateStr}</span></span>}

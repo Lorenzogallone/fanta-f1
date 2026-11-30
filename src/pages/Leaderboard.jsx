@@ -17,10 +17,9 @@ import "../styles/cards.css";
 import "../styles/home.css";
 import "../styles/leaderboard.css";
 import LogoLoader from "../components/LogoLoader";
+import { Delta, RankBadge } from "../components/status";
 import { useWarm } from "../hooks/useWarm";
 import { watchRanking, loadUsers, loadRaces } from "../services/warmup";
-
-const medals = ["🥇", "🥈", "🥉"];
 
 /** Last scoring event whose reveal this device has played */
 const REVEAL_KEY = "fanta-f1-rank-reveal";
@@ -308,7 +307,6 @@ function Leaderboard() {
             <ol className="lb-list" ref={listRef} aria-label={t("leaderboard.title")}>
               {display.map((r) => {
                 const final = finalById.get(r.userId) || r;
-                const medal = r.position <= 3 ? medals[r.position - 1] : r.position;
                 const gap = leaderPts - r.pts === 0 ? "—" : `-${leaderPts - r.pts}`;
                 const avatarURL = r.photoURL || userProfiles[r.userId]?.photoURL || "";
                 const change = r.posChange;
@@ -318,7 +316,7 @@ function Leaderboard() {
                 return (
                   <li key={r.userId} ref={setRowRef(r.userId)} className="lb-item">
                     <Link to={`/participant/${r.userId}`} className={classes} aria-label={rowLabel(final)}>
-                      <span className="lb-pos" aria-hidden="true">{medal}</span>
+                      <span className="lb-pos" aria-hidden="true"><RankBadge position={r.position} /></span>
                       <span className="lb-name" aria-hidden="true">
                         <UserAvatar photoURL={avatarURL} name={r.name} size={20} />
                         <span className="text-truncate">{r.name}</span>
@@ -327,12 +325,7 @@ function Leaderboard() {
                       <span className="lb-gap" aria-hidden="true">{gap}</span>
                       <span className={`lb-jolly${r.jolly ? " has-jolly" : ""}`} aria-hidden="true">{r.jolly}</span>
                       <span className="lb-change" aria-hidden="true">
-                        {change != null && (
-                          <span className={`lb-change-badge ${change > 0 ? "is-up" : change < 0 ? "is-down" : "is-same"}`}>
-                            {change > 0 ? "▲" : change < 0 ? "▼" : "•"}
-                            <small>{Math.abs(change) || ""}</small>
-                          </span>
-                        )}
+                        {change != null && <Delta value={change} arrow />}
                       </span>
                     </Link>
                   </li>

@@ -12,11 +12,6 @@
   padding: 1.1rem 1.1rem 1rem;
 }
 
-.home-page .home-sprint-badge {
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-}
-
 .home-page .home-hero-title {
   margin: 0.2rem 0 0;
   font-size: 1.35rem;
@@ -64,49 +59,16 @@
   gap: 0.35rem;
 }
 
-.home-page .home-lineup-status {
+.home-page .home-lineup-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.88rem;
 }
 
-.home-page .home-lineup-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--text-muted);
-  flex: none;
-}
-
-.home-page .home-lineup-status.is-done .home-lineup-dot {
-  background-color: var(--score-positive);
-}
-
-.home-page .home-lineup-status.is-todo .home-lineup-dot {
-  background-color: #f59f00;
-}
-
-.home-page .home-lineup-status.is-missed .home-lineup-dot {
-  background-color: var(--score-negative);
-}
-
 .home-page .home-lineup-label {
   color: var(--text-primary);
-}
-
-.home-page .home-lineup-state {
-  margin-left: auto;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.home-page .home-lineup-status.is-done .home-lineup-state {
-  color: var(--score-positive);
-}
-
-.home-page .home-lineup-status.is-todo .home-lineup-state {
-  color: #e8590c;
 }
 
 .home-page .home-hero-action {
@@ -142,12 +104,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.home-page .home-me-value.is-pos {
-  color: var(--score-positive);
+.home-page .home-me-value.is-joker {
+  color: var(--tone-joker);
 }
 
-.home-page .home-me-value.is-neg {
-  color: var(--score-negative);
+/* Last race: sign and colour from <Delta> */
+.home-page .home-me-value .st-delta {
+  font-weight: inherit;
 }
 
 .home-page .home-me-detail {

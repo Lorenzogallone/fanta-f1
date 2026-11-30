@@ -5,11 +5,12 @@
  */
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
-import { Card, Table, Badge, Alert, Row, Col } from "react-bootstrap";
+import { Card, Table, Alert, Row, Col } from "react-bootstrap";
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { POINTS } from "../constants/racing";
-import { computeScores, scoreTone } from "../utils/raceScores";
+import { computeScores } from "../utils/raceScores";
+import { Delta, Icon, LatePill, StatusPill } from "./status";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
 import { useTimezone } from "../hooks/useTimezone";
@@ -72,21 +73,25 @@ DriverWithLogo.propTypes = {
 };
 
 /**
- * Colored points value ("—" when missing, 🔒 when hidden).
+ * Colored points value ("—" when missing, lock icon when hidden).
  * @param {Object} props - Component props
  * @param {number|null} props.value - Points value
  * @param {boolean} props.locked - Whether the value is hidden
  * @returns {JSX.Element} Points value
  */
-function ScoreValue({ value, locked = false }) {
-  if (locked) return <span className="text-muted">🔒</span>;
+function ScoreValue({ value, locked = false, plain = false }) {
+  const { t } = useLanguage();
+  if (locked) return <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>;
   if (value === null || value === undefined) return <span className="text-muted">—</span>;
-  return <span className={`score-value is-${scoreTone(value)}`}>{value}</span>;
+  // Totals are plain numbers (text colour); per-session points are signed deltas
+  if (plain) return <span className="score-value score-total">{value}</span>;
+  return <Delta value={value} className="score-value" />;
 }
 
 ScoreValue.propTypes = {
   value: PropTypes.number,
   locked: PropTypes.bool,
+  plain: PropTypes.bool,
 };
 
 /**
@@ -102,7 +107,7 @@ function ScoreSummary({ items }) {
         <div key={item.key} className={`score-summary-item${item.isTotal ? " is-total" : ""}`}>
           <span className="score-summary-label">{item.label}</span>
           <span className="score-summary-value">
-            <ScoreValue value={item.value} locked={item.locked} />
+            <ScoreValue value={item.value} locked={item.locked} plain={item.isTotal} />
           </span>
         </div>
       ))}
@@ -123,17 +128,13 @@ ScoreSummary.propTypes = {
 };
 
 /**
- * Points badge shown next to a pick.
+ * Points earned by a pick (signed number).
  * @param {Object} props - Component props
  * @param {number} props.pts - Points value
- * @returns {JSX.Element} Points badge
+ * @returns {JSX.Element} Points
  */
 function PickBadge({ pts = 0 }) {
-  return (
-    <Badge bg={scoreTone(pts)} pill style={{ minWidth: 32, fontSize: "0.8rem" }}>
-      {pts}
-    </Badge>
-  );
+  return <Delta value={pts} className="score-pick-pts" />;
 }
 
 PickBadge.propTypes = {
@@ -176,10 +177,11 @@ PickLine.propTypes = {
  * @returns {JSX.Element} Table cell
  */
 function PickCell({ pick, pts, masked, showPts, groupStart = false }) {
+  const { t } = useLanguage();
   return (
     <td className={`text-center${groupStart ? " score-group-start" : ""}`}>
       {masked ? (
-        <span className="text-muted">🔒</span>
+        <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>
       ) : pick ? (
         <div className="d-flex flex-column align-items-center gap-1 text-nowrap">
           <DriverWithLogo name={pick} short />
@@ -376,9 +378,7 @@ function RaceHistoryCard({
 
   const DoubleBadge = () =>
     doublePts ? (
-      <Badge bg="danger" text="white" className="ms-2">
-        {t("calculate.doublePoints")}
-      </Badge>
+      <StatusPill tone="info" label={t("status.double")} title={t("status.doublePoints")} ariaLabel={t("status.doublePoints")} className="ms-2" />
     ) : null;
 
   return (
@@ -391,14 +391,10 @@ function RaceHistoryCard({
           <h2 className={`rh-title${cancelledMain ? " is-cancelled" : ""}`}>
             {race.name}
             {cancelledMain && (
-              <Badge bg="danger" className="ms-2">
-                ⛔ {t("history.cancelled")}
-              </Badge>
+              <StatusPill tone="negative" icon="ban" label={t("status.cancelled")} className="ms-2" />
             )}
             {cancelledSprint && hasSprint && (
-              <Badge bg="warning" text="dark" className="ms-2">
-                {t("history.sprintCancelledBadge")}
-              </Badge>
+              <StatusPill tone="negative" icon="ban" label={t("status.sprintCancelled")} className="ms-2" />
             )}
             {doublePts && <DoubleBadge />}
           </h2>
@@ -409,13 +405,13 @@ function RaceHistoryCard({
         {/* Alert for cancelled races */}
         {cancelledMain && (
           <Alert variant="danger" className="mb-3">
-            <strong>⛔ {t("history.raceCancelled")}</strong><br />
+            <strong>{t("history.raceCancelled")}</strong><br />
             {t("history.raceCancelledDescription")}
           </Alert>
         )}
         {cancelledSprint && hasSprint && !cancelledMain && (
           <Alert variant="warning" className="mb-3">
-            <strong>⛔ {t("history.sprintCancelled")}</strong><br />
+            <strong>{t("history.sprintCancelled")}</strong><br />
             {t("history.sprintCancelledDescription")}
           </Alert>
         )}
@@ -470,7 +466,8 @@ function RaceHistoryCard({
             {/* Visibility warning */}
             {currentUserId && !canSeeOthersMain && (
               <div className="rh-note mb-3">
-                🔒 {hasSprint && canSeeOthersSprint
+                <Icon name="lock" size={14} className="me-1" />
+                {hasSprint && canSeeOthersSprint
                   ? t("formations.othersMainHidden")
                   : t("formations.othersHidden")}
                 {hiddenCount > 0 && !hasSprint && (
@@ -483,7 +480,7 @@ function RaceHistoryCard({
 
             {/* Mobile layout - cards */}
             <div className={cardsOnly ? undefined : "d-lg-none"}>
-              {rows.map(({ s, userName, mainMasked, sprintMasked, score }, idx) => {
+              {rows.map(({ s, userName, mainMasked, sprintMasked, score }) => {
                 const open = !collapsible || openIds.has(s.id);
                 const Head = collapsible ? "button" : "div";
                 return (
@@ -494,12 +491,9 @@ function RaceHistoryCard({
                       className="score-user-head"
                     >
                       <span className="score-user-name">
-                        {idx + 1}. {userName}
-                        {(s.isLate || s.isLateSprint) && (
-                          <Badge bg="warning" text="dark" className="ms-2">
-                            ⏰ {t("formations.lateSubmission")} (-3)
-                          </Badge>
-                        )}
+                        {userName}
+                        {isOwn(s.id) && <StatusPill tone="neutral" icon="user" compact label={t("status.you")} className="ms-2" />}
+                        {(s.isLate || s.isLateSprint) && <LatePill compact className="ms-2" />}
                       </span>
                       {collapsible && <span className="score-user-chevron" aria-hidden="true">›</span>}
                     </Head>
@@ -518,7 +512,8 @@ function RaceHistoryCard({
 
                     {!open ? null : mainMasked ? (
                       <div className="text-center text-muted py-2">
-                        🔒 <em>{t("formations.mainPicksHidden")}</em>
+                        <Icon name="lock" size={14} className="me-1" />
+                        <em>{t("formations.mainPicksHidden")}</em>
                       </div>
                     ) : (
                       <div className={hasSprint ? "mb-3" : undefined}>
@@ -534,7 +529,8 @@ function RaceHistoryCard({
                     {open && hasSprint && (
                       sprintMasked ? (
                         <div className="text-center text-muted py-2">
-                          🔒 <em>{t("formations.sprintPicksHidden")}</em>
+                          <Icon name="lock" size={14} className="me-1" />
+                          <em>{t("formations.sprintPicksHidden")}</em>
                         </div>
                       ) : (
                         <div>
@@ -557,7 +553,6 @@ function RaceHistoryCard({
               <Table hover size="sm" className="align-middle race-scores-table">
                 <thead>
                   <tr>
-                    <th rowSpan={2} style={{ width: 40 }} className="text-center">#</th>
                     <th rowSpan={2} style={{ width: 120 }} className="text-center">{t("history.user")}</th>
                     {scored && (
                       <th colSpan={hasSprint ? 3 : 2} className="text-center score-group-start score-group-title">
@@ -598,15 +593,13 @@ function RaceHistoryCard({
                 </thead>
 
                 <tbody>
-                  {rows.map(({ s, userName, mainMasked, sprintMasked, score }, idx) => (
+                  {rows.map(({ s, userName, mainMasked, sprintMasked, score }) => (
                     <tr key={s.id}>
-                      <td className="text-center">{idx + 1}</td>
                       <td className="text-center">
                         {userName}
+                        {isOwn(s.id) && <StatusPill tone="neutral" icon="user" compact label={t("status.you")} className="ms-1" />}
                         {((s.isLate && !mainMasked) || (s.isLateSprint && !sprintMasked)) && (
-                          <Badge bg="warning" text="dark" className="ms-1">
-                            ⏰ {t("formations.latePenalty")}
-                          </Badge>
+                          <LatePill compact className="ms-1" />
                         )}
                       </td>
 
@@ -623,11 +616,9 @@ function RaceHistoryCard({
                           )}
                           <td className="text-center">
                             {mainMasked || sprintMasked ? (
-                              <span className="text-muted">🔒</span>
+                              <span className="text-muted"><Icon name="lock" size={14} title={t("status.hidden")} /></span>
                             ) : (
-                              <Badge bg={scoreTone(score.total)} pill className="score-total-badge">
-                                {score.total}
-                              </Badge>
+                              <span className="score-value score-total">{score.total}</span>
                             )}
                           </td>
                         </>

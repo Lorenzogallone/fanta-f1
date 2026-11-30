@@ -33,6 +33,35 @@ export const en = {
     clearSelection: "Clear selection",
   },
 
+  // Status language (components/status): pills, dots, deltas
+  status: {
+    calculated: "Calculated",
+    toCalculate: "To calculate",
+    late: "Late {{pts}}",
+    open: "Open",
+    closed: "Closed",
+    submitted: "Submitted",
+    toSubmit: "To submit",
+    missed: "Not submitted",
+    sprint: "Sprint",
+    cancelled: "Cancelled",
+    sprintCancelled: "Sprint cancelled",
+    double: "2×",
+    doublePoints: "Double points",
+    joker: "Joker",
+    jokerN: "Joker {{n}}",
+    jokers: "Jokers: {{count}}",
+    hidden: "Hidden until the deadline",
+    live: "Live",
+    done: "Finished",
+    upcoming: "Scheduled",
+    you: "You",
+    unchanged: "Position unchanged",
+    offline: "Offline",
+    calculatedSuffix: "calculated",
+    cancelledSuffix: "cancelled",
+  },
+
   // Navigation
   nav: {
     tabHistory: "Fanta",
