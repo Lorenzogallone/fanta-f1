@@ -40,10 +40,36 @@ service cloud.firestore {
                 && request.resource.data.get(penaltyField, 0) == -3));
     }
 
+    /* Every player write needs an existing race whose lineup window is still
+     * open (main or sprint deadline + late window): after it nothing can be
+     * touched, not even names or timestamps, and no lineup can be planted
+     * under a deleted or archived race id (it would block the new season
+     * flow or reappear when race ids are reused next season).
+     */
+    function lineupWindowOpen(race) {
+      let q = race.get('qualiUTC', null);
+      let s = race.get('qualiSprintUTC', null);
+      return (q is timestamp && request.time < q + duration.value(11, 'm'))
+        || (s is timestamp && request.time < s + duration.value(11, 'm'));
+    }
+
+    /* New season flow: while the admin clears the finished season
+     * (config/season.switching == true) players can't write lineups or
+     * rankings, so nothing can stall or slip past the clear.
+     */
+    function seasonSwitching() {
+      let seasonPath = /databases/$(database)/documents/config/season;
+      return exists(seasonPath) && get(seasonPath).data.get('switching', false) == true;
+    }
+
     function validOwnSubmission(raceId, userId) {
       let changed = submissionChangedKeys();
-      let race = get(/databases/$(database)/documents/races/$(raceId)).data;
-      return request.resource.data.get('userId', userId) == userId
+      let racePath = /databases/$(database)/documents/races/$(raceId);
+      let race = get(racePath).data;
+      return exists(racePath)
+        && !seasonSwitching()
+        && lineupWindowOpen(race)
+        && request.resource.data.get('userId', userId) == userId
         && changed.hasOnly(['userId', 'user', 'submittedAt', 'isLate', 'latePenalty',
                             'isLateSprint', 'latePenaltySprint',
                             'mainP1', 'mainP2', 'mainP3', 'mainJolly', 'mainJolly2',
@@ -112,10 +138,10 @@ service cloud.firestore {
     match /ranking/{userId} {
       allow read: if isAuthenticated();
       // A new player starts from zero: points and jolly are assigned by the admin
-      allow create: if isAdmin() || (isOwner(userId) && validNewRanking());
+      allow create: if isAdmin() || (isOwner(userId) && !seasonSwitching() && validNewRanking());
       // Players may only change their own non-score fields (punti, pointsByRace,
       // championshipPts are written only by the admin's points calculation)
-      allow update: if isAdmin() || (isOwner(userId) && validOwnRankingUpdate());
+      allow update: if isAdmin() || (isOwner(userId) && !seasonSwitching() && validOwnRankingUpdate());
       allow delete: if isAdmin();
     }
 
@@ -124,6 +150,7 @@ service cloud.firestore {
       return d.get('puntiTotali', 0) == 0
         && d.get('jolly', 0) == 0
         && d.get('championshipPts', 0) == 0
+        && d.get('pointsByRace', {}) is map
         && d.get('pointsByRace', {}).size() == 0
         && d.get('usedLateSubmission', false) == false
         // new players get empty picks (AuthContext DEFAULT_RANKING): always ok
@@ -213,6 +240,9 @@ service cloud.firestore {
             || (delta == 1
               && before.difference(after) == [raceId].toSet()
               && after.difference(before).size() == 0
+              // refund only for a lineup that really had the double joker
+              && exists(subPath)
+              && get(subPath).data.get('mainJolly2', null) != null
               && sub.get('mainJolly2', null) == null)
             || (delta == 1
               && before == after
@@ -335,6 +365,19 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.get('status', 'draft') in ['draft', 'published'];
       allow delete: if isAdmin();
+    }
+
+    /* ===================== ARCHIVIO STAGIONI (Phase 3) ===================
+     * Sottocollezioni: /seasons/{year}/{collection}/...
+     * Copia di una stagione finita (races + submissions, ranking,
+     * rankingHistory, championship, config, drivers, teams) e il marker di
+     * avanzamento meta/archive. Lettura per utenti autenticati, scrittura
+     * solo admin. Il pattern richiede almeno un segmento dopo {year}, quindi
+     * NON copre il documento /seasons/{year} (regole della Phase 1).
+     * ==================================================================== */
+    match /seasons/{year}/{sub}/{rest=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
     /* ===================== FALLBACK ======================================
