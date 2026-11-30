@@ -17,6 +17,7 @@ import { computeChampionshipStatistics } from "./statisticsService";
 import { getRacePhoto } from "./racePhotoService";
 import { fetchAllSessions, fetchDriverStandings, fetchConstructorStandings } from "./f1SessionsFetcher";
 import { error } from "../utils/logger";
+import { shouldPublishRanking } from "./rankingGate";
 
 const cache = new Map();
 const listeners = new Map();
@@ -263,12 +264,29 @@ export const loadParticipant = (userId, viewerUid, refresh) =>
 let rankingUnsub = null;
 let rankingWaiters = [];
 
-/** Starts the shared ranking listener (by points descending); idempotent */
+/**
+ * Starts the shared ranking listener (by points descending); idempotent.
+ * Only complete rankings are published (see rankingGate.js): a cache-only
+ * snapshot before the first server answer is skipped, so pages show their
+ * loading state instead of a position computed from a partial list, and a
+ * ranking already published stays there while offline.
+ */
 export function watchRanking() {
   if (rankingUnsub) return;
+  let synced = false;
+  let published = false;
   rankingUnsub = onSnapshot(
     query(collection(db, "ranking"), orderBy("puntiTotali", "desc")),
-    (snap) => put("ranking", docs(snap)),
+    // Metadata changes on: the move from cache to server is raised even when no
+    // document changed (e.g. a league whose only doc is the user's own)
+    { includeMetadataChanges: true },
+    (snap) => {
+      const { fromCache } = snap.metadata;
+      if (!fromCache) synced = true;
+      if (!shouldPublishRanking({ fromCache, synced, published, changes: snap.docChanges().length })) return;
+      published = true;
+      put("ranking", docs(snap));
+    },
     (err) => {
       // Firestore ends the listener on an error (e.g. permission-denied after
       // sign-out): forget it so the next watchRanking() starts a fresh one
