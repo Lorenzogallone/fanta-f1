@@ -91,10 +91,10 @@ SkeletonCard.propTypes = {
  * @param {React.ReactNode} props.children
  * @param {string} [props.className]
  */
-export default function Skeleton({ children, className = "" }) {
+export default function Skeleton({ children, className = "", style }) {
   const { t } = useLanguage();
   return (
-    <div className={`sk ${className}`} role="status" aria-busy="true" aria-label={t("common.loading")}>
+    <div className={`sk ${className}`} style={style} role="status" aria-busy="true" aria-label={t("common.loading")}>
       {children}
     </div>
   );
@@ -102,5 +102,6 @@ export default function Skeleton({ children, className = "" }) {
 
 Skeleton.propTypes = {
   children: PropTypes.node,
+  style: PropTypes.object,
   className: PropTypes.string,
 };
