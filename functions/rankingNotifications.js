@@ -334,7 +334,30 @@ function build(deps) {
     }
   );
 
-  return { handler, onRankingSnapshotCreated };
+  /**
+   * Polling entry point (called every minute by the scheduled function):
+   * handles the ranking snapshots created in the last few minutes. Each
+   * notification is claimed with create() in notificationsSent, so a snapshot
+   * seen by several runs is sent once. Used instead of the Firestore trigger,
+   * which needs Eventarc IAM roles the deploy service account cannot grant.
+   * @param {number} [lookbackMs] - How far back to look (covers skipped runs)
+   */
+  async function checkRecentSnapshots(lookbackMs = 10 * 60 * 1000) {
+    const since = new Date(Date.now() - lookbackMs);
+    const recent = await db.collection("rankingHistory")
+      .where("createdAt", ">", since)
+      .orderBy("createdAt", "asc")
+      .get();
+    for (const doc of recent.docs) {
+      try {
+        await handler(doc.id, doc.data());
+      } catch (err) {
+        console.error(`Errore notifica rankingHistory ${doc.id}:`, err);
+      }
+    }
+  }
+
+  return { handler, onRankingSnapshotCreated, checkRecentSnapshots };
 }
 
 module.exports = { build, buildRaceMessage, buildFinalMessage };

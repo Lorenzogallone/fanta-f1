@@ -438,7 +438,7 @@ One document per season (`seasons/2026`), written by the admin's "Final standing
 Publishing also sets `config/season.status = "finalPublished"`.
 
 ### Push notifications after a calculation
-A Cloud Function (`notifyOnRankingSnapshot`, `functions/rankingNotifications.js`) runs when a `rankingHistory` snapshot is created: after a race calculation each player gets their points, new position and change (link to the race); after the final standings are published each player gets their final position and prize (link to the recap on Home). Each is sent once (`notificationsSent/{year}_{raceId}_calculated`, `{year}_championship_final`) and respects `users.notificationPrefs` and `users.language`.
+The every-minute scheduled function checks for new `rankingHistory` snapshots (`functions/rankingNotifications.js`, within about a minute of the calculation): after a race calculation each player gets their points, new position and change (link to the race); after the final standings are published each player gets their final position and prize (link to the recap on Home). Each is sent once (`notificationsSent/{year}_{raceId}_calculated`, `{year}_championship_final`) and respects `users.notificationPrefs` and `users.language`.
 
 ## 🎯 Game Rules
 
