@@ -20,7 +20,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const {
-  loadRecipients, lineupTargets, wants, byLanguage, tokensOf, sendOnce,
+  loadRecipients, lineupTargets, reminderWindow, wants, byLanguage, tokensOf, sendOnce,
 } = require("./reminders");
 
 const { getSeasonConfig } = require("./seasonConfig");
@@ -187,7 +187,8 @@ function getCurrentSeasonYear() {
 }
 
 /**
- * Reads only races whose session deadline falls within the given time window.
+ * Reads only races whose session deadline falls within the given time window
+ * (start exclusive, end inclusive, see reminders.reminderWindow).
  * Much cheaper than reading all races — typically returns 0 documents and
  * costs 0 reads outside of race weekends.
  *
@@ -202,8 +203,8 @@ async function getRacesInWindow(sessionType, windowStart, windowEnd) {
   const endTs = Timestamp.fromDate(windowEnd);
   const snapshot = await db
     .collection("races")
-    .where(field, ">=", startTs)
-    .where(field, "<", endTs)
+    .where(field, ">", startTs)
+    .where(field, "<=", endTs)
     .get();
   return snapshot.docs.map((doc) => {
     const data = doc.data();
@@ -418,8 +419,8 @@ function buildNotification(sessionType, interval, deadlineUTC, raceName, tz = TI
  * When skipNight is false (5min reminder), sends to all users regardless of timezone.
  *
  * @param {"main"|"sprint"} sessionType
- * @param {number}  minutesBefore  Minutes before deadline to trigger
- * @param {number}  windowMs       Width of the detection window (matches schedule interval)
+ * @param {number}  minutesBefore  Minutes before deadline to trigger (at most)
+ * @param {number}  windowMs       Schedule interval of the caller
  * @param {string}  intervalLabel  Dedup suffix: "1h" | "5min"
  * @param {boolean} skipNight      If true, per-user nighttime skip
  */
@@ -430,16 +431,15 @@ async function checkAndNotifySession(
   intervalLabel,
   skipNight
 ) {
-  const now = new Date();
-  const targetTime = new Date(now.getTime() + minutesBefore * 60 * 1000);
-  const targetEnd = new Date(targetTime.getTime() + windowMs);
+  // Deadlines due in at most minutesBefore minutes (never earlier)
+  const { start, end } = reminderWindow(new Date(), minutesBefore, windowMs);
 
   // Targeted query: only fetch races whose deadline is within the window.
   // Costs 0 reads when no race is imminent (the common case).
-  const races = await getRacesInWindow(sessionType, targetTime, targetEnd);
+  const races = await getRacesInWindow(sessionType, start, end);
 
   console.log(
-    `[${sessionType}/${intervalLabel}] window ${targetTime.toISOString()} – ${targetEnd.toISOString()} → ${races.length} gare trovate`
+    `[${sessionType}/${intervalLabel}] window ${start.toISOString()} – ${end.toISOString()} → ${races.length} gare trovate`
   );
 
   for (const race of races) {

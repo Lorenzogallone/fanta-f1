@@ -14,6 +14,36 @@ const SENT_COLLECTION = "notificationsSent";
 const ALREADY_EXISTS = 6;
 
 /**
+ * Extra look-back of each reminder window, so runs that start a few seconds
+ * late can't leave a gap between windows. The dedupe stops double sends.
+ */
+const WINDOW_OVERLAP_MS = 60 * 1000;
+
+/**
+ * Deadlines a reminder run covers: due in at most `minutesBefore` minutes,
+ * back to one schedule interval (plus overlap) earlier. The window ends at
+ * now + minutesBefore so a reminder never goes out early: a window starting
+ * there let the 13:50 run (a few seconds late) catch a 15:00 deadline, 1h10
+ * before it.
+ * @param {Date} now
+ * @param {number} minutesBefore - e.g. 60 for the 1h reminder
+ * @param {number} intervalMs - how often the run is scheduled
+ * @returns {{ start: Date, end: Date }} start exclusive, end inclusive
+ */
+function reminderWindow(now, minutesBefore, intervalMs) {
+  const end = new Date(now.getTime() + minutesBefore * 60 * 1000);
+  return { start: new Date(end.getTime() - intervalMs - WINDOW_OVERLAP_MS), end };
+}
+
+/**
+ * @param {Date} deadline
+ * @param {{ start: Date, end: Date }} window - see reminderWindow
+ */
+function inWindow(deadline, { start, end }) {
+  return deadline > start && deadline <= end;
+}
+
+/**
  * Default token source: the tokens stored on users/{uid}.
  * @param {string} _uid
  * @param {Object} data - users/{uid} data
@@ -162,6 +192,8 @@ async function sendOnce(db, docId, metadata, send) {
 
 module.exports = {
   DEFAULT_TIMEZONE,
+  reminderWindow,
+  inWindow,
   safeTimezone,
   loadRecipients,
   wants,
