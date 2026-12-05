@@ -64,39 +64,6 @@ async function loadRecipients(db, loadTokens = tokensFromUserDoc) {
 }
 
 /**
- * Uids that already have a lineup for the session. Main and sprint picks
- * live in the same races/{raceId}/submissions/{uid} doc, so a lineup counts
- * as submitted when its first pick is set.
- * @param {FirebaseFirestore.Firestore} db
- * @param {string} raceId
- * @param {"main"|"sprint"} sessionType
- * @returns {Promise<Set<string>>}
- */
-async function loadSubmittedUids(db, raceId, sessionType) {
-  const snap = await db.collection("races").doc(raceId).collection("submissions").get();
-  return submittedUidsFrom(snap.docs.map((d) => ({ id: d.id, data: d.data() })), sessionType);
-}
-
-/**
- * @param {Array<{ id: string, data: Object }>} submissions
- * @param {"main"|"sprint"} sessionType
- * @returns {Set<string>}
- */
-function submittedUidsFrom(submissions, sessionType) {
-  const field = sessionType === "sprint" ? "sprintP1" : "mainP1";
-  return new Set(submissions.filter((s) => Boolean(s.data[field])).map((s) => s.id));
-}
-
-/**
- * Recipients still missing a lineup.
- * @param {Array<{ uid: string }>} recipients
- * @param {Set<string>} submittedUids
- */
-function pendingRecipients(recipients, submittedUids) {
-  return recipients.filter((r) => !submittedUids.has(r.uid));
-}
-
-/**
  * Whether the user wants this notification type (missing = yes).
  * @param {{ prefs?: Object }} recipient
  * @param {"lineupReminders"|"raceCalculated"|"finalStandings"} type
@@ -106,12 +73,12 @@ function wants(recipient, type) {
 }
 
 /**
- * Users to remind about a lineup: no lineup yet and reminders not switched off.
+ * Users to remind about a lineup: everyone with reminders switched on, also
+ * those who already submitted (they may still want to change it).
  * @param {Array} recipients
- * @param {Set<string>} submittedUids
  */
-function lineupTargets(recipients, submittedUids) {
-  return pendingRecipients(recipients, submittedUids).filter((r) => wants(r, "lineupReminders"));
+function lineupTargets(recipients) {
+  return recipients.filter((r) => wants(r, "lineupReminders"));
 }
 
 /**
@@ -197,9 +164,6 @@ module.exports = {
   DEFAULT_TIMEZONE,
   safeTimezone,
   loadRecipients,
-  loadSubmittedUids,
-  submittedUidsFrom,
-  pendingRecipients,
   wants,
   lineupTargets,
   byLanguage,

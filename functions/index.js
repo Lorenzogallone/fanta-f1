@@ -10,8 +10,9 @@
  * Timezone-aware: notifications adapt to each user's configured timezone.
  * Fallback: users without a timezone preference default to Europe/Rome (CET).
  * Notification text is in the user's language (users/{uid}.language, default
- * Italian), professional tone, no emoji. Users who switched off
- * notificationPrefs.lineupReminders or already submitted get no reminder.
+ * Italian), professional tone, no emoji. Every user with push tokens gets
+ * the reminder, lineup submitted or not, unless they switched off
+ * notificationPrefs.lineupReminders.
  */
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -19,7 +20,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const {
-  loadRecipients, loadSubmittedUids, lineupTargets, wants, byLanguage, tokensOf, sendOnce,
+  loadRecipients, lineupTargets, wants, byLanguage, tokensOf, sendOnce,
 } = require("./reminders");
 
 const { getSeasonConfig } = require("./seasonConfig");
@@ -416,8 +417,6 @@ function buildNotification(sessionType, interval, deadlineUTC, raceName, tz = TI
  *
  * When skipNight is false (5min reminder), sends to all users regardless of timezone.
  *
- * Either way only users who have not submitted the session's lineup get it.
- *
  * @param {"main"|"sprint"} sessionType
  * @param {number}  minutesBefore  Minutes before deadline to trigger
  * @param {number}  windowMs       Width of the detection window (matches schedule interval)
@@ -459,12 +458,7 @@ async function checkAndNotifySession(
       interval: intervalLabel,
     };
 
-    // Only players who have not submitted this session's lineup yet
-    const [recipients, submittedUids] = await Promise.all([
-      loadReminderRecipients(),
-      loadSubmittedUids(db, race.id, sessionType),
-    ]);
-    const pending = lineupTargets(recipients, submittedUids);
+    const pending = lineupTargets(await loadReminderRecipients());
 
     if (skipNight) {
       // Per-timezone: send only to users where the session is daytime.
@@ -485,7 +479,7 @@ async function checkAndNotifySession(
           docId));
       }
     } else {
-      // 5min: everyone still missing the lineup, no timezone logic
+      // 5min: everyone, no timezone logic
       if (tokensOf(pending).length === 0) continue;
       const docId = `${year}_${race.id}_${sessionKey}_${intervalLabel}`;
       await sendOnce(db, docId, metadata, () => sendByLanguage(pending,
@@ -499,8 +493,6 @@ async function checkAndNotifySession(
  * Checks for sessions that are "nighttime" in the given target timezones and sends
  * evening notifications to users in those timezones.
  * Runs hourly; the caller provides which timezones currently have local hour 21.
- *
- * Only users who have not submitted the session's lineup get it.
  *
  * @param {string[]} targetTimezones  Timezones where local hour is 21
  * @param {Array} recipients  Users with push tokens (see reminders.loadRecipients)
@@ -540,9 +532,7 @@ async function checkAndNotifyEvening(targetTimezones, recipients) {
       if (deadlineMs <= now.getTime() || deadlineMs > windowEnd.getTime()) continue;
 
       const sessionKey = sessionType === "sprint" ? "sprintQuali" : "quali";
-      const pending = lineupTargets(
-        recipients, await loadSubmittedUids(db, race.id, sessionType)
-      );
+      const pending = lineupTargets(recipients);
 
       for (const [offsetKey, timezones] of offsetToTimezones) {
         // Check if the session is nighttime in this offset group
