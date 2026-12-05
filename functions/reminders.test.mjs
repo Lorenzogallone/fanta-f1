@@ -6,34 +6,13 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import reminders from "./reminders.js";
 
 const {
-  submittedUidsFrom, pendingRecipients, tokensOf, safeTimezone, wants, lineupTargets, byLanguage,
-  loadRecipients, loadSubmittedUids, claimNotification, sendOnce,
+  reminderWindow, inWindow, tokensOf, safeTimezone, wants, lineupTargets, byLanguage,
+  loadRecipients, claimNotification, sendOnce,
 } = reminders;
 
 const user = (uid, extra = {}) => ({ uid, timezone: "Europe/Rome", tokens: [`t-${uid}`], ...extra });
 
-describe("who still needs a reminder", () => {
-  const subs = [
-    { id: "a", data: { mainP1: "VER", sprintP1: "PIA" } },
-    { id: "b", data: { mainP1: "VER" } },
-    { id: "c", data: { sprintP1: "PIA" } },
-    { id: "d", data: { mainP1: null } },
-  ];
-
-  it("main: submitted means mainP1 is set", () => {
-    expect([...submittedUidsFrom(subs, "main")].sort()).toEqual(["a", "b"]);
-  });
-
-  it("sprint: submitted means sprintP1 is set", () => {
-    expect([...submittedUidsFrom(subs, "sprint")].sort()).toEqual(["a", "c"]);
-  });
-
-  it("drops the users who submitted", () => {
-    const all = ["a", "b", "c", "d", "e"].map((u) => user(u));
-    const pending = pendingRecipients(all, submittedUidsFrom(subs, "main"));
-    expect(pending.map((r) => r.uid)).toEqual(["c", "d", "e"]);
-  });
-
+describe("who gets a reminder", () => {
   it("honours notificationPrefs.lineupReminders (missing = enabled)", () => {
     const all = [
       user("a"),
@@ -42,7 +21,7 @@ describe("who still needs a reminder", () => {
       user("d", { prefs: { lineupReminders: true } }),
     ];
     expect(wants(all[0], "lineupReminders")).toBe(true);
-    expect(lineupTargets(all, new Set(["d"])).map((r) => r.uid)).toEqual(["a", "c"]);
+    expect(lineupTargets(all).map((r) => r.uid)).toEqual(["a", "c", "d"]);
   });
 
   it("groups by language", () => {
@@ -58,6 +37,47 @@ describe("who still needs a reminder", () => {
 
   it("dedupes tokens shared between users", () => {
     expect(tokensOf([user("a", { tokens: ["x", "y"] }), user("b", { tokens: ["y"] })])).toEqual(["x", "y"]);
+  });
+});
+
+describe("reminder timing", () => {
+  const MIN = 60 * 1000;
+  const deadline = new Date("2026-12-05T14:00:00Z");
+
+  /**
+   * First scheduled run (every intervalMin, `delayMs` late) whose window holds
+   * the deadline; returns how many minutes before the deadline it ran.
+   */
+  const firstSend = (minutesBefore, intervalMin, delayMs) => {
+    for (let t = deadline.getTime() - 3 * 60 * MIN; t < deadline.getTime(); t += intervalMin * MIN) {
+      const now = new Date(t + delayMs);
+      if (inWindow(deadline, reminderWindow(now, minutesBefore, intervalMin * MIN))) {
+        return (deadline - now) / MIN;
+      }
+    }
+    return null;
+  };
+
+  it("1h reminder goes out about 1 hour before, never 1h10", () => {
+    for (const delayMs of [0, 1000, 5000, 30000]) {
+      const before = firstSend(60, 10, delayMs);
+      expect(before).toBeGreaterThan(59);
+      expect(before).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it("5min reminder goes out about 5 minutes before", () => {
+    for (const delayMs of [0, 1000, 5000, 30000]) {
+      const before = firstSend(5, 1, delayMs);
+      expect(before).toBeGreaterThan(4);
+      expect(before).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("consecutive late runs leave no gap", () => {
+    const now = new Date("2026-12-05T12:50:05Z");
+    const next = new Date("2026-12-05T13:00:09Z");
+    expect(reminderWindow(next, 60, 10 * MIN).start <= reminderWindow(now, 60, 10 * MIN).end).toBe(true);
   });
 });
 
@@ -77,23 +97,16 @@ describe.skipIf(!EMULATOR)("Firestore (emulator)", () => {
     await fetch(`http://${EMULATOR}/emulator/v1/projects/demo-fanta/databases/(default)/documents`, { method: "DELETE" });
   });
 
-  it("loads only users with tokens, and the submitted uids per session", async () => {
+  it("loads only users with tokens", async () => {
     await db.doc("users/a").set({ fcmTokens: ["ta"], timezone: "Asia/Tokyo", language: "en", notificationPrefs: { lineupReminders: false } });
     await db.doc("users/b").set({ fcmTokens: ["tb", "tb"] });
     await db.doc("users/c").set({ nickname: "no tokens" });
-    await db.doc("races/r1/submissions/a").set({ mainP1: "VER" });
-    await db.doc("races/r1/submissions/b").set({ sprintP1: "PIA" });
 
     const recipients = await loadRecipients(db);
     expect(recipients).toEqual([
       { uid: "a", timezone: "Asia/Tokyo", language: "en", prefs: { lineupReminders: false }, tokens: ["ta"] },
       { uid: "b", timezone: "Europe/Rome", language: "it", prefs: {}, tokens: ["tb"] },
     ]);
-
-    const main = pendingRecipients(recipients, await loadSubmittedUids(db, "r1", "main"));
-    const sprint = pendingRecipients(recipients, await loadSubmittedUids(db, "r1", "sprint"));
-    expect(main.map((r) => r.uid)).toEqual(["b"]);
-    expect(sprint.map((r) => r.uid)).toEqual(["a"]);
   });
 
   it("two concurrent runs send exactly once", async () => {

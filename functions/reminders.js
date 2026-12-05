@@ -14,6 +14,36 @@ const SENT_COLLECTION = "notificationsSent";
 const ALREADY_EXISTS = 6;
 
 /**
+ * Extra look-back of each reminder window, so runs that start a few seconds
+ * late can't leave a gap between windows. The dedupe stops double sends.
+ */
+const WINDOW_OVERLAP_MS = 60 * 1000;
+
+/**
+ * Deadlines a reminder run covers: due in at most `minutesBefore` minutes,
+ * back to one schedule interval (plus overlap) earlier. The window ends at
+ * now + minutesBefore so a reminder never goes out early: a window starting
+ * there let the 13:50 run (a few seconds late) catch a 15:00 deadline, 1h10
+ * before it.
+ * @param {Date} now
+ * @param {number} minutesBefore - e.g. 60 for the 1h reminder
+ * @param {number} intervalMs - how often the run is scheduled
+ * @returns {{ start: Date, end: Date }} start exclusive, end inclusive
+ */
+function reminderWindow(now, minutesBefore, intervalMs) {
+  const end = new Date(now.getTime() + minutesBefore * 60 * 1000);
+  return { start: new Date(end.getTime() - intervalMs - WINDOW_OVERLAP_MS), end };
+}
+
+/**
+ * @param {Date} deadline
+ * @param {{ start: Date, end: Date }} window - see reminderWindow
+ */
+function inWindow(deadline, { start, end }) {
+  return deadline > start && deadline <= end;
+}
+
+/**
  * Default token source: the tokens stored on users/{uid}.
  * @param {string} _uid
  * @param {Object} data - users/{uid} data
@@ -64,39 +94,6 @@ async function loadRecipients(db, loadTokens = tokensFromUserDoc) {
 }
 
 /**
- * Uids that already have a lineup for the session. Main and sprint picks
- * live in the same races/{raceId}/submissions/{uid} doc, so a lineup counts
- * as submitted when its first pick is set.
- * @param {FirebaseFirestore.Firestore} db
- * @param {string} raceId
- * @param {"main"|"sprint"} sessionType
- * @returns {Promise<Set<string>>}
- */
-async function loadSubmittedUids(db, raceId, sessionType) {
-  const snap = await db.collection("races").doc(raceId).collection("submissions").get();
-  return submittedUidsFrom(snap.docs.map((d) => ({ id: d.id, data: d.data() })), sessionType);
-}
-
-/**
- * @param {Array<{ id: string, data: Object }>} submissions
- * @param {"main"|"sprint"} sessionType
- * @returns {Set<string>}
- */
-function submittedUidsFrom(submissions, sessionType) {
-  const field = sessionType === "sprint" ? "sprintP1" : "mainP1";
-  return new Set(submissions.filter((s) => Boolean(s.data[field])).map((s) => s.id));
-}
-
-/**
- * Recipients still missing a lineup.
- * @param {Array<{ uid: string }>} recipients
- * @param {Set<string>} submittedUids
- */
-function pendingRecipients(recipients, submittedUids) {
-  return recipients.filter((r) => !submittedUids.has(r.uid));
-}
-
-/**
  * Whether the user wants this notification type (missing = yes).
  * @param {{ prefs?: Object }} recipient
  * @param {"lineupReminders"|"raceCalculated"|"finalStandings"} type
@@ -106,12 +103,12 @@ function wants(recipient, type) {
 }
 
 /**
- * Users to remind about a lineup: no lineup yet and reminders not switched off.
+ * Users to remind about a lineup: everyone with reminders switched on, also
+ * those who already submitted (they may still want to change it).
  * @param {Array} recipients
- * @param {Set<string>} submittedUids
  */
-function lineupTargets(recipients, submittedUids) {
-  return pendingRecipients(recipients, submittedUids).filter((r) => wants(r, "lineupReminders"));
+function lineupTargets(recipients) {
+  return recipients.filter((r) => wants(r, "lineupReminders"));
 }
 
 /**
@@ -195,11 +192,10 @@ async function sendOnce(db, docId, metadata, send) {
 
 module.exports = {
   DEFAULT_TIMEZONE,
+  reminderWindow,
+  inWindow,
   safeTimezone,
   loadRecipients,
-  loadSubmittedUids,
-  submittedUidsFrom,
-  pendingRecipients,
   wants,
   lineupTargets,
   byLanguage,

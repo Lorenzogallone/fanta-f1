@@ -622,6 +622,7 @@ The app sends automatic qualifying reminders via **Firebase Cloud Messaging (FCM
 - **1 hour before** qualifying: first reminder
 - **5 minutes before** qualifying: final reminder
 - **Night sessions** (qualifying after midnight CET): reminder sent at 21:00 the evening before
+- Sent to every player with lineup reminders on, whether or not the lineup is already submitted
 
 ### User opt-in
 - Users are prompted to enable notifications when the PWA is first installed
