@@ -131,6 +131,13 @@ export const loadStandings = (refresh) =>
     return { drivers, constructors };
   }, refresh);
 
+/** Jolpica standings of a given season (the final ones once it is over), null if unavailable */
+export const loadSeasonStandings = (year, refresh) =>
+  load(`standings:${year}`, async () => {
+    const [drivers, constructors] = await Promise.all([fetchDriverStandings(year), fetchConstructorStandings(year)]);
+    return drivers || constructors ? { drivers: drivers || [], constructors: constructors || [] } : null;
+  }, refresh);
+
 const JOLPICA = "https://api.jolpi.ca/ergast/f1";
 const SESSION_KEYS = [
   ["fp1", "FirstPractice"], ["fp2", "SecondPractice"], ["fp3", "ThirdPractice"],

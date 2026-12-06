@@ -1,6 +1,9 @@
 /**
  * @file ChampionshipForm.jsx
- * @description Championship formation submission form with driver and constructor predictions
+ * @description Championship formation submission form with driver and constructor predictions.
+ * Once the final standings are published (`championship/results`), the page
+ * shows the season review instead (ChampionshipReview): points, picks against
+ * the final standings, every player's result.
  */
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -11,6 +14,10 @@ import { db } from "../services/firebase";
 import { getCurrentSeason } from "../services/seasonConfig";
 import { getEnforcedChampionshipDeadlineMs, getChampionshipDeadlineMs } from "../utils/championshipDeadline";
 import ChampionshipSubmissions from "../components/ChampionshipSubmissions";
+import ChampionshipReview from "../components/ChampionshipReview";
+import { useWarm } from "../hooks/useWarm";
+import { loadChampionship } from "../services/warmup";
+import { hasChampionshipResults } from "../utils/championshipReview";
 import { useF1Data } from "../hooks/useF1Data";
 import { buildDriverOptions, buildTeamOptions, findOptionOrCreate } from "../utils/f1SelectOptions";
 import { useLanguage } from "../hooks/useLanguage";
@@ -20,6 +27,7 @@ import { error } from "../utils/logger";
 import "../styles/customSelect.css";
 import "../styles/cards.css";
 import "../styles/lineup.css";
+import "../styles/champreview.css";
 import LogoLoader from "../components/LogoLoader";
 import { StatusPill } from "../components/status";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
@@ -97,6 +105,17 @@ export default function ChampionshipForm() {
   // Locked by the final standings (config/championship.picksLockedSeason, same check as the rules)
   const [picksLocked, setPicksLocked] = useState(false);
   const pastDeadline = picksLocked || (deadlineMs ? Date.now() > deadlineMs : !loadingDeadline);
+
+  // Official championship results (warm-up cache): once there, the review replaces the form
+  const championship = useWarm("championship"); // undefined: loading; null: not published
+  const [championshipFailed, setChampionshipFailed] = useState(false);
+  useEffect(() => {
+    loadChampionship(true).catch((e) => {
+      error("Championship results load error:", e);
+      setChampionshipFailed(true);
+    });
+  }, []);
+  const results = hasChampionshipResults(championship) ? championship : null;
 
   // Auto-set userId from authenticated user
   useEffect(() => {
@@ -248,12 +267,20 @@ export default function ChampionshipForm() {
     }
   };
 
-  if (loadingDeadline)
+  if (loadingDeadline || (championship === undefined && !championshipFailed))
     return (
       <Container className="py-5 text-center">
         <LogoLoader label={t("common.loading")} />
       </Container>
     );
+
+  if (results) {
+    return (
+      <div className="fx lineup-page cr-page">
+        <ChampionshipReview results={results} />
+      </div>
+    );
+  }
 
   return (
     <div className="fx lineup-page">

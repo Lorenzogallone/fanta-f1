@@ -4,6 +4,9 @@
  * calculation: the top 3 drivers and constructors (prefilled from the F1
  * standings when available), the prizes, one "Publish" button. Publishing runs
  * the championship calculation and closes the season (see seasonFinalService).
+ * After the publish the top 3 can still be corrected: «Ricalcola» re-runs the
+ * same publish, which applies only the difference to points and jolly, updates
+ * the frozen ranking and sends no second notification (deduplicated server-side).
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -122,6 +125,15 @@ export default function FinalStandingsManager({ races, onDataChange }) {
 
   const isPublished = season?.status === "published";
   const hasSaved = Boolean(season?.driverStandings?.length);
+  // Published top 3 versus what is on screen: a correction can be recalculated
+  const publishedDrivers = top3(season?.driverStandings);
+  const publishedTeams = top3(season?.constructorStandings);
+  const changes = isPublished
+    ? [
+      ...driverRows.map((n, i) => (n !== publishedDrivers[i] ? [`P${i + 1}`, publishedDrivers[i], n] : null)),
+      ...teamRows.map((n, i) => (n !== publishedTeams[i] ? [`C${i + 1}`, publishedTeams[i], n] : null)),
+    ].filter(Boolean)
+    : [];
 
   // After the last race, fill the top 3 from the F1 standings once (the admin only checks them)
   useEffect(() => {
@@ -176,7 +188,10 @@ export default function FinalStandingsManager({ races, onDataChange }) {
       // Home (admin banner, next-race card, recap) reads these from the warm-up cache
       load("seasonConfig", readSeasonConfig, true).catch(error);
       load(`season:${year}`, () => readSeason(year), true).catch(error);
-    }, { success: t("finalStandings.published"), error: t("finalStandings.publishError") });
+    }, {
+      success: t(isPublished ? "finalStandings.recalculated" : "finalStandings.published"),
+      error: t("finalStandings.publishError"),
+    });
     setConfirmPublish(false);
     if (!result.ok) return;
     setStatus(null);
@@ -194,7 +209,9 @@ export default function FinalStandingsManager({ races, onDataChange }) {
   const shownStatus = !seasonOver
     ? { variant: "warning", msg: t("calculate.championshipAvailableAfterEnd") }
     : isPublished
-      ? { variant: "success", msg: t("finalStandings.publishedStatus") }
+      ? changes.length
+        ? { variant: "warning", msg: t("finalStandings.correctionPending") }
+        : { variant: "success", msg: t("finalStandings.publishedStatus") }
       : status;
   const pill = isPublished
     ? { tone: "positive", icon: "check", label: t("adminHub.published") }
@@ -202,6 +219,26 @@ export default function FinalStandingsManager({ races, onDataChange }) {
       ? { tone: "warning", label: t("adminHub.draft") }
       : { tone: "neutral", icon: "clock", label: t("adminHub.afterLastRace") };
   const names = (rows) => rows.filter(Boolean).join(" · ") || "—";
+
+  if (confirmPublish && isPublished) {
+    return (
+      <div className="fx-card admin-card">
+        <ConfirmStep
+          title={t("finalStandings.recalcTitle", { year })}
+          summary={
+            <>
+              <SummaryList items={changes.map(([pos, from, to]) => [pos, `${from || "—"} → ${to || "—"}`])} />
+              <p className="admin-note mb-0">{t("finalStandings.recalcHint")}</p>
+            </>
+          }
+          verb={t("finalStandings.recalcVerb")}
+          busy={busy === "publish"}
+          onConfirm={publish}
+          onBack={() => setConfirmPublish(false)}
+        />
+      </div>
+    );
+  }
 
   if (confirmPublish) {
     return (
@@ -262,9 +299,18 @@ export default function FinalStandingsManager({ races, onDataChange }) {
 
         <div className="admin-actions mt-3">
           {isPublished ? (
-            <BusyButton className="w-100" busy={busy === "prizes"} onClick={saveOnlyPrizes}>
-              {t("finalStandings.savePrizes")}
-            </BusyButton>
+            <>
+              {changes.length > 0 && validationError && <p className="admin-form-error" role="alert">{t(validationError)}</p>}
+              {changes.length > 0 && (
+                <BusyButton className="w-100" disabled={locked || !!validationError} onClick={() => setConfirmPublish(true)}>
+                  {t("finalStandings.recalculate")}
+                </BusyButton>
+              )}
+              <BusyButton className="w-100" variant={changes.length ? "outline-secondary" : "primary"}
+                busy={busy === "prizes"} disabled={!!busy} onClick={saveOnlyPrizes}>
+                {t("finalStandings.savePrizes")}
+              </BusyButton>
+            </>
           ) : (
             <>
               {validationError && seasonOver && <p className="admin-form-error" role="alert">{t(validationError)}</p>}
