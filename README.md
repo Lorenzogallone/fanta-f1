@@ -63,7 +63,7 @@ At the end of the season, the same points as races are awarded:
 - Guess 3rd driver/constructor: 7 points
 - The 29→30 rule also applies here!
 
-**Definitive standings.** When every race is calculated, admins see a banner on Home that opens the championship tab of the admin panel. There the top 3 drivers and constructors are prefilled from the F1 standings (editable), the admin adds the optional prizes for the top 3 and presses publish. Publishing scores the championship formations with the rules above, freezes the final fanta ranking and closes the season; players get a push notification and a season recap on Home (the next-race card is hidden). An automatic backup is taken just before publishing. Publishing locks the players' championship formations (enforced by the security rules). Prizes can still be changed afterwards.
+**Definitive standings.** When every race is calculated, admins see a banner on Home that opens the championship tab of the admin panel. There the top 3 drivers and constructors are prefilled from the F1 standings (editable), the admin adds the optional prizes for the top 3 and presses publish. Publishing scores the championship formations with the rules above, freezes the final fanta ranking and closes the season; players get a push notification and a season recap on Home (the next-race card is hidden). An automatic backup is taken just before publishing. Publishing locks the players' championship formations (enforced by the security rules). Prizes can still be changed afterwards. A wrong podium can be corrected from the same page: change the top 3 and press «Ricalcola con il podio corretto»; it re-runs the publish (backup first), applies only the difference to each player's championship points and jolly, updates the frozen ranking and the recap, and sends no second notification.
 
 ### 🏁 Last Race - Double Points
 For the last race of the season, **all points are doubled**:
@@ -114,6 +114,7 @@ Predict the top 3 drivers and constructors mid-season:
 - Select from all F1 teams
 - View all participants' predictions
 - Points calculated at season end
+- Once the final standings are published, the same tab shows the season review: your points pick by pick (predicted vs final position), the final F1 top 3 (full standings on demand, checked against the official F1 standings), every player's championship points ranked, and a check that each saved score matches the rules
 
 ### 📈 Statistics Dashboard
 Advanced analytics page with:
@@ -242,6 +243,7 @@ fanta-f1/
 │   │   ├── Navigation.jsx       # Navbar with dark mode toggle
 │   │   ├── RaceHistoryCard.jsx  # Unified race result card
 │   │   ├── ChampionshipSubmissions.jsx # Championship view
+│   │   ├── ChampionshipReview.jsx # Championship review after the final standings
 │   │   ├── SubmissionsList.jsx  # Formation list component
 │   │   ├── PlayerStatsView.jsx  # Unified player statistics
 │   │   ├── AdminRoute.jsx       # Custom claim route protection

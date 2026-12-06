@@ -10,18 +10,12 @@ import { db } from "../services/firebase";
 import { useF1Data } from "../hooks/useF1Data";
 import { useLanguage } from "../hooks/useLanguage";
 import { ordinal } from "../utils/ordinal";
+import { surname } from "../utils/championshipReview";
 import { error as logError } from "../utils/logger";
 import LogoLoader from "./LogoLoader";
 import { Delta, Icon, StatusPill } from "./status";
 import "../styles/lineup.css";
 
-/** "Andrea Kimi Antonelli" → "Antonelli", "Carlos Sainz Jr." → "Sainz Jr." (cards are narrow; the full name is in the title) */
-const surname = (name) => {
-  const parts = String(name || "").trim().split(/\s+/);
-  if (parts.length < 2) return name;
-  const suffix = /^(jr|sr)\.?$/i.test(parts[parts.length - 1]);
-  return parts.slice(suffix ? -2 : -1).join(" ");
-};
 
 /**
  * One row of three picks (1° 2° 3°): team logo and name on one line each, with ellipsis.
@@ -149,7 +143,7 @@ export default function ChampionshipSubmissions({ refresh, currentUserId = null,
     >
       <Card.Body>
         <Card.Title className="text-center mb-3">
-          {t("history.formationsAndPoints")} ({visibleSubs.length})
+          {t(showPoints ? "history.formationsAndPoints" : "championshipForm.allLineups")} ({visibleSubs.length})
         </Card.Title>
 
         {/* Visibility warning */}
